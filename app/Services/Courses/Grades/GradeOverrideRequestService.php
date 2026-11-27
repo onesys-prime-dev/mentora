@@ -7,7 +7,8 @@ namespace App\Services\Courses\Grades;
 use App\Models\Assessments\GradebookRecordModel;
 use App\Models\Assessments\GradeOverrideRequestModel;
 use App\Models\Assignments\InstructorAssignmentModel;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
+use App\Services\Auth\RolesHeld;
 use App\Services\Auth\RolePermissions;
 use App\Services\Courses\ChairpersonAccessService;
 use App\Services\Courses\DeanAccessService;
@@ -56,9 +57,9 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string, request?: array<string, mixed>}
      */
-    public function request(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason): array
+    public function request(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason, ?string $asRole = null): array
     {
-        $role = $this->requesterRole($user, $offeringId);
+        $role = $this->requesterRole($user, $offeringId, $asRole);
 
         if ($role === null) {
             return $this->refused('You cannot request an override in this course.');
@@ -342,9 +343,9 @@ class GradeOverrideRequestService
     /**
      * Who a new request from this person would go to, in words, for the dialog that sends it.
      */
-    public function routeText(User $user, int $offeringId): string
+    public function routeText(User $user, int $offeringId, ?string $asRole = null): string
     {
-        $role    = $this->requesterRole($user, $offeringId) ?? 'instructor';
+        $role    = $this->requesterRole($user, $offeringId, $asRole) ?? 'instructor';
         $context = $this->context($offeringId);
 
         if ($context === null) {
@@ -403,9 +404,9 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string}
      */
-    public function approve(User $dean, int $requestId, string $comment = ''): array
+    public function approve(User $dean, int $requestId, string $comment = '', ?string $asRole = null): array
     {
-        $row = $this->decidable($dean, $requestId);
+        $row = $this->decidable($dean, $requestId, $asRole);
 
         if ($row === null) {
             return $this->refused('That request is not waiting for you.');
@@ -457,13 +458,13 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string}
      */
-    public function reject(User $dean, int $requestId, string $reason): array
+    public function reject(User $dean, int $requestId, string $reason, ?string $asRole = null): array
     {
         if (trim($reason) === '') {
             return $this->refused('Say why, so the requester knows what happened.');
         }
 
-        $row = $this->decidable($dean, $requestId);
+        $row = $this->decidable($dean, $requestId, $asRole);
 
         if ($row === null) {
             return $this->refused('That request is not waiting for you.');
@@ -814,7 +815,7 @@ class GradeOverrideRequestService
      * college for one waiting for the dean, an administrator of its institution for one waiting for the
      * institution (1.1); either acting as that role and holding grades.approve (7.2, 7.3).
      */
-    private function decidable(User $decider, int $requestId): ?array
+    private function decidable(User $decider, int $requestId, ?string $asRole): ?array
     {
         $row = $this->requests->find($requestId);
 
@@ -822,7 +823,7 @@ class GradeOverrideRequestService
             return null;
         }
 
-        $role        = (new ActiveRoleService())->resolve($decider);
+        $role        = $asRole ?? ActingRole::current($decider, false);
         $permissions = new RolePermissions();
 
         if ($row['status'] === OverrideRequestChain::AWAITING_DEAN) {
@@ -945,9 +946,10 @@ class GradeOverrideRequestService
     */
 
     /** 'instructor' or 'chairperson': what this person is acting as in this course, or null when neither. */
-    private function requesterRole(User $user, int $offeringId): ?string
+    private function requesterRole(User $user, int $offeringId, ?string $asRole = null): ?string
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        $context = service('courseContext');
+        $role    = $asRole ?? ($context->offeringId() === $offeringId ? $context->role() : null) ?? ActingRole::current($user, false);
 
         if ($role === 'instructor' && (new InstructorAssignmentModel())->retrieveInstructorCourseOffering((int) $user->id, $offeringId) !== null) {
             return 'instructor';
@@ -983,7 +985,7 @@ class GradeOverrideRequestService
             return null;
         }
 
-        if ((new ActiveRoleService())->resolve($chair) !== 'chairperson' || ! (new ChairpersonAccessService())->canAccess($chair, (int) $row['offering_id'])) {
+        if (! RolesHeld::holds($chair, 'chairperson') || ! (new ChairpersonAccessService())->canAccess($chair, (int) $row['offering_id'])) {
             return null;
         }
 

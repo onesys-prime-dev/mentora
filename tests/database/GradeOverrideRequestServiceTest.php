@@ -522,29 +522,27 @@ final class GradeOverrideRequestServiceTest extends DatabaseTestCase
         $dean = model(CodeIgniter\Shield\Models\UserModel::class)->findById($dean->id);
         CourseFactory::assignInstructor($this->offering, $dean);
 
-        $roles = new \App\Services\Auth\ActiveRoleService();
-
         // As dean she cannot even ask: she asks as the instructor she also is.
-        $roles->switchTo($dean, 'dean');
-        $this->assertFalse($this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal')['success']);
+        $this->assertFalse($this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'dean')['success']);
 
         // Her own request: the dean step is the administrator's, never hers.
-        $roles->switchTo($dean, 'instructor');
-        $own = $this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal');
+        $own = $this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'instructor');
         $this->assertSame(Chain::AWAITING_CHAIR, $own['request']['status'], 'the chairperson endorses it first');
         $this->service->endorse($this->chair, $own['request']['id'], '');
         $this->assertSame(Chain::AWAITING_INSTITUTION, $this->row($own['request']['id'])['status']);
 
-        $roles->switchTo($dean, 'dean');
-        $this->assertFalse($this->service->approve($dean, $own['request']['id'])['success'], 'never her own request');
+        // At the step the dean decides, so only the requested_by skip rule can refuse it.
+        db_connect()->table('grade_override_requests')->where('id', $own['request']['id'])->update(['status' => Chain::AWAITING_DEAN]);
+        $this->assertFalse($this->service->approve($dean, $own['request']['id'], '', 'dean')['success'], 'never her own request');
+        $this->assertSame(Chain::AWAITING_DEAN, $this->row($own['request']['id'])['status']);
 
         // Acting as an instructor she is not the dean, for anyone else's request either.
         $this->service->withdraw($dean, $this->offering, $own['request']['id']);
         $other = $this->waitingForDean();
-        $roles->switchTo($dean, 'instructor');
 
-        $this->assertFalse($this->service->approve($dean, $other)['success'], 'as an instructor');
+        $this->assertFalse($this->service->approve($dean, $other, '', 'instructor')['success'], 'as an instructor');
         $this->assertSame(Chain::AWAITING_DEAN, $this->row($other)['status']);
+        $this->assertTrue($this->service->approve($dean, $other, '', 'dean')['success'], 'as the dean she may');
     }
 
     public function testOnlyOneDecisionWinsAndAWithdrawnRequestCannotBeApproved(): void

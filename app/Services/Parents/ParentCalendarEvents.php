@@ -23,7 +23,7 @@ class ParentCalendarEvents extends CalendarEventService
     /**
      * @return array{events: list<array>, courses: list<array>}
      */
-    public function forRange(User $user, string $from, string $to): array
+    public function forRange(User $user, string $from, string $to, ?string $asRole = null): array
     {
         if (! ParentAccessService::readsAsStudent($user)) {
             return ['events' => [], 'courses' => []];
@@ -46,7 +46,7 @@ class ParentCalendarEvents extends CalendarEventService
      * Course announcements, linking to the parent's Announcements tab for that
      * course (never the student's pages) and without resolving anyone's role.
      */
-    protected function announcementEvents(User $user, array $offeringIds, array $courses, string $from, string $to): array
+    protected function announcementEvents(User $user, array $offeringIds, array $courses, string $from, string $to, ?string $asRole = null): array
     {
         $labels = $this->courseLabels($courses);
         $slugs  = [];

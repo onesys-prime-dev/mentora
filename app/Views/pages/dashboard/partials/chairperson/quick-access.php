@@ -5,7 +5,7 @@
  * DashboardService::getQuickAccessData()'s docblock), so this reads
  * straight from it rather than $data.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $links = global_apps($userRole);
 ?>

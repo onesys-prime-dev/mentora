@@ -10,7 +10,7 @@
  * DashboardService::getContentStatusData(). A row links straight into that
  * module/unit's entry in Modules, scrolled to, expanded and highlighted.
  */
-$userRole = esc($user->getGroups()[0]);
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $drafts = $data['drafts'] ?? [];
 ?>

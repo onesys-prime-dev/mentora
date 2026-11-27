@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\Assessments\GradeSignoffModel;
-use App\Services\Auth\ActiveRoleService;
 use App\Services\Courses\Grades\GradeFinalizationService;
 use App\Services\Courses\Grades\GradeOverrideRequestService;
 use App\Services\Courses\Grades\GradeSignoffService as Signoff;
@@ -268,13 +267,8 @@ final class GradeSignoffServiceTest extends DatabaseTestCase
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
         $dora = model(CodeIgniter\Shield\Models\UserModel::class)->findById($person->id);
 
-        (new ActiveRoleService())->switchTo($dora, 'instructor');
-
-        $this->assertFalse($this->service->signOff($dora, $this->offering)['success']);
-
-        (new ActiveRoleService())->switchTo($dora, 'dean');
-
-        $this->assertTrue($this->service->signOff($dora, $this->offering)['success']);
+        $this->assertFalse($this->service->signOff($dora, $this->offering, 'instructor')['success']);
+        $this->assertTrue($this->service->signOff($dora, $this->offering, 'dean')['success']);
     }
 
     public function testTheInstructorAndTheChairpersonCannotReopenASignedOffSection(): void

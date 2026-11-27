@@ -171,7 +171,6 @@ final class GradesEntryLinksTest extends RouteTestCase
         $chair->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $chair);
         $this->loggedInAs($chair);
-        $this->withSession(['active_role' => 'chairperson']);
 
         $this->assertSame([], $this->hrefs($this->tab('chairperson'), 'data-all-grades'));
     }

@@ -7,7 +7,7 @@
  * DashboardService::getNeedsAttentionData(), which reuses those same three
  * widgets' own methods rather than re-deriving anything.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $items = $data['items'] ?? [];
 

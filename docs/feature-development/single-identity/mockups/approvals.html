@@ -1,0 +1,78 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:10px}
+  .h1{font-size:16px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9.5px;margin:2px 0 8px}
+  .ul{display:flex;gap:16px;border-bottom:1px solid #E3E6EE;margin-bottom:6px}
+  .ul span{padding:4px 0;color:#646464;font-weight:500}
+  .ul .on{color:#0040A6;border-bottom:2px solid #0040A6;font-weight:600}
+  .subs{display:flex;gap:5px;margin:6px 0}
+  .sp{border:1px solid #E3E6EE;border-radius:99px;padding:2px 9px;font-weight:600;font-size:9px;color:#646464}
+  .sp.on{border-color:#0040A6;color:#002068;box-shadow:0 0 0 1px #0040A6}
+  .sp b{background:#F1F3F7;border-radius:99px;padding:0 5px;margin-left:3px}
+  table{width:100%;border-collapse:collapse;font-size:9px}
+  td,th{padding:5px;border-bottom:1px solid #EEF0F4;text-align:left;vertical-align:top}
+  th{color:#646464;font-weight:500}
+  .sb{display:inline-block;border-radius:99px;padding:1px 7px;font-size:8.5px;font-weight:600;white-space:nowrap}
+  .self{background:#FFF4D6;color:#946200}
+  .rel{background:#FBE9E9;color:#C33939}
+  .wait{background:#F2F7FF;color:#0040A6}
+  .btn{display:inline-block;border-radius:99px;background:#0040A6;color:#fff;padding:3px 10px;font-size:9px;font-weight:600}
+  .btn.o{background:#fff;color:#0040A6;border:1px solid #0040A6}
+  .split{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+  .q{border:1px solid #E3E6EE;border-radius:10px;padding:6px;margin-bottom:5px}
+  .q.on{border-color:#0040A6;box-shadow:0 0 0 1px #0040A6}
+  .det{background:#F7F8FA;border-radius:12px;padding:8px}
+  .ban{border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:9px}
+  .dlg{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px;width:78%;margin:8px auto 0}
+</style>
+
+<h2>Approvals, and how the D6/D7 flags show</h2>
+<p class="subtitle">Persona: a chairperson who teaches IT 312 in her own department. Tabs (D26) only because she also holds a second deciding role (here: also an institutional admin). Row 1 is her own request reaching her own step (D6, "self-reviewed"); row 2 is about the child of the instructor who raised it (D7). Same data in each option; the difference is where the flags and the decision live.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-table-dialog" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Approvals</div><div class="desc">Grade changes waiting for your decision.</div>
+      <div class="ul"><span class="on">My department</span><span>Institution</span></div>
+      <div class="subs"><span class="sp on">Waiting for you <b>3</b></span><span class="sp">Decided</span></div>
+      <table><tr><th>Student · section</th><th>Change</th><th>Raised by</th><th>Notes</th><th></th></tr>
+        <tr><td>K. Lim · IT 312 B</td><td>78 → 84</td><td>You</td><td><span class="sb self">You raised this</span></td><td><span class="btn">Review</span></td></tr>
+        <tr><td>Ana Reyes · CS 101 A</td><td>70 → 75</td><td>J. Cruz</td><td><span class="sb rel">Instructor's child</span></td><td><span class="btn">Review</span></td></tr>
+        <tr><td>P. Tan · IT 205 C</td><td>65 → 68</td><td>L. Santos</td><td></td><td><span class="btn">Review</span></td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>A. Today's table + review dialog, flags as badges</h3><p>The dean's current Approvals layout for everyone: data-table, a Notes column with status badges, Review opens the existing dialog. Least change. The flag is visible but quiet; nothing extra happens when you approve your own request.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-split" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Approvals</div><div class="desc">Grade changes waiting for your decision.</div>
+      <div class="ul"><span class="on">My department</span><span>Institution</span></div>
+      <div class="split">
+        <div>
+          <div class="q on"><b>K. Lim</b> · IT 312 B<br>78 → 84 · <span class="sb self">You raised this</span></div>
+          <div class="q"><b>Ana Reyes</b> · CS 101 A<br>70 → 75 · <span class="sb rel">Instructor's child</span></div>
+          <div class="q"><b>P. Tan</b> · IT 205 C<br>65 → 68</div>
+        </div>
+        <div class="det"><b>K. Lim · IT 312 B</b><div class="desc">Final grade 78 → 84 · reason: missed lab re-marked</div>
+          <div>Lab 30% · 70 → 90<br>Exams 50% · 80<br>Quizzes 20% · 82</div>
+          <div style="margin-top:8px"><span class="btn">Endorse</span> <span class="btn o">Send back</span></div></div>
+      </div>
+    </div></div></div>
+    <div class="card-body"><h3>B. Queue on the left, the request on the right</h3><p>Pick a request and its breakdown shows beside the list, with the decision buttons. Fastest for someone clearing ten requests; no dialog to open and close. New layout (phones fall back to list → full page). Flags sit on each queue item.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-table-banner" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Approvals</div><div class="desc">Grade changes waiting for your decision.</div>
+      <div class="ul"><span class="on">My department</span><span>Institution</span></div>
+      <table><tr><th>Student · section</th><th>Change</th><th>Raised by</th><th></th></tr>
+        <tr><td>K. Lim · IT 312 B <span class="sb self">You raised this</span></td><td>78 → 84</td><td>You</td><td><span class="btn">Review</span></td></tr></table>
+      <div class="dlg"><b>Review request · K. Lim</b>
+        <div class="ban self">You raised this request. Endorsing it is recorded as self-reviewed and shown to the dean.</div>
+        <div>Final grade 78 → 84 · missed lab re-marked</div>
+        <div style="margin-top:6px;text-align:right"><span class="btn o">Send back</span> <span class="btn">Endorse as self-reviewed</span></div></div>
+    </div></div></div>
+    <div class="card-body"><h3>C. Table + dialog, and the dialog says it plainly</h3><p>As A, but a flagged request's dialog opens with a banner explaining what the flag means, and the button names it ("Endorse as self-reviewed"). Same layout as today; the person can't miss that the action is recorded as self-review. The next level sees the same banner.</p></div>
+  </div>
+</div>

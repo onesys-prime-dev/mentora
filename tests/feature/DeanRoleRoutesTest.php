@@ -72,19 +72,24 @@ final class DeanRoleRoutesTest extends RouteTestCase
         $this->assertStringNotContainsString('College of Computing', $response->getBody());
     }
 
-    public function testADeanWhoAlsoTeachesCanSwitchToInstructorAndBack(): void
+    public function testADeanWhoAlsoTeachesReachesBothAreasWithoutSwitching(): void
     {
-        $dean = $this->assignedDean();
-        $this->loggedInAs($dean);
+        $this->loggedInAs($this->assignedDean());
 
-        $toInstructor = $this->post('role/switch', ['role' => 'instructor'])->response();
-        $this->assertSame(200, $toInstructor->getStatusCode());
-        $this->assertStringEndsWith('/instructor/dashboard', json_decode((string) $toInstructor->getJSON(), true)['redirect']);
+        $this->assertSame(200, $this->call('GET', '/dean/dashboard')->response()->getStatusCode());
+        $this->assertSame(200, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
+    }
 
-        $toDean = $this->post('role/switch', ['role' => 'dean'])->response();
-        $this->assertSame(200, $toDean->getStatusCode());
-        $this->assertStringEndsWith('/dean/dashboard', json_decode((string) $toDean->getJSON(), true)['redirect']);
-        $this->assertSame('dean', session('active_role'));
+    public function testDeanWithoutCollegeRefusedAtDeanButTeaches(): void
+    {
+        $person = CourseFactory::user('instructor');
+        $person->addGroup('dean');
+        $this->loggedInAs(model(CodeIgniter\Shield\Models\UserModel::class)->findById($person->id));
+
+        $atDean = $this->call('GET', '/dean/dashboard')->response();
+        $this->assertSame(302, $atDean->getStatusCode());
+        $this->assertStringNotContainsString('/dean/dashboard', $atDean->getHeaderLine('Location'));
+        $this->assertSame(200, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
     }
 
     public function testAnInstructorCannotSwitchToDean(): void
@@ -101,18 +106,6 @@ final class DeanRoleRoutesTest extends RouteTestCase
     {
         $this->loggedInAs(CourseFactory::user('instructor'));
         $_SESSION['active_role'] = 'dean';
-
-        $response = $this->call('GET', '/dean/dashboard')->response();
-
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringNotContainsString('/dean/dashboard', $response->getHeaderLine('Location'));
-    }
-
-    public function testADeanActingAsInstructorIsTurnedAwayFromTheDeanArea(): void
-    {
-        $dean = $this->assignedDean();
-        $this->loggedInAs($dean);
-        $this->post('role/switch', ['role' => 'instructor']);
 
         $response = $this->call('GET', '/dean/dashboard')->response();
 

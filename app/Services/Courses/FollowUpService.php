@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
 use App\Services\Notifications\NotificationService;
 use CodeIgniter\Shield\Entities\User;
 
@@ -31,9 +30,9 @@ class FollowUpService
     }
 
     /** The role this person acts as when it is one that may send requests, else null. */
-    public function senderRole(User $user): ?string
+    public function senderRole(User $user, ?string $asRole = null): ?string
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        $role = $asRole ?? \App\Services\Auth\ActingRole::current($user);
 
         return in_array($role, [FollowUpRules::DEAN, FollowUpRules::CHAIRPERSON], true) ? $role : null;
     }
@@ -44,9 +43,9 @@ class FollowUpService
      *
      * @return list<array{id: int, name: string, role: string}>
      */
-    public function recipientsFor(User $sender, int $offeringId): array
+    public function recipientsFor(User $sender, int $offeringId, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return [];
@@ -100,9 +99,9 @@ class FollowUpService
      *
      * @return list<array{id: int, label: string}>
      */
-    public function offeringsFor(User $sender): array
+    public function offeringsFor(User $sender, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return [];
@@ -137,9 +136,9 @@ class FollowUpService
      *
      * @return array{success: bool, message: string, id?: int}
      */
-    public function send(User $sender, array $input): array
+    public function send(User $sender, array $input, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return $this->refused('Only a dean or a chairperson can send a follow-up.');
@@ -149,7 +148,7 @@ class FollowUpService
         $recipientId = (int) ($input['recipient_id'] ?? 0);
         $recipient   = null;
 
-        foreach ($this->recipientsFor($sender, $offeringId) as $candidate) {
+        foreach ($this->recipientsFor($sender, $offeringId, $role) as $candidate) {
             if ($candidate['id'] === $recipientId) {
                 $recipient = $candidate;
             }
@@ -198,11 +197,11 @@ class FollowUpService
      *
      * @return array{success: bool, message: string, id?: int}
      */
-    public function passDown(User $chair, int $followUpId, int $instructorId, string $note = ''): array
+    public function passDown(User $chair, int $followUpId, int $instructorId, string $note = '', ?string $asRole = null): array
     {
         $parent = $this->find($followUpId);
 
-        if ($this->senderRole($chair) !== FollowUpRules::CHAIRPERSON || $parent === null
+        if ($this->senderRole($chair, $asRole) !== FollowUpRules::CHAIRPERSON || $parent === null
             || (int) $parent['recipient_id'] !== (int) $chair->id || $parent['sender_role'] !== FollowUpRules::DEAN) {
             return $this->refused('That request is not one you can pass on.');
         }
@@ -213,7 +212,7 @@ class FollowUpService
 
         $instructor = null;
 
-        foreach ($this->recipientsFor($chair, (int) $parent['offering_id']) as $candidate) {
+        foreach ($this->recipientsFor($chair, (int) $parent['offering_id'], FollowUpRules::CHAIRPERSON) as $candidate) {
             if ($candidate['id'] === $instructorId && $candidate['role'] === FollowUpRules::INSTRUCTOR) {
                 $instructor = $candidate;
             }

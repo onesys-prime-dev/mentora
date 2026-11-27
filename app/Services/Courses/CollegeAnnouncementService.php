@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\RolesHeld;
 use App\Services\Notifications\NotificationService;
 use CodeIgniter\Shield\Entities\User;
 
@@ -571,7 +571,7 @@ class CollegeAnnouncementService
     /** Why this person may not post or change announcements, or null when they may: the dean of a college, acting as dean. */
     private function mayAnnounce(User $dean): ?string
     {
-        if ((new ActiveRoleService())->resolve($dean) !== 'dean' || $this->access->collegeFor($dean) === null) {
+        if (! RolesHeld::holds($dean, 'dean') || $this->access->collegeFor($dean) === null) {
             return 'Only the dean of a college posts these.';
         }
 

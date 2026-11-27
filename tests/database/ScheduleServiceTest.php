@@ -120,6 +120,29 @@ final class ScheduleServiceTest extends DatabaseTestCase
         $this->assertStringEndsWith("student/courses/{$offering}/life-drawing", $class['url']);
     }
 
+    public function testScheduleFollowsArea(): void
+    {
+        $taught = $this->course('ART 100', 'Life Drawing', 'A', false);
+        $this->block($taught, 'tue', '09:00:00', '10:00:00');
+
+        // The same person is also a student of another class; no switching, the area picks.
+        $this->teacher->addGroup('student');
+        $both = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($this->teacher->id);
+        $joined = CourseFactory::offering('Z');
+        CourseFactory::enroll($joined, $both);
+        $this->block($joined, 'wed', '09:00:00', '10:00:00');
+
+        $asInstructor = $this->service->forUser($both, 'instructor');
+        $asStudent    = $this->service->forUser($both, 'student');
+
+        $this->assertSame('instructor', $asInstructor['role']);
+        $this->assertSame([$taught], array_column($asInstructor['grid']['by_day']['tue'], 'offering_id'));
+        $this->assertSame([], $asInstructor['grid']['by_day']['wed']);
+        $this->assertSame('student', $asStudent['role']);
+        $this->assertSame([$joined], array_column($asStudent['grid']['by_day']['wed'], 'offering_id'));
+        $this->assertSame([], $asStudent['grid']['by_day']['tue']);
+    }
+
     public function testAnInstructorsLinkGoesToTheirSideOfTheSite(): void
     {
         $offering = $this->course('ART 100', 'Life Drawing');

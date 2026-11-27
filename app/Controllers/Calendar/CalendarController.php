@@ -3,6 +3,7 @@
 namespace App\Controllers\Calendar;
 
 use App\Controllers\BaseController;
+use App\Services\Auth\ActingRole;
 use App\Services\Calendar\CalendarEventService;
 use App\Models\Assessments\AssessmentTypeModel;
 
@@ -33,7 +34,7 @@ class CalendarController extends BaseController
 
         $to = date('Y-m-t', strtotime($today));
 
-        $data = $this->calendarEventService->forRange($user, $from . ' 00:00:00', $to . ' 23:59:59');
+        $data = $this->calendarEventService->forRange($user, $from . ' 00:00:00', $to . ' 23:59:59', ActingRole::forRequest($user, $this->request));
 
         return view('pages/calendar/index', [
             'title'          => 'Calendar',
@@ -66,7 +67,7 @@ class CalendarController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid date range.'])->setStatusCode(400);
         }
 
-        $data = $this->calendarEventService->forRange($user, $from, $to);
+        $data = $this->calendarEventService->forRange($user, $from, $to, ActingRole::forRequest($user, $this->request));
 
         return $this->response->setJSON(['success' => true] + $data);
     }

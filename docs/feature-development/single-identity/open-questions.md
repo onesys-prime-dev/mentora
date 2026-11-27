@@ -1,0 +1,39 @@
+# Open questions
+
+## Gate
+- Gates 1 → 2 and 2 → 3 approved 2026-11-24. Gate 3 → 4 not given; track on hold until UP and then Messages finish (user, 2026-11-24).
+
+## Coordination
+- Messages Phase 1 removes `active_role` from Messages. Which branch this track bases on decides whether those reads are still in the inventory (ask before the first branch).
+- **UP coordination (D14, D15):** this track builds the avatar/menu badge on the UP D27 checklist data (hours + office, teaching this term). Tell the User Profile track so its header work does not collide.
+- Audit-fixes spec 2026-10-23 D4 is superseded by D6; add a note there when implemented.
+
+## Carried into Stage 2 (design, not product rules)
+- Structure of each combined page (D4/D8): Courses, Grades, Calendar, Schedule, Approvals, Sign-off, Reports.
+- Per-screen verdicts for every chair, dean and parent screen (D12).
+- Launcher tiles for blocked roles (unassigned dean, portal-off/unlinked parent).
+- Where the D6 "self-reviewed" and D7 "related to the instructor" flags appear.
+- Dashboard widget catalogue per role and edit-mode UI (D3); role sections content (D2).
+- Naming of the Administration area vs combined pages (D8).
+
+## Carried into Stage 3 (planning)
+- D3 layout storage (additive) and drift rules when roles change.
+- Redirect map from old role URLs; `role/switch` 404.
+- Notification type → role map and its coverage test (D11).
+- In-flight override requests/sign-offs when D6 lands.
+- D17/D18/D19 validation on every write path and the existing-pairs report.
+- Per-read context rule for each of the ~40 non-Messages reads (D1).
+- ~~S1~~ resolved 2026-11-24: yes, folded into D6. Was: audit-fixes spec line 99 tests 'admin can't decide own request; one-admin requester waits'. D6 as worded overrides this too. Asked 2026-11-24.
+- **S2 (design history):** chair/dean flat white dashboard cards were a deliberate choice (#179, #236). UP-D11/brief now asks for the student/instructor language. Which card style wins is a Stage 2 design question (mockups).
+- ~~S4~~ resolved 2026-11-24 by D25 (own work first, then oversight in D12 order).
+- **Stage 3 (D29):** trend source: weekly snapshot table + scheduled job vs derived from existing timestamps; what counts for 'at risk' history; first week has no trend (empty state).
+
+## Builder check (2026-11-24): the user's pile, asked one at a time
+- ~~BC1~~ resolved as D32 (route to own step). the override chain never routes a request to its requester today (`OverrideRequestChain::first()` skips the requester among chairs; `afterChair()` sends a dean's own request to the institution; chair queue hides own requests, `GradeOverrideRequestService:326`). Route own requests to the requester's step (D6 fully applies) or keep skipping (D6 applies only where no one else exists)?
+- ~~BC2~~ resolved as D33 (move back; separate data-move approval in Stage 3). in-flight requests already skipped upward when D6 lands: leave or move back (rewrites `status`, NFR2)?
+- ~~BC3~~ resolved as D34 (phase 5 waits for Messages Phase 1). switcher removal (phase 5) vs Messages: wait for Messages to ship, or leave a shim for Messages' remaining reads?
+- ~~BC4~~ resolved as D35 (stored + live note). D7 "Instructor's child" flag: worked out live from current links, or stored at the moment a grade/request is entered?
+## Builder check: Claude's calls
+- BC-a Profile badge (D15/D24) is sequenced after the UP checklist data ships; it reads UP's columns and dismissal flag, never adds its own.
+- BC-b D7 flag is tied to the instructor only; chair/dean oversight of their own child's section is not flagged.
+- BC-c Dean/admin course views keep their area URLs (`roleIn` has no dean/admin); combined-page URLs and tab actions decided in Stage 3.

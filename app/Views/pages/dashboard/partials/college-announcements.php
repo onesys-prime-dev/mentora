@@ -10,7 +10,7 @@ if ($deanPosts === []) {
     return;
 }
 
-$area = esc(active_role() ?: (auth()->user()->getGroups()[0] ?? ''));
+$area = esc(\App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) ?: (auth()->user()->getGroups()[0] ?? ''));
 ?>
 
 <section class="shrink-0 flex flex-col gap-1 rounded-2xl border border-brand/20 bg-brand-tint px-4 sm:px-5 py-3" aria-label="From your college" data-college-strip>

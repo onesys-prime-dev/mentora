@@ -90,7 +90,7 @@ test("TC-DEAN-01 A dean signs in and lands on the college dashboard", async ({ b
     await shot(page, testInfo, "dean-dashboard");
 });
 
-test("TC-DEAN-02 A dean who also teaches switches roles and the app follows", async ({ browser }) => {
+test("TC-DEAN-02 A dean who also teaches reaches each area by URL and the app follows", async ({ browser }) => {
     // A dean with no other role has nothing to switch to.
     const only = await signedIn(browser, DEAN);
     await openProfileMenu(only);
@@ -100,20 +100,13 @@ test("TC-DEAN-02 A dean who also teaches switches roles and the app follows", as
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
     await openProfileMenu(page);
     await expect(profileRole(page)).toHaveText("Dean");
-    await roleSwitchButton(page, "instructor").click();
-
+    await page.goto("/instructor/dashboard");
     await expect(page).toHaveURL(/\/instructor\/dashboard$/);
     await openProfileMenu(page);
     await expect(profileRole(page)).toHaveText("Instructor");
 
-    // The switch is not just a redirect: the dean's pages are no longer reachable, nor do their tiles show.
-    await page.goto("/dean/approvals");
-    await expect(page).toHaveURL(/\/instructor\/dashboard$/);
-    await expect(page.getByRole("link", { name: "Approvals", exact: true })).toHaveCount(0);
-
-    // ...until switching back.
-    await openProfileMenu(page);
-    await roleSwitchButton(page, "dean").click();
+    // The dean's area is just as reachable by URL.
+    await page.goto("/dean/dashboard");
     await expect(page).toHaveURL(/\/dean\/dashboard$/);
     await page.goto("/dean/approvals");
     await expect(page.getByRole("heading", { name: "Grade overrides", level: 1 })).toBeVisible();

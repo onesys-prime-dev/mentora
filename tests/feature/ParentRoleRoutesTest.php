@@ -167,18 +167,14 @@ final class ParentRoleRoutesTest extends RouteTestCase
         $this->assertStringContainsString('login', $response->getHeaderLine('Location'));
     }
 
-    public function testAParentActingAsSomethingElseIsTurnedAway(): void
+    public function testAParentWhoAlsoHoldsAnotherRoleStillReachesTheParentArea(): void
     {
         $person = $this->parent();
         $this->linkChild($person, 'Ann');
         $person->addGroup('instructor');
         $this->loggedInAs($person);
-        $this->post('role/switch', ['role' => 'instructor']);
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
-
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringNotContainsString('/parent/dashboard', $response->getHeaderLine('Location'));
+        $this->assertSame(200, $this->call('GET', '/parent/dashboard')->response()->getStatusCode());
     }
 
     public function testAParentCannotChangeAnything(): void

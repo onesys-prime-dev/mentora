@@ -119,6 +119,27 @@ final class CalendarRoutesTest extends RouteTestCase
         }
     }
 
+    public function testTheEventsFeedAndScheduleFollowTheAreaForADualRolePerson(): void
+    {
+        $both = CourseFactory::user('instructor');
+        db_connect()->table('user_profiles')->insert(['user_id' => $both->id, 'first_name' => 'Tess', 'last_name' => 'Teacher']);
+        db_connect()->table('auth_identities')->insert(['user_id' => $both->id, 'type' => 'email_password', 'secret' => 'both@example.test', 'secret2' => 'x', 'created_at' => date('Y-m-d H:i:s')]);
+        $both->addGroup('student');
+        $both = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($both->id);
+        $taught = CourseFactory::offering('B');
+        CourseFactory::assignInstructor($taught, $both);
+        CourseFactory::enroll($this->offering, $both);
+
+        $this->loggedInAs($both);
+
+        foreach (['instructor' => $taught, 'student' => $this->offering] as $area => $expected) {
+            $answer = $this->decoded($this->get("{$area}/api/calendar/events?from=2026-10-01+00:00:00&to=2026-10-31+23:59:59"));
+
+            $this->assertSame([$expected], array_map('intval', array_column($answer['courses'], 'offering_id')), $area);
+            $this->assertSame(200, $this->get("{$area}/schedule")->response()->getStatusCode(), $area);
+        }
+    }
+
     public function testALoggedOutVisitorIsSentToLogin(): void
     {
         foreach ([['get', 'student/calendar'], ['get', 'student/api/calendar/events?from=2026-10-01&to=2026-10-31'], ['post', 'student/api/calendar/reminders']] as [$verb, $url]) {

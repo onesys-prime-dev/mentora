@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
-use App\Models\Users\UserProfileModel;
 use App\Services\Institutions\InstitutionScope;
 use App\Services\Subscriptions\PlanLimits;
 use App\Services\Users\AccountControl;
@@ -52,7 +51,7 @@ class Impersonation
     /**
      * The view in progress, or null.
      *
-     * @return array{admin_id: int, target_id: int, reason: string, started_at: int, expires_at: int, previous_role: ?string}|null
+     * @return array{admin_id: int, target_id: int, reason: string, started_at: int, expires_at: int}|null
      */
     public static function current(): ?array
     {
@@ -69,7 +68,6 @@ class Impersonation
             'reason'        => (string) ($state['reason'] ?? ''),
             'started_at'    => (int) ($state['started_at'] ?? 0),
             'expires_at'    => (int) $state['expires_at'],
-            'previous_role' => isset($state['previous_role']) ? (string) $state['previous_role'] : null,
         ];
     }
 
@@ -156,8 +154,6 @@ class Impersonation
             'new'            => ['reason' => $reason, 'expires_at' => $expires->format('Y-m-d H:i:s'), 'minutes' => $minutes],
         ]);
 
-        $previousRole = session('active_role');
-
         session()->set([
             self::ADMIN_KEY => (int) $admin->id,
             self::SESSION   => [
@@ -165,10 +161,8 @@ class Impersonation
                 'reason'        => $reason,
                 'started_at'    => $now->getTimestamp(),
                 'expires_at'    => $expires->getTimestamp(),
-                'previous_role' => is_string($previousRole) ? $previousRole : null,
             ],
             'user'          => ['id' => $targetId],
-            'active_role'   => $this->roleFor($targetId, $groups),
         ]);
     }
 
@@ -192,12 +186,6 @@ class Impersonation
         $session = session();
         $session->set('user', ['id' => $state['admin_id']]);
 
-        if ($state['previous_role'] !== null) {
-            $session->set('active_role', $state['previous_role']);
-        } else {
-            $session->remove('active_role');
-        }
-
         $session->remove([self::ADMIN_KEY, self::SESSION]);
 
         // The administrator is back, so the entry is theirs. It must not stop them getting out.
@@ -220,22 +208,6 @@ class Impersonation
         }
 
         return $state['target_id'];
-    }
-
-    /**
-     * The role to show: the one they last used, else the default.
-     *
-     * @param list<string> $groups
-     */
-    private function roleFor(int $userId, array $groups): string
-    {
-        $saved = ((new UserProfileModel())->find($userId) ?? [])['active_role'] ?? null;
-
-        if (is_string($saved) && in_array($saved, $groups, true)) {
-            return $saved;
-        }
-
-        return \App\Services\Auth\ActiveRoleService::preferredRole($groups);
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\RolesHeld;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Shield\Entities\User;
 
@@ -90,7 +90,7 @@ class ChairpersonReviewService
      */
     public function markReviewed(User $dean, array $auditIds): array
     {
-        if ((new ActiveRoleService())->resolve($dean) !== 'dean' || $this->access->collegeFor($dean) === null) {
+        if (! RolesHeld::holds($dean, 'dean') || $this->access->collegeFor($dean) === null) {
             return ['success' => false, 'message' => 'Only the dean of the college reviews these.', 'marked' => 0];
         }
 

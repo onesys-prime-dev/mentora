@@ -8,7 +8,7 @@ use App\Services\Parents\ParentAccessService;
 use App\Services\Subscriptions\PlanLimits;
 use CodeIgniter\Shield\Entities\User;
 
-/** Turns (viewer, subject id) into the ViewContext ProfilePolicy needs. Roles come from Shield groups, never active_role. */
+/** Turns (viewer, subject id) into the ViewContext ProfilePolicy needs. Roles come from Shield groups, never the saved switcher role. */
 class ProfileContextResolver
 {
     public function for(User $viewer, int $subjectId): ?ViewContext

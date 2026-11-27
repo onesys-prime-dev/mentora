@@ -54,17 +54,17 @@ class SignoffController extends BaseController
 
     public function signOff(int $offeringId): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new GradeSignoffService())->signOff(auth()->user(), $offeringId));
+        return $this->answer((new GradeSignoffService())->signOff(auth()->user(), $offeringId, 'dean'));
     }
 
     public function signOffProgram(int $programId, int $termId): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new GradeSignoffService())->signOffProgram(auth()->user(), $programId, $termId), 'term', $termId);
+        return $this->answer((new GradeSignoffService())->signOffProgram(auth()->user(), $programId, $termId, 'dean'), 'term', $termId);
     }
 
     public function reopen(int $offeringId): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new GradeSignoffService())->reopen(auth()->user(), $offeringId, (string) $this->request->getPost('reason')), 'reason');
+        return $this->answer((new GradeSignoffService())->reopen(auth()->user(), $offeringId, (string) $this->request->getPost('reason'), 'dean'), 'reason');
     }
 
     /**

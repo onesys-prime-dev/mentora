@@ -120,7 +120,7 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         $dean->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $dean);
 
-        $this->assertTrue($this->service->signOff($dean, $this->offering)['success']);
+        $this->assertTrue($this->service->signOff($dean, $this->offering, 'dean')['success']);
     }
 
     public function testAnAdministratorMayNotSignOffTheirOwnSection(): void
@@ -128,7 +128,7 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         $this->adminA->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $this->adminA);
 
-        $result = $this->service->signOff($this->adminA, $this->offering);
+        $result = $this->service->signOff($this->adminA, $this->offering, 'institutional_admin');
 
         $this->assertFalse($result['success']);
         $this->assertSame('You teach this section, so another administrator signs it off.', $result['message']);
@@ -140,13 +140,12 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         $this->adminA->addGroup('instructor');
         $own = $this->finalizedSection('IT402');
         CourseFactory::assignInstructor($own, $this->adminA);
-        session()->set('active_role', 'institutional_admin');
         auth()->login($this->adminA);
 
         $program = $this->service->boardFor([$this->program], $this->term, 'institution')['programs'][0];
         $this->assertSame(1, $program['own_ready'], 'the page offers to sign off one fewer');
 
-        $result = $this->service->signOffProgram($this->adminA, $this->program, $this->term);
+        $result = $this->service->signOffProgram($this->adminA, $this->program, $this->term, 'institutional_admin');
 
         $this->assertSame(1, $result['signed']);
         $this->assertSame(0, $result['left']);

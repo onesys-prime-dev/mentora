@@ -1,0 +1,74 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:10px}
+  .h1{font-size:16px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9.5px;margin:2px 0 8px}
+  .tintbar{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid rgba(0,64,166,.2);background:#F2F7FF;border-radius:12px;padding:6px}
+  .pt{display:inline-block;border-radius:99px;padding:4px 11px;font-weight:600;font-size:9.5px;background:#fff;color:#002068;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-right:4px}
+  .pt.on{background:#0040A6;color:#fff}
+  .sel{background:#fff;border:1px solid #D1D5DB;border-radius:8px;padding:3px 8px;font-size:9px}
+  .subs{display:flex;gap:5px;margin:8px 0}
+  .sp{border:1px solid #E3E6EE;border-radius:99px;padding:2px 9px;font-weight:600;font-size:9px;color:#646464}
+  .sp.on{border-color:#0040A6;color:#002068;box-shadow:0 0 0 1px #0040A6}
+  .sp b{background:#F1F3F7;border-radius:99px;padding:0 5px;margin-left:3px}
+  table{width:100%;border-collapse:collapse;font-size:9px}
+  td,th{padding:4px 5px;border-bottom:1px solid #EEF0F4;text-align:left}
+  th{color:#646464;font-weight:500}
+  .seg{display:inline-flex;background:#F1F3F7;border-radius:99px;padding:3px;gap:2px}
+  .seg span{border-radius:99px;padding:4px 12px;font-weight:600;font-size:9.5px;color:#646464}
+  .seg .on{background:#fff;color:#0040A6;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;background:#F7F8FA;border-radius:12px;padding:6px;margin-top:8px}
+  .headrow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .glasstabs{display:flex;gap:4px;margin:0 0 -1px 14px}
+  .gt{background:rgba(255,255,255,.35);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.5);border-bottom:none;border-radius:12px 12px 0 0;padding:5px 12px;font-size:9.5px;font-weight:600;color:#002068}
+  .gt.on{background:#fff;color:#0040A6;border-color:#fff}
+  .card-n{display:inline-block;background:#F2F7FF;color:#0040A6;border-radius:99px;padding:0 5px;margin-left:3px;font-size:8.5px}
+  .tbl(){}
+</style>
+
+<h2>More tab styles for combined pages</h2>
+<p class="subtitle">Same page (Grades, a dean who teaches). A is today's instructor Grades bar for reference; B (underline) is still on the previous screen. C, D and E are new, each built from parts the app already has.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-pill-bar" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Grades</div><div class="desc">Grades in the sections you teach and across your college.</div>
+      <div class="tintbar"><span><span class="pt">My sections</span><span class="pt on">College</span></span><span><span class="sel">All programs ▾</span> <span class="sel">1st term ▾</span></span></div>
+      <div class="subs"><span class="sp on">Sections <b>142</b></span><span class="sp">At risk <b>9</b></span></div>
+      <table><tr><th>Section</th><th>Instructor</th><th>Grades in</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>A. Pill bar (today's Grades)</h3><p>Reference. Tabs and pickers in one light-blue bar.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-segmented" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Grades</div><div class="desc">Grades in the sections you teach and across your college.</div>
+      <div class="seg"><span>My sections</span><span class="on">College</span></div>
+      <div class="toolbar"><span class="subs" style="margin:0"><span class="sp on">Sections <b>142</b></span><span class="sp">At risk <b>9</b></span></span><span><span class="sel">All programs ▾</span> <span class="sel">1st term ▾</span></span></div>
+      <table style="margin-top:6px"><tr><th>Section</th><th>Instructor</th><th>Grades in</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>C. Segmented control, then the toolbar</h3><p>Roles as one grey segmented switch (reads "one of these views", never a button row). Lists and pickers share the existing toolbar component underneath. Very clear hierarchy: who → what → filters. Segmented controls get tight past 3 options on phones (they wrap to a select).</p></div>
+  </div>
+
+  <div class="card" data-choice="d-in-head" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="headrow"><div><div class="h1">Grades</div><div class="desc">Grades in the sections you teach and across your college.</div></div>
+        <div class="seg" style="background:#F2F7FF"><span>My sections <span class="card-n">1</span></span><span class="on">College <span class="card-n">142</span></span></div></div>
+      <div class="toolbar" style="margin-top:2px"><span class="subs" style="margin:0"><span class="sp on">Sections</span><span class="sp">At risk <b>9</b></span></span><span><span class="sel">All programs ▾</span> <span class="sel">1st term ▾</span></span></div>
+      <table style="margin-top:6px"><tr><th>Section</th><th>Instructor</th><th>Grades in</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>D. Tabs in the page head, with counts</h3><p>The role tabs sit on the right of the page head (where page-head actions go), each with a count; the toolbar below holds lists and pickers. Saves a whole row, so the data starts higher. On phones the tabs drop under the title. The head gets busier when a page also has actions (Export, New).</p></div>
+  </div>
+
+  <div class="card" data-choice="e-folder" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div class="glasstabs"><span class="gt">My sections</span><span class="gt on">College</span></div>
+      <div class="panel" style="border-top-left-radius:20px">
+        <div class="h1">Grades</div><div class="desc">Grades across your college.</div>
+        <div class="tintbar"><span class="subs" style="margin:0"><span class="sp on" style="background:#fff">Sections <b>142</b></span><span class="sp" style="background:#fff">At risk <b>9</b></span></span><span><span class="sel">All programs ▾</span> <span class="sel">1st term ▾</span></span></div>
+        <table style="margin-top:6px"><tr><th>Section</th><th>Instructor</th><th>Grades in</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td></tr></table>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>E. Folder tabs on the wallpaper</h3><p>Role tabs sit above the white panel as glass folder tabs; the open one joins the panel. Each tab feels like its own page, and the panel keeps the familiar pill bar for lists and pickers. The most distinctive, ties into the glass dashboard (D21); new markup, and the tab row must stay readable on both wallpapers and dark mode.</p></div>
+  </div>
+</div>

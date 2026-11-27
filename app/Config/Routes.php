@@ -454,7 +454,7 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
 });
 
 // The dean oversees one college. Every route in this group is read-only
-// oversight; role:dean also checks the dean's active assignment (ActiveRoleService).
+// oversight; role:dean also checks the dean's active assignment (the rule lives in RolesHeld).
 $routes->group('dean', ['filter' => ['role:dean', 'readonly']], function ($routes) {
     $routes->get('/', 'Dean\DeanDashboardController::index');
     $routes->get('dashboard', 'Dean\DeanDashboardController::index');

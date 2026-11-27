@@ -136,7 +136,7 @@ final class RouteAccessTest extends RouteTestCase
         $this->assertStringNotContainsString('/login', $response->getHeaderLine('Location'), 'they are signed in, so this is a role refusal, not a login prompt');
     }
 
-    public function testAUserWithBothRolesCanOnlyReachTheActiveRoleArea(): void
+    public function testAUserWithBothRolesReachesEitherAreaWithoutSwitching(): void
     {
         $user = CourseFactory::user('chairperson');
         $user->addGroup('instructor');
@@ -144,7 +144,6 @@ final class RouteAccessTest extends RouteTestCase
 
         $response = $this->call('GET', '/instructor/dashboard?role=instructor')->response();
 
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringNotContainsString('/instructor/dashboard', $response->getHeaderLine('Location'));
+        $this->assertSame(200, $response->getStatusCode());
     }
 }

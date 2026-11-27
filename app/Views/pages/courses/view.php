@@ -1,6 +1,6 @@
 <?php
 // A parent looks at a child's course: the controller gives the role, the tabs it may have and a note.
-$userRole = $courseRole ?? esc($user->getGroups()[0]);
+$userRole = $courseRole ?? esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $features = $courseFeatures ?? [
     'overview' => 'Overview',

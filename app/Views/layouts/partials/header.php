@@ -1,6 +1,6 @@
 <?php
 $userRoles = array_values(array_filter($user->getGroups(), 'is_string'));
-$activeRole = active_role();
+$activeRole = \App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) ?? '';
 $userRole = $activeRole !== '' ? $activeRole : ($userRoles[0] ?? '');
 $userRole = esc($userRole);
 $canSwitchRole = count($userRoles) > 1;
@@ -354,9 +354,9 @@ $accountLinks = [
                                     class="flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-brand-tint disabled:cursor-wait disabled:opacity-60"
                                     data-role-switch-button
                                     data-role="<?= esc($role, 'attr') ?>"
-                                    <?= $role === $activeRole ? 'aria-current="true" disabled' : '' ?>>
+                                    <?= $role === $userRole ? 'aria-current="true" disabled' : '' ?>>
                                     <span><?= esc(ucfirst($role)) ?></span>
-                                    <?php if ($role === $activeRole): ?>
+                                    <?php if ($role === $userRole): ?>
                                         <span class="text-xs font-semibold text-brand">Active</span>
                                     <?php endif; ?>
                                 </button>

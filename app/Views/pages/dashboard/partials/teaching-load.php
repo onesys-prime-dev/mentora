@@ -7,7 +7,7 @@
  * enrolled count against offering capacity and meeting blocks from the
  * course_schedules table. Placeholder rows until the query lands.
  */
-$userRole = esc($user->getGroups()[0]);
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $sections = $data['sections'] ?? [
     [

@@ -6,7 +6,7 @@ namespace App\Services\Courses\Grades;
 
 use App\Models\Assessments\GradeSignoffModel;
 use App\Models\Courses\OfferingDetail;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
 use App\Services\Auth\RolePermissions;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\MonitorProgramService;
@@ -111,9 +111,10 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string}
      */
-    public function signOff(User $dean, int $offeringId): array
+    public function signOff(User $dean, int $offeringId, ?string $asRole = null): array
     {
-        $refusal = $this->mayDecide($dean, $offeringId);
+        $asRole ??= ActingRole::current($dean, false);
+        $refusal = $this->mayDecide($dean, $offeringId, $asRole);
 
         if ($refusal !== null) {
             return $this->refused($refusal);
@@ -143,7 +144,7 @@ class GradeSignoffService
 
         GradeAudit::record('grades.signed_off', $offeringId, ['new' => ['signoff_id' => $id]], $dean);
 
-        $this->tell($offeringId, $dean, "grade-signoff:{$id}:signed", 'Grades signed off', 'the ' . $this->who($dean) . ' signed off the final grades.');
+        $this->tell($offeringId, $dean, "grade-signoff:{$id}:signed", 'Grades signed off', 'the ' . $this->who($asRole) . ' signed off the final grades.');
 
         return ['success' => true, 'message' => 'Signed off.'];
     }
@@ -153,9 +154,11 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string, signed: int, left: int}
      */
-    public function signOffProgram(User $dean, int $programId, int $termId): array
+    public function signOffProgram(User $dean, int $programId, int $termId, ?string $asRole = null): array
     {
-        $mine = (new ActiveRoleService())->resolve($dean) === 'institutional_admin'
+        $asRole ??= ActingRole::current($dean, false);
+        $admin  = $asRole === 'institutional_admin';
+        $mine   = $admin
             ? in_array($programId, $this->adminProgramIds($dean), true)
             : (new DeanAccessService())->canAccessProgram($dean, $programId);
 
@@ -166,7 +169,6 @@ class GradeSignoffService
         $signed = 0;
         $left   = 0;
         $own    = 0;
-        $admin  = (new ActiveRoleService())->resolve($dean) === 'institutional_admin';
 
         foreach (array_column(OfferingDetail::inPrograms([$programId])->where('academic_terms.id', $termId)->get()->getResultArray(), 'offering_id') as $offeringId) {
             $offeringId = (int) $offeringId;
@@ -182,7 +184,7 @@ class GradeSignoffService
                 continue;
             }
 
-            $this->signOff($dean, $offeringId)['success'] ? $signed++ : $left++;
+            $this->signOff($dean, $offeringId, $asRole)['success'] ? $signed++ : $left++;
         }
 
         $rest = ($left > 0 ? ", {$left} not ready were left" : '')
@@ -202,9 +204,10 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string}
      */
-    public function reopen(User $dean, int $offeringId, string $reason): array
+    public function reopen(User $dean, int $offeringId, string $reason, ?string $asRole = null): array
     {
-        $refusal = $this->mayDecide($dean, $offeringId);
+        $asRole ??= ActingRole::current($dean, false);
+        $refusal = $this->mayDecide($dean, $offeringId, $asRole);
 
         if ($refusal !== null) {
             return $this->refused($refusal);
@@ -230,7 +233,7 @@ class GradeSignoffService
 
         GradeAudit::record('grades.signoff_reopened', $offeringId, ['new' => ['signoff_id' => (int) $current['id'], 'reason' => trim($reason)]], $dean);
 
-        $this->tell($offeringId, $dean, "grade-signoff:{$current['id']}:reopened", 'Sign-off reopened', 'the ' . $this->who($dean) . ' reopened the sign-off of the final grades. Reason: ' . trim($reason));
+        $this->tell($offeringId, $dean, "grade-signoff:{$current['id']}:reopened", 'Sign-off reopened', 'the ' . $this->who($asRole) . ' reopened the sign-off of the final grades. Reason: ' . trim($reason));
 
         return ['success' => true, 'message' => 'Sign-off ended. The grades stay finalized.'];
     }
@@ -388,13 +391,12 @@ class GradeSignoffService
     }
 
     /** Why this person may not decide on this offering, or null when they may: the dean of its college, acting as dean. */
-    private function mayDecide(User $user, int $offeringId): ?string
+    private function mayDecide(User $user, int $offeringId, ?string $role): ?string
     {
         if (! $this->appliesTo($offeringId)) {
             return 'Sign-off is not used in this institution.';
         }
 
-        $role        = (new ActiveRoleService())->resolve($user);
         $permissions = new RolePermissions();
 
         // The dean of the college, who may sign off a section they teach (D3).
@@ -521,9 +523,9 @@ class GradeSignoffService
     }
 
     /** Who signed off or reopened, in the words the instructor reads. */
-    private function who(User $user): string
+    private function who(?string $role): string
     {
-        return (new ActiveRoleService())->resolve($user) === 'institutional_admin' ? 'administrator' : 'dean';
+        return $role === 'institutional_admin' ? 'administrator' : 'dean';
     }
 
     /** @return array<string, mixed>|null */

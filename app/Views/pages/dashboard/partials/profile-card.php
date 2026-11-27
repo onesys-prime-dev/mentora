@@ -9,7 +9,7 @@
  * left out for an instructor who teaches nothing yet. user_profiles still has
  * no academic_rank column, so that line is a placeholder.
  */
-$userRole = esc($user->getGroups()[0]);
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $fullName = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
 

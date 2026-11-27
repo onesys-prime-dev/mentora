@@ -74,12 +74,12 @@ class ApprovalsController extends BaseController
 
     public function approve(int $requestId): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new GradeOverrideRequestService())->approve(auth()->user(), $requestId, (string) $this->request->getPost('comment')));
+        return $this->answer((new GradeOverrideRequestService())->approve(auth()->user(), $requestId, (string) $this->request->getPost('comment'), 'dean'));
     }
 
     public function reject(int $requestId): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new GradeOverrideRequestService())->reject(auth()->user(), $requestId, (string) $this->request->getPost('reason')), 'reason');
+        return $this->answer((new GradeOverrideRequestService())->reject(auth()->user(), $requestId, (string) $this->request->getPost('reason'), 'dean'), 'reason');
     }
 
     /**

@@ -50,9 +50,9 @@ class ScheduleService
     }
 
     /** Everything the view needs — the controller renders it, same split as CalendarController. */
-    public function forUser(User $user): array
+    public function forUser(User $user, ?string $asRole = null): array
     {
-        $active = (new \App\Services\Auth\ActiveRoleService())->resolve($user);
+        $active = $asRole ?? \App\Services\Auth\ActingRole::current($user);
 
         $role = match (true) {
             in_array($active, ['instructor', 'chairperson'], true) => $active,
@@ -62,7 +62,7 @@ class ScheduleService
             default                       => 'student',
         };
 
-        $courses = $this->courseService->getCourseOfferings($user);
+        $courses = $this->courseService->getCourseOfferings($user, false, $role);
 
         $today = strtolower(date('D')); // 'Mon' -> 'mon', matches day_of_week exactly
 

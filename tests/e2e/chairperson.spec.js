@@ -29,31 +29,21 @@ test("A chairperson signs in and lands on the chairperson dashboard", async ({ p
     await expect(profileRole(page)).toHaveText("Chairperson");
 });
 
-test("A dual-role chairperson can switch to instructor and back, and the app follows", async ({ page }) => {
+test("A dual-role chairperson reaches the instructor area by URL and back, and the app follows", async ({ page }) => {
     await submitLoginForm(page, DUAL_ROLE.email, DUAL_ROLE.password);
 
     // First login of a dual-role user defaults to chairperson.
     await expect(page).toHaveURL(/\/chairperson\/dashboard$/);
 
-    await openProfileMenu(page);
-    await roleSwitchButton(page, "instructor").click();
-
+    // Every held role's area is reachable by URL; no switch needed.
+    await page.goto("/instructor/dashboard");
     await expect(page).toHaveURL(/\/instructor\/dashboard$/);
     await openProfileMenu(page);
     await expect(profileRole(page)).toHaveText("Instructor");
     await expect(roleSwitchButton(page, "instructor")).toBeDisabled();
 
-    // The switch isn't just a redirect: a chairperson-only page is no longer
-    // reachable — RoleFilter sends it to "/", which then resolves to
-    // whichever dashboard the active role (now instructor) actually owns.
-    await page.goto("/chairperson/monitor-program");
-    await expect(page).toHaveURL(/\/instructor\/dashboard$/);
-
-    // ...until switching back.
-    await page.goto("/instructor/dashboard");
-    await openProfileMenu(page);
-    await roleSwitchButton(page, "chairperson").click();
-
+    // ...and the chairperson area is just as reachable by URL.
+    await page.goto("/chairperson/dashboard");
     await expect(page).toHaveURL(/\/chairperson\/dashboard$/);
     await page.goto("/chairperson/monitor-program");
     await expect(page.getByRole("heading", { name: "Monitor Program" })).toBeVisible();

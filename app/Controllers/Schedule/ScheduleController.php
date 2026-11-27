@@ -3,6 +3,7 @@
 namespace App\Controllers\Schedule;
 
 use App\Controllers\BaseController;
+use App\Services\Auth\ActingRole;
 use App\Services\Courses\ScheduleService;
 
 class ScheduleController extends BaseController
@@ -23,6 +24,6 @@ class ScheduleController extends BaseController
             'page'         => 'schedule',
             'previousPage' => 'dashboard',
             'fullHeight'   => true,
-        ] + $this->scheduleService->forUser($user));
+        ] + $this->scheduleService->forUser($user, ActingRole::forRequest($user, $this->request)));
     }
 }

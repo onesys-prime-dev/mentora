@@ -1,5 +1,5 @@
 <?php
-$userRole = esc($user->getGroups()[0]);
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 // A page can give the exact address to go back to (a parent returns to one child's dashboard).
 // Not named backUrl: that is the page-head component's own parameter, and view data is shared.

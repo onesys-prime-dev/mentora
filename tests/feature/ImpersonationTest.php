@@ -257,15 +257,37 @@ final class ImpersonationTest extends RouteTestCase
         $this->assertTrue(Impersonation::active(), 'still just viewing');
     }
 
-    public function testViewingDoesNotChangeThePersonsSavedRole(): void
+    public function testViewAsWritesNothingForTarget(): void
+    {
+        $both = PeopleFactory::person('instructor', 'Dual', 'Role', 'dual@example.com', $this->acme);
+        db_connect()->table('auth_groups_users')->insert(['user_id' => $both->id, 'group' => 'chairperson']);
+        $before = db_connect()->table('user_profiles')->where('user_id', $both->id)->get()->getRowArray();
+
+        $this->viewAs($both);
+        $this->go('GET', 'chairperson/dashboard');
+
+        $this->assertSame($before, db_connect()->table('user_profiles')->where('user_id', $both->id)->get()->getRowArray(), 'nothing is saved for them');
+    }
+
+    public function testViewAsLandsOnTargetHighestRole(): void
     {
         $both = PeopleFactory::person('instructor', 'Dual', 'Role', 'dual@example.com', $this->acme);
         db_connect()->table('auth_groups_users')->insert(['user_id' => $both->id, 'group' => 'chairperson']);
 
         $this->viewAs($both);
 
-        $this->assertSame('chairperson', $_SESSION['active_role'], 'dual-role people open as chairperson');
-        $this->assertNull(db_connect()->table('user_profiles')->where('user_id', $both->id)->get()->getRowArray()['active_role'], 'and nothing is saved for them');
+        $this->assertStringEndsWith('chairperson/dashboard', $this->go('GET', '/')->response()->getHeaderLine('Location'));
+    }
+
+    public function testStopViewAsLeavesNoRoleKeys(): void
+    {
+        $this->viewAs($this->student);
+        $this->assertArrayNotHasKey('active_role', $_SESSION);
+
+        $this->go('POST', 'impersonation/stop');
+
+        $this->assertArrayNotHasKey('active_role', $_SESSION);
+        $this->assertArrayNotHasKey('previous_role', $_SESSION['impersonation'] ?? []);
     }
 
     public function testEntriesWrittenWhileViewingCarryTheAdministrator(): void
@@ -289,8 +311,6 @@ final class ImpersonationTest extends RouteTestCase
 
     public function testExitingPutsTheAdministratorBackAndRecordsIt(): void
     {
-        $roleBefore = $_SESSION['active_role'] ?? null;
-
         $this->viewAs($this->student);
 
         $response = $this->go('POST', 'impersonation/stop');
@@ -299,7 +319,6 @@ final class ImpersonationTest extends RouteTestCase
         $this->assertSame((int) $this->admin->id, $this->signedInId());
         $this->assertFalse(Impersonation::active());
         $this->assertArrayNotHasKey('impersonator_id', $_SESSION);
-        $this->assertSame($roleBefore, $_SESSION['active_role'] ?? null, 'their own role is back');
 
         $entry = $this->audit('impersonation.ended');
 

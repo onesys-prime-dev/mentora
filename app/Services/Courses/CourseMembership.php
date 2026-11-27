@@ -6,7 +6,6 @@ namespace App\Services\Courses;
 
 use App\Models\Courses\EnrollmentModel;
 use App\Models\Assignments\InstructorAssignmentModel;
-use App\Services\Auth\ActiveRoleService;
 use CodeIgniter\Shield\Entities\User;
 
 /**
@@ -27,10 +26,10 @@ class CourseMembership
 {
     public const ROLES = ['student', 'instructor', 'chairperson'];
 
-    /** In the role they are currently acting as. */
-    public function canAccess(User $user, int $offeringId): bool
+    /** In the role named, else the one the request's place gives them (URL area). */
+    public function canAccess(User $user, int $offeringId, ?string $asRole = null): bool
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        $role = $asRole ?? \App\Services\Auth\ActingRole::current($user) ?? '';
 
         return $this->canAccessAs($user, $role, $offeringId);
     }

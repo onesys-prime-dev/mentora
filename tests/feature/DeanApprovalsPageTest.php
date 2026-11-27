@@ -289,22 +289,25 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $this->assertSame(0, (int) $this->grade()['is_override']);
     }
 
-    public function testADeanWhoAlsoTeachesCannotUseItWhileActingAsAnInstructor(): void
+    public function testInstructorDeanReachesDeanApprovalsButCannotDecideOwnRequest(): void
     {
-        $id = $this->waiting();
-
         $person = PeopleFactory::person('instructor', 'Dora', 'Dean', null, $this->institution);
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
         $dora = model(CodeIgniter\Shield\Models\UserModel::class)->findById($person->id);
+        CourseFactory::assignInstructor($this->offering, $dora);
+
+        $theirs = $this->service->request($dora, $this->offering, (int) $this->student->id, 95.0, 'My own request, raised as a teacher.', 'instructor')['request']['id'];
         $this->loggedInAs($dora);
 
-        $this->assertSame(200, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'acting as dean (the default)');
+        $this->assertSame(200, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'holds dean and instructor, no switch');
 
-        $this->send('role/switch', ['role' => 'instructor']);
+        // Put it at the step the dean decides, so only the requested_by skip rule can refuse it.
+        db_connect()->table('grade_override_requests')->where('id', $theirs)->update(['status' => 'awaiting_dean']);
 
-        $this->assertSame(302, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'as an instructor');
-        $this->assertSame(302, $this->call('post', "dean/approvals/{$id}/approve")->response()->getStatusCode());
-        $this->assertSame('awaiting_dean', $this->requestStatus($id));
+        $this->assertSame(422, $this->send("dean/approvals/{$theirs}/approve")->response()->getStatusCode());
+
+        $this->assertSame('awaiting_dean', $this->requestStatus($theirs));
+        $this->assertSame(0, (int) $this->grade()['is_override']);
     }
 
     public function testADeanWithoutACollegeSeesTheExplanation(): void

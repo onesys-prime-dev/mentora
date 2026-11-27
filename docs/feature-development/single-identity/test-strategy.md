@@ -1,0 +1,43 @@
+# Test strategy
+
+Draft for approval, Stage 3, 2026-11-24.
+
+## Commands
+- PHP: `env 'database.tests.port=3307' 'database.tests.hostname=127.0.0.1' vendor/bin/phpunit` (config `phpunit.dist.xml`, scratch MariaDB on :3307; XAMPP MySQL :3306 is broken and is not repaired). See `../group-activities/test-strategy.md` for starting the scratch DB.
+- JS: `npm test` (Vitest, jsdom, `tests/js/**/*.test.js`).
+- E2E: `npm run e2e` (Playwright). If it cannot run locally it is recorded **NOT RUN**, never as passed.
+
+## Levels
+| Level | What it proves | Where |
+|---|---|---|
+| Unit | `RoleRank`, `ActingRole::forArea` map, notification type map, guard scans | `tests/unit` |
+| Database | `RolesHeld`, services with `$asRole`, chain routing, flags, guards, NeedsYou, layouts, snapshots, the D33 move | `tests/database` (`Tests\Support\DatabaseTestCase`) |
+| Feature | route gate, access matrix, pages, redirects, view-as, components | `tests/feature` (`Tests\Support\RouteTestCase`) |
+| JS | calendar chips, edit mode | `tests/js` |
+| E2E | chairperson/dean dual-role journeys by area URL, home landing | `tests/e2e` |
+
+## Security tests (NFR1), run every phase
+- `AccessMatrixTest`: single-role rows equal today; multi-role rows equal the union of their single-role rows, never more.
+- `NoActiveRoleOutsideCoreTest`: no active-role read outside the allowlist (allowlist shrinks in Phases 6 and 7).
+- Requester-at-own-step cases (Phase 2): every self-review sets its flag and is audited.
+- Guard rules D17-D19 on every write path, including import rows.
+
+## Regression rule per phase
+1. Record the baseline (counts of tests, assertions, failures, skips) before the first edit of the phase.
+2. Full PHP suite + `npm test` green at the end; any test that failed in the baseline is listed by name and must not be new.
+3. E2E run or NOT RUN, with the reason.
+4. Data check: row counts of `users`, `auth_groups_users`, `instructor_assignments`, `chairperson_assignments`, `dean_assignments`, `parent_student_links`, `enrollments`, `grade_override_requests`, `grade_signoffs`, `audit_logs` before and after the phase's tests on a seeded copy are unchanged except for rows the phase is meant to add.
+5. Visual check (Phases 3-5) against `mockups/`, light and dark, desktop and phone width.
+
+## Failure log
+Every failing test, its root cause and the fix go here with the date. A phase stays open until its tests pass.
+
+| Date | Phase/Task | Failure | Root cause | Fix |
+|---|---|---|---|---|
+| 2026-11-28 | 1.4a | 1 GradesEntryLinks feature test failed under --filter Grade | courseContext service kept the previous request's offering between test requests | RouteTestCase::call() resets courseContext per request (matches production, one request per process) |
+| 2026-11-28 | 1.5 | DeanSignoffPageTest failed after folding resolvers into ActingRole::current | the grade services began reading the page's course context, which they never did before | `current(User, bool $courseFirst)`; grade services pass false (R12) |
+
+## Results
+| Phase | Baseline | End | E2E | Notes |
+|---|---|---|---|---|
+| 1 | PHPUnit 10885 tests / 44157 assertions OK; Vitest all passed (main fc8ea80c) | PHPUnit 10923 / 44300 OK (full suite, before the view fix wave); after the fix wave tests/feature 4916 / 18894 OK; Vitest 128 files / 1357 tests passed | NOT RUN: Playwright webServer could not reset mentora_e2e ("Could not connect to the database server at 127.0.0.1 ... actively refused"; XAMPP MySQL :3306 broken, not repaired by instruction). chairperson.spec.js and dean.spec.js rewritten to area URLs; both parse (16 tests listed) | Only warning: no code coverage driver (same as baseline). New guards: AccessMatrixTest, NoActiveRoleOutsideCoreTest |

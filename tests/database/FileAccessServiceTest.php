@@ -398,7 +398,7 @@ final class FileAccessServiceTest extends DatabaseTestCase
         $this->assertFalse($this->allowed($dean, $work), "a student's work is not the dean's to open");
     }
 
-    public function testADeanWhoAlsoTeachesOpensStudentWorkOnlyOfTheirOwnSectionAndOnlyAsAnInstructor(): void
+    public function testFileOfCourseYouTeachOpensAsInstructorForTeachingDean(): void
     {
         $dean = $this->deanOf($this->offering);
         $dean->addGroup('instructor');
@@ -415,17 +415,11 @@ final class FileAccessServiceTest extends DatabaseTestCase
         $otherWork    = $this->file($otherStudent);
         AssessmentFactory::attempt($otherQuiz, $otherStudent, 'Submitted', 0.0, ['submission_file_id' => $otherWork]);
 
-        $roles = new \App\Services\Auth\ActiveRoleService();
-
-        $roles->switchTo($dean, 'dean');
-        $this->assertFalse($this->allowed($dean, $work), 'acting as dean, even a section they also teach');
-
-        $roles->switchTo($dean, 'instructor');
-        $this->assertTrue($this->allowed($dean, $work), 'acting as instructor of that section');
+        $this->assertTrue($this->allowed($dean, $work), 'the section they teach opens as its instructor');
         $this->assertFalse($this->allowed($dean, $otherWork), 'an instructor does not reach sections they do not teach');
     }
 
-    public function testADeanActingAsAnInstructorGainsNoCollegeWideFileReach(): void
+    public function testADeanWhoAlsoInstructsKeepsDeanReadReachToSharedFilesOnly(): void
     {
         $dean = $this->deanOf($this->offering);
         $dean->addGroup('instructor');
@@ -434,9 +428,12 @@ final class FileAccessServiceTest extends DatabaseTestCase
         $draft = $this->file($this->instructor);
         $this->resourceIn($draft, ['item' => 'draft']);
 
-        (new \App\Services\Auth\ActiveRoleService())->switchTo($dean, 'instructor');
+        $own = $this->file($this->student);
+        AssessmentFactory::attempt(CourseFactory::assessment($this->offering, $this->instructor), $this->student, 'Submitted', 0.0, ['submission_file_id' => $own]);
 
-        $this->assertFalse($this->allowed($dean, $draft), 'as an instructor they only reach the sections they teach');
+        // The file route has no area: a section they don't teach gives the dean's read-only reach (what it shares), never student work.
+        $this->assertTrue($this->allowed($dean, $draft), 'a non-teaching dean of the college reads what the course shares');
+        $this->assertFalse($this->allowed($dean, $own), 'and never student work');
     }
 
     public function testADeanOfAnotherCollegeIsRefused(): void

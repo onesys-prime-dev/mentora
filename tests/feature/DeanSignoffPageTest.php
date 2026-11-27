@@ -264,19 +264,19 @@ final class DeanSignoffPageTest extends RouteTestCase
         $this->assertFalse($this->service->isSignedOff($this->ready));
     }
 
-    public function testADeanWhoAlsoTeachesCannotUseItWhileActingAsAnInstructor(): void
+    public function testADeanWhoAlsoTeachesReachesItWithoutSwitching(): void
     {
         $person = PeopleFactory::person('instructor', 'Dora', 'Dean', null, $this->institution);
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
         $dora = model(CodeIgniter\Shield\Models\UserModel::class)->findById($person->id);
         $this->loggedInAs($dora);
 
-        $this->assertSame(200, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'as dean');
+        $this->assertSame(200, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'holds dean and instructor, no switch');
 
-        $this->withHeaders(['Accept' => 'application/json'])->call('post', 'role/switch', ['role' => 'instructor']);
-
-        $this->assertSame(302, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'as an instructor');
-        $this->assertSame(302, $this->call('post', "dean/signoff/{$this->ready}")->response()->getStatusCode());
+        $_SESSION['reauth'] = ['user' => $dora->id, 'at' => time()];
+        $this->withSession();
+        $this->assertSame(200, $this->send("dean/signoff/{$this->ready}")->response()->getStatusCode(), 'signs off as the dean at /dean, no switch');
+        $this->assertTrue($this->service->isSignedOff($this->ready));
     }
 
     public function testADeanWithoutACollegeSeesTheExplanation(): void

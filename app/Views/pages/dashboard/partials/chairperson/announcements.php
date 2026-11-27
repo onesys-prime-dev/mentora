@@ -1,6 +1,6 @@
 <?php
 /** Same data as the shared announcements partial (DashboardService::getAnnouncementsData()). */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $announcements = $data['announcements'] ?? [];
 ?>

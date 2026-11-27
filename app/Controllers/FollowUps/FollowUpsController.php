@@ -56,9 +56,9 @@ class FollowUpsController extends BaseController
             $received = count($boxes) > 1 ? $service->listFor($user, 'received')['counts']['open'] : 0;
 
             if ($area !== 'instructor') {
-                $offerings = $service->offeringsFor($user);
+                $offerings = $service->offeringsFor($user, $area);
                 $prefill   = $this->prefill($service, $offerings);
-                $recipients = $prefill === null ? [] : $service->recipientsFor($user, $prefill['offering']);
+                $recipients = $prefill === null ? [] : $service->recipientsFor($user, $prefill['offering'], $area);
             }
 
             // A chairperson passes a dean's request down to one of the course's instructors.
@@ -66,7 +66,7 @@ class FollowUpsController extends BaseController
                 foreach ($list['rows'] as $row) {
                     if ($row['status'] === 'open' && $row['sender_role'] === FollowUpRules::DEAN && $row['passed_to'] === null) {
                         $passTo[(int) $row['id']] = array_values(array_filter(
-                            $service->recipientsFor($user, (int) $row['offering_id']),
+                            $service->recipientsFor($user, (int) $row['offering_id'], $area),
                             static fn (array $person): bool => $person['role'] === FollowUpRules::INSTRUCTOR
                         ));
                     }
@@ -105,7 +105,7 @@ class FollowUpsController extends BaseController
 
     public function store(): ResponseInterface|RedirectResponse
     {
-        $result = (new FollowUpService())->send(auth()->user(), (array) $this->request->getPost());
+        $result = (new FollowUpService())->send(auth()->user(), (array) $this->request->getPost(), $this->area());
 
         return $this->answer($result, 'message', $this->area() === 'chairperson' ? 'sent' : null);
     }
@@ -122,7 +122,7 @@ class FollowUpsController extends BaseController
 
     public function passDown(int $id): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new FollowUpService())->passDown(auth()->user(), $id, (int) $this->request->getPost('instructor_id'), (string) $this->request->getPost('note')), 'instructor_id');
+        return $this->answer((new FollowUpService())->passDown(auth()->user(), $id, (int) $this->request->getPost('instructor_id'), (string) $this->request->getPost('note'), $this->area()), 'instructor_id');
     }
 
     /** The area this request is in: its first address segment, one of the three that have follow-ups. */

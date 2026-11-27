@@ -123,9 +123,7 @@ final class OneChairpersonTest extends DatabaseTestCase
         CourseFactory::enroll($offering, $student);
         db_connect()->table('gradebook_records')->insert(['course_offering_id' => $offering, 'student_id' => $student->id, 'grading_scheme_id' => GradeFactory::scheme($offering), 'calculated_percentage' => 80.0, 'is_override' => 0]);
 
-        session()->set('active_role', 'instructor');
-        $id = (int) (new GradeOverrideRequestService())->request($teacher, $offering, (int) $student->id, 85.0, 'Excused.')['request']['id'];
-        session()->remove('active_role');
+        $id = (int) (new GradeOverrideRequestService())->request($teacher, $offering, (int) $student->id, 85.0, 'Excused.', 'instructor')['request']['id'];
 
         return $id;
     }

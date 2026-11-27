@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\Users\UserProfileModel;
 use App\Services\Auth\RoleAuthorization;
-use App\Services\Auth\ActiveRoleService;
 use CodeIgniter\Shield\Entities\User;
 use Tests\Support\CourseFactory;
 use Tests\Support\DatabaseTestCase;
@@ -13,27 +12,30 @@ final class RoleAuthorizationTest extends DatabaseTestCase
 {
     protected bool $isolateTests = true;
 
-    public function testOnlyTheActiveRoleIsAllowed(): void
+    public function testBothHeldRolesAllowedWithoutSwitch(): void
     {
         $user = $this->dualRoleUser();
-        $service = new ActiveRoleService();
-        $service->resolve($user);
-        $authorization = new RoleAuthorization($service);
+        $authorization = new RoleAuthorization();
 
         $this->assertTrue($authorization->allows($user, 'chairperson'));
-        $this->assertFalse($authorization->allows($user, 'instructor'));
-
-        $service->switchTo($user, 'instructor');
-
-        $this->assertFalse($authorization->allows($user, 'chairperson'));
         $this->assertTrue($authorization->allows($user, 'instructor'));
     }
 
-    public function testAUserCannotActAsARoleTheyDoNotHold(): void
+    public function testUnheldRoleRefused(): void
     {
         $user = $this->withProfile(CourseFactory::user('student'));
 
         $this->assertFalse((new RoleAuthorization())->allows($user, 'instructor'));
+        $this->assertFalse((new RoleAuthorization())->allows($this->dualRoleUser(), 'student'));
+    }
+
+    public function testDeanWithoutCollegeRefusedWhenAnotherRoleIsHeld(): void
+    {
+        $user = $this->withProfile(CourseFactory::user('instructor'));
+        $user->addGroup('dean');
+
+        $this->assertFalse((new RoleAuthorization())->allows($user, 'dean'));
+        $this->assertTrue((new RoleAuthorization())->allows($user, 'instructor'));
     }
 
     private function dualRoleUser(): User

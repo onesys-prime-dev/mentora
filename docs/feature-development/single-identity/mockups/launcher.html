@@ -1,0 +1,71 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:14px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E;min-height:330px}
+  .bar{background:#fff;border-radius:12px;display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:6px 10px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .ib{width:24px;height:24px;border-radius:50%;background:#F2F7FF;display:grid;place-items:center;font-size:10px;color:#0040A6;position:relative}
+  .ib.on{background:#0040A6;color:#fff}
+  .av{width:26px;height:26px;border-radius:50%;background:#0040A6;position:relative}
+  .dot{position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:#946200;border:2px solid #fff}
+  .pane{background:#fff;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.15);padding:10px;width:230px;margin:8px 0 0 auto;font-size:10.5px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tile{background:#F2F7FF;border-radius:12px;padding:8px 4px;text-align:center;position:relative}
+  .tile i{display:block;font-style:normal;font-size:14px;color:#0040A6}
+  .bd{position:absolute;top:3px;right:5px;background:#C33939;color:#fff;border-radius:99px;font-size:8.5px;padding:0 5px}
+  .lbl{color:#646464;font-size:9.5px;margin:6px 2px 4px}
+  .menu{background:#fff;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.15);padding:10px;width:200px;font-size:10.5px}
+  .mi{padding:5px 6px;border-radius:8px;display:flex;justify-content:space-between}
+  .mi:hover{background:#F2F7FF}
+  .q{background:#F2F7FF;border-radius:99px;padding:4px 10px;color:#646464;margin-bottom:6px}
+</style>
+
+<h2>The Apps launcher and the account menu</h2>
+<p class="subtitle">Same dean who teaches and has a child. D4: one tile per task, no role headings; D8: setup tools behind one Administration tile (shown here as if she were also an admin, to show where it goes). D15: dot on the avatar and on "My profile" when a teacher is missing consultation hours or office.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-flat" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div class="bar"><span class="ib">✉</span><span class="ib">🔔</span><span class="ib on">▦</span><span class="av"><span class="dot"></span></span></div>
+      <div class="pane"><div class="tiles">
+        <div class="tile"><i>⌂</i>Home</div><div class="tile"><i>▤</i>Courses</div><div class="tile"><i>★</i>Grades</div>
+        <div class="tile"><i>▦</i>Calendar</div><div class="tile"><i>◷</i>Schedule</div><div class="tile"><i>✉</i>Messages<span class="bd">3</span></div>
+        <div class="tile"><i>✓</i>Approvals</div><div class="tile"><i>✍</i>Sign-off</div><div class="tile"><i>◎</i>Monitor college</div>
+        <div class="tile"><i>⚖</i>Teaching load</div><div class="tile"><i>↻</i>Follow-ups</div><div class="tile"><i>☺</i>Ana</div>
+        <div class="tile"><i>⚙</i>Administration</div>
+      </div></div>
+    </div></div>
+    <div class="card-body"><h3>A. One grid, fixed order</h3><p>Today's 3-column tile grid with tasks first, then tools, then Administration. Simplest, nothing new to learn. With many roles it gets long (13+ tiles) and nothing says where work is waiting.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-groups" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div class="bar"><span class="ib">✉</span><span class="ib">🔔</span><span class="ib on">▦</span><span class="av"><span class="dot"></span></span></div>
+      <div class="pane">
+        <div class="lbl">Everyday</div>
+        <div class="tiles">
+          <div class="tile"><i>⌂</i>Home</div><div class="tile"><i>▤</i>Courses</div><div class="tile"><i>★</i>Grades</div>
+          <div class="tile"><i>▦</i>Calendar</div><div class="tile"><i>◷</i>Schedule</div><div class="tile"><i>✉</i>Messages<span class="bd">3</span></div>
+        </div>
+        <div class="lbl">Your tools</div>
+        <div class="tiles">
+          <div class="tile"><i>✓</i>Approvals<span class="bd">2</span></div><div class="tile"><i>✍</i>Sign-off<span class="bd">6</span></div><div class="tile"><i>◎</i>Monitor college</div>
+          <div class="tile"><i>⚖</i>Teaching load</div><div class="tile"><i>↻</i>Follow-ups</div><div class="tile"><i>☺</i>Ana</div>
+          <div class="tile"><i>⚙</i>Administration</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>B. Everyday tasks, then your tools, with counts</h3><p>Two groups by how often you use them, not by role. Tools that wait on you carry a count, matching "Needs you". A one-role student sees only "Everyday". Two labels to learn; counts cost a query each (already computed for "Needs you").</p></div>
+  </div>
+
+  <div class="card" data-choice="c-menu" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div class="bar"><span class="ib">✉</span><span class="ib">🔔</span><span class="ib">▦</span><span class="av"><span class="dot"></span></span></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px"><div class="menu">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="av"></span><div><b>Dr. M. Reyes</b><div style="color:#646464;font-size:9.5px">Dean · Instructor · Parent</div></div></div>
+        <div class="mi"><span>My profile</span><span style="color:#946200">● Add hours</span></div>
+        <div class="mi"><span>Account settings</span></div>
+        <div class="mi"><span>Help</span></div>
+        <div class="mi" style="color:#C33939"><span>Sign out</span></div>
+      </div></div>
+    </div></div>
+    <div class="card-body"><h3>Account menu (applies to A or B)</h3><p>No role switcher. Roles listed under the name, highest first (D12). Dot on the avatar; "My profile" shows "Add hours" for teachers missing consultation hours or office (D15). Screen readers hear "Account menu, profile incomplete". Not a choice: tell me if anything is wrong.</p></div>
+  </div>
+</div>

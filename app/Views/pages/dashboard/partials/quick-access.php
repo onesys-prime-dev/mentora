@@ -7,7 +7,7 @@
  * Same global apps as the header's app menu — both come from global_apps()
  * (app/Helpers/navigation_helper.php), so the two can't drift apart.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 // $data is this widget's own resolved data (see $renderWidget in index.php)
 // — most roles return [] from getQuickAccessData(), so $extra is empty and

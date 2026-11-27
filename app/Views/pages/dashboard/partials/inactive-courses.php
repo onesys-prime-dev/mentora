@@ -6,7 +6,7 @@
  * quiet on a course is exactly the kind of thing a chairperson, not a
  * student or that instructor themselves, is positioned to notice.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $courses = $data['courses'] ?? [];
 ?>

@@ -1,0 +1,82 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:10px}
+  .h1{font-size:16px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9.5px;margin:2px 0 8px}
+  .sec{font-family:Parkinsans,Poppins,sans-serif;font-size:12.5px;margin:10px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+  .sec small{font-family:Poppins;font-size:9px;color:#646464}
+  .cc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  /* the real course card: components from pages/courses/partials/course-card.php */
+  .c{display:flex;flex-direction:column;overflow:hidden;border-radius:12px;border:1px solid #E5E7EB;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .c img{height:44px;width:100%;object-fit:cover}
+  .cb{padding:6px 7px;display:flex;flex-direction:column;gap:5px;flex:1}
+  .code{font-size:7.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#646464}
+  .tt{font-size:10px;font-weight:700;line-height:1.25;height:25px;overflow:hidden}
+  .sm{font-size:8.5px;font-weight:500}.xs{font-size:7.5px;color:#646464}
+  .pg{margin-top:auto;border-top:1px solid #F3F4F6;padding-top:5px}
+  .pgl{display:flex;justify-content:space-between;font-size:7.5px;color:#646464}
+  .pgl b{color:#1A1C1E}
+  .bar{height:3px;border-radius:99px;background:#E5E7EB;margin-top:3px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#0040A6;border-radius:99px}
+  .tb{display:flex;gap:6px;margin-bottom:6px}
+  .f{background:#F2F7FF;border-radius:99px;padding:3px 9px;font-size:9px;color:#0040A6}
+  .tabs{display:flex;gap:14px;border-bottom:1px solid #E3E6EE;margin-bottom:8px}
+  .tabs span{padding:4px 0;color:#646464}
+  .tabs .on{color:#0040A6;border-bottom:2px solid #0040A6;font-weight:600}
+  .pager{display:flex;justify-content:space-between;font-size:8.5px;color:#646464;margin-top:6px}
+</style>
+
+<h2>Courses for someone with several roles (with today's course card)</h2>
+<p class="subtitle">Every block now uses the course card students and instructors already have (cover, code · section, title, schedule, room, instructor/chair line, progress bar). Teaching cards say "Class progress"; oversight cards add the instructor and chair lines, as the dean's Courses page does today. The question is the same: which order, and tabs or one page.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-tabs" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Courses</div><div class="desc">Courses you teach and the courses you oversee.</div>
+      <div class="tabs"><span class="on">Teaching (1)</span><span>My college (142)</span></div>
+      <div class="cc">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 312 · B</span><span class="tt">Web Systems and Technologies</span><span class="sm">Thu 9:00–10:30</span><span class="xs">Room 204</span><div class="pg"><div class="pgl"><span>Class progress</span><b>64%</b></div><div class="bar"><i style="width:64%"></i></div></div></div></div>
+      </div>
+      <div class="desc" style="margin-top:8px">Tabs are page links. Courses always opens on the first tab; nothing is remembered.</div>
+    </div></div></div>
+    <div class="card-body"><h3>A. Tabs, your own courses first</h3><p>One tab per block, the first is always what you teach or take. Clean; oversight is one click away. A remembered tab would become a switcher, so none is kept.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-own-first" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Courses</div><div class="desc">Courses you teach and the courses you oversee.</div>
+      <div class="sec">Teaching <small>1 section</small></div>
+      <div class="cc">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 312 · B</span><span class="tt">Web Systems and Technologies</span><span class="sm">Thu 9:00–10:30</span><span class="xs">Room 204</span><div class="pg"><div class="pgl"><span>Class progress</span><b>64%</b></div><div class="bar"><i style="width:64%"></i></div></div></div></div>
+      </div>
+      <div class="sec">My college <small>142 sections · 3 at risk</small></div>
+      <div class="tb"><span class="f">Search</span><span class="f">Program ▾</span><span class="f">At risk only</span></div>
+      <div class="cc">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">CS 101 · A</span><span class="tt">Introduction to Computing</span><span class="sm">Mon 8:00–9:30</span><span class="xs">Instr. J. Cruz</span><span class="xs">Chair A. Lim</span><div class="pg"><div class="pgl"><span>Class progress</span><b>72%</b></div><div class="bar"><i style="width:72%"></i></div></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 205 · C</span><span class="tt">Data Structures</span><span class="sm">Tue 13:00–14:30</span><span class="xs">Instr. L. Santos</span><span class="xs">Chair A. Lim</span><div class="pg"><div class="pgl"><span>Class progress</span><b>41%</b></div><div class="bar"><i style="width:41%"></i></div></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IS 110 · A</span><span class="tt">Business Process Basics</span><span class="sm">Wed 10:00–11:30</span><span class="xs">Instr. R. Diaz</span><span class="xs">Chair P. Go</span><div class="pg"><div class="pgl"><span>Class progress</span><b>58%</b></div><div class="bar"><i style="width:58%"></i></div></div></div></div>
+      </div>
+      <div class="pager"><span>Page 1 of 16</span><span>Previous · Next</span></div>
+    </div></div></div>
+    <div class="card-body"><h3>B. One page: your own courses, then what you oversee</h3><p>Teaching or enrolled courses first (daily work), then oversight blocks in D12 order (college before department), each with its own search, filters and pagination. One scroll, one card everywhere.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-rank" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Courses</div><div class="desc">Courses you oversee and the courses you teach.</div>
+      <div class="sec">My college <small>142 sections · 3 at risk</small></div>
+      <div class="tb"><span class="f">Search</span><span class="f">Program ▾</span><span class="f">At risk only</span></div>
+      <div class="cc">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">CS 101 · A</span><span class="tt">Introduction to Computing</span><span class="sm">Mon 8:00–9:30</span><span class="xs">Instr. J. Cruz</span><div class="pg"><div class="pgl"><span>Class progress</span><b>72%</b></div><div class="bar"><i style="width:72%"></i></div></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 205 · C</span><span class="tt">Data Structures</span><span class="sm">Tue 13:00–14:30</span><span class="xs">Instr. L. Santos</span><div class="pg"><div class="pgl"><span>Class progress</span><b>41%</b></div><div class="bar"><i style="width:41%"></i></div></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IS 110 · A</span><span class="tt">Business Process Basics</span><span class="sm">Wed 10:00–11:30</span><span class="xs">Instr. R. Diaz</span><div class="pg"><div class="pgl"><span>Class progress</span><b>58%</b></div><div class="bar"><i style="width:58%"></i></div></div></div></div>
+      </div>
+      <div class="pager"><span>Page 1 of 16</span><span>Previous · Next</span></div>
+      <div class="sec">Teaching <small>1 section</small></div>
+      <div class="cc">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 312 · B</span><span class="tt">Web Systems and Technologies</span><span class="sm">Thu 9:00–10:30</span><span class="xs">Room 204</span><div class="pg"><div class="pgl"><span>Class progress</span><b>64%</b></div><div class="bar"><i style="width:64%"></i></div></div></div></div>
+      </div>
+    </div></div></div>
+    <div class="card-body"><h3>C. One page, strict ranking (D12)</h3><p>The highest role's block first: the dean's college cards, then the course she teaches. Literally "highest first", but tomorrow's class sits below 16 pages of college sections.</p></div>
+  </div>
+</div>

@@ -36,7 +36,7 @@ $renderChairWidget = function (string $slug) use ($widgets) {
 // A multi-role user's dashboard must match the role they're actually
 // acting as, not just whichever group happens to sort first — otherwise
 // a chairperson who also teaches would see the instructor layout.
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 /**
  * Per-role grid plan.

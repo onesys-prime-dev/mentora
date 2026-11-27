@@ -19,7 +19,7 @@
 |--------------------------------------------------------------------------
 */
 
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 // A parent looks at a child's calendar: the role, the API addresses and a heading come from
 // the controller, and nothing is added or edited (calendar.js reads the role "parent").

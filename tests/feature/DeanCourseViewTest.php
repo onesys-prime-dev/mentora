@@ -325,20 +325,34 @@ final class DeanCourseViewTest extends RouteTestCase
         CourseFactory::assignInstructor($this->offering, $dean);
         $this->signIn($dean);
 
-        // Acting as dean (the default): the dean's read-only view.
+        // At the dean URL: the dean's read-only view.
         $asDean = $this->step('GET', "dean/courses/{$this->offering}/intro-to-computing/overview")->response()->getBody();
         $this->assertStringContainsString('data-view-only', $asDean);
         $this->assertSame(200, $this->api('modules')->response()->getStatusCode());
 
-        // Switch to instructor: the instructor's own page, not view-only, and the dean area is closed.
-        $this->assertSame(200, $this->step('POST', 'role/switch', ['role' => 'instructor'])->response()->getStatusCode());
-
+        // At the instructor URL: the instructor's own page, not view-only, no switching.
         $asInstructor = $this->step('GET', "instructor/courses/{$this->offering}/intro-to-computing/overview")->response()->getBody();
         $this->assertStringNotContainsString('data-view-only', $asInstructor);
         $this->assertStringContainsString("instructor\\/api\\/courses\\/{$this->offering}", $asInstructor);
 
-        $this->assertSame(302, $this->step('GET', "dean/courses/{$this->offering}/intro-to-computing/overview")->response()->getStatusCode());
-        $this->assertSame(302, $this->step('GET', "dean/api/courses/{$this->offering}/overview")->response()->getStatusCode());
+        service('courseContext')->clear(); // one process serves both requests here; a real request starts empty
+        // Back at the dean URL, still the dean's read-only view (the place picks the role).
+        $this->assertStringContainsString('data-view-only', $this->step('GET', "dean/courses/{$this->offering}/intro-to-computing/overview")->response()->getBody());
+        $this->assertSame(200, $this->api('modules')->response()->getStatusCode());
+    }
+
+    public function testTeachingDeanSeesInstructorViewAtInstructorUrl(): void
+    {
+        $person = PeopleFactory::person('instructor', 'Tina', 'Teach', 'tina@dcv.example', $this->institution);
+        (new DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
+        $dean = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($person->id);
+        CourseFactory::assignInstructor($this->offering, $dean);
+        $this->signIn($dean);
+
+        $body = $this->step('GET', "instructor/courses/{$this->offering}/intro-to-computing/overview")->response()->getBody();
+
+        $this->assertStringNotContainsString('data-view-only', $body);
+        $this->assertStringContainsString("instructor\/api\/courses\/{$this->offering}", $body);
     }
 
     /**
@@ -408,9 +422,6 @@ final class DeanCourseViewTest extends RouteTestCase
         CourseFactory::assignInstructor($this->offering, $both);
 
         $this->signIn($both);
-        $this->assertSame(200, $this->call('post', 'role/switch', ['role' => 'instructor'])->response()->getStatusCode());
-        $this->withSession();
-
         $tabs = $this->tabs('instructor');
 
         $this->assertStringContainsString('data-create-module-button', $tabs['modules'], 'acting as the instructor, the controls are theirs');

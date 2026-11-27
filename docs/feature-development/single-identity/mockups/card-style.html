@@ -1,0 +1,57 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:22px;border-radius:14px;font-family:Poppins,system-ui,sans-serif}
+  .disp{font-family:Parkinsans,Poppins,sans-serif}
+  .row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;font-size:12.5px;color:#1A1C1E}
+  .bub{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;flex:none}
+  .pill{margin-left:auto;font-size:10.5px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .chip{font-size:10px;padding:1px 7px;border-radius:99px;background:#F2F7FF;color:#0040A6;margin-right:4px}
+  .head{display:flex;justify-content:space-between;align-items:center;padding:10px 18px}
+  .all{font-size:11px;color:#1e40af}
+</style>
+
+<h2>Which card style should every role's dashboard use?</h2>
+<p class="subtitle">Same widget in each option: a dean who also teaches, "Needs you". Today students and instructors get A; chairpersons and deans get a flat white card (C), which was a deliberate choice in #179. The brief asks the chair, dean and parent screens to follow the student/instructor language.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-glass" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div style="background:rgba(255,255,255,.2);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 25px -5px rgba(0,0,0,.1);border-radius:24px;overflow:hidden">
+        <div class="head" style="background:rgba(0,0,0,.1)"><span class="disp" style="font-size:17px">Needs you</span><span class="all">See all (12)</span></div>
+        <div style="padding:8px 12px">
+          <div class="row"><span class="bub" style="background:#0040A6">✓</span><div><span class="chip">Dean</span>BSIT sections ready to sign off<div style="font-size:11px;color:#646464">6 sections · waiting since Mon</div></div><span class="pill" style="background:#FFF4D6;color:#946200">Waiting on you</span></div>
+          <div class="row"><span class="bub" style="background:#2E7D4F">✎</span><div><span class="chip">Instructor</span>IT 312 midterm to grade<div style="font-size:11px;color:#646464">18 submissions · due Thu</div></div><span class="pill" style="background:#E8F3EC;color:#2B7549">Due in 2 days</span></div>
+          <div class="row"><span class="bub" style="background:#C33939">!</span><div><span class="chip">Parent: Ana</span>Missed Science quiz<div style="font-size:11px;color:#646464">Yesterday</div></div><span class="pill" style="background:#FBE9E9;color:#C33939">Heads-up</span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>A. Glass, as students and instructors have it</h3><p>Frosted card on the wallpaper, tinted header band, display-font title. One look for every role. Data rows sit on frosted glass, so dense dean tables are a little harder to read.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-hybrid" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div style="background:rgba(255,255,255,.2);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 25px -5px rgba(0,0,0,.1);border-radius:24px;overflow:hidden">
+        <div class="head" style="background:rgba(0,0,0,.1)"><span class="disp" style="font-size:17px">Needs you</span><span class="all">See all (12)</span></div>
+        <div style="padding:10px 12px;display:grid;gap:6px">
+          <div class="row" style="background:#fff"><span class="bub" style="background:#0040A6">✓</span><div><span class="chip">Dean</span>BSIT sections ready to sign off<div style="font-size:11px;color:#646464">6 sections · waiting since Mon</div></div><span class="pill" style="background:#FFF4D6;color:#946200">Waiting on you</span></div>
+          <div class="row" style="background:#fff"><span class="bub" style="background:#2E7D4F">✎</span><div><span class="chip">Instructor</span>IT 312 midterm to grade<div style="font-size:11px;color:#646464">18 submissions · due Thu</div></div><span class="pill" style="background:#E8F3EC;color:#2B7549">Due in 2 days</span></div>
+          <div class="row" style="background:#fff"><span class="bub" style="background:#C33939">!</span><div><span class="chip">Parent: Ana</span>Missed Science quiz<div style="font-size:11px;color:#646464">Yesterday</div></div><span class="pill" style="background:#FBE9E9;color:#C33939">Heads-up</span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>B. Glass frame, solid rows</h3><p>Same glass card and header for every role, but each row or table sits on solid white. Keeps the family look and makes data-heavy widgets (monitors, sign-off) easy to read. Students and instructors would get the solid rows too, a small change to their cards.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-flat" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div style="background:#fff;box-shadow:0 4px 6px -1px rgba(0,0,0,.1);outline:1px solid rgba(0,0,0,.05);border-radius:24px;overflow:hidden;border-top:4px solid #0040A6">
+        <div class="head" style="border-bottom:1px solid #E3E6EE"><span style="font-size:15px;font-weight:600;color:#1A1C1E">Needs you</span><span class="all">See all (12)</span></div>
+        <div style="padding:8px 12px">
+          <div class="row"><span class="bub" style="background:#0040A6">✓</span><div><span class="chip">Dean</span>BSIT sections ready to sign off<div style="font-size:11px;color:#646464">6 sections · waiting since Mon</div></div><span class="pill" style="background:#FFF4D6;color:#946200">Waiting on you</span></div>
+          <div class="row"><span class="bub" style="background:#2E7D4F">✎</span><div><span class="chip">Instructor</span>IT 312 midterm to grade<div style="font-size:11px;color:#646464">18 submissions · due Thu</div></div><span class="pill" style="background:#E8F3EC;color:#2B7549">Due in 2 days</span></div>
+          <div class="row"><span class="bub" style="background:#C33939">!</span><div><span class="chip">Parent: Ana</span>Missed Science quiz<div style="font-size:11px;color:#646464">Yesterday</div></div><span class="pill" style="background:#FBE9E9;color:#C33939">Heads-up</span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>C. Flat white for everyone</h3><p>Today's chair/dean card becomes the standard and students and instructors move to it. Crispest for data, but it reverses the brief's direction and restyles the two dashboards people use most.</p></div>
+  </div>
+</div>

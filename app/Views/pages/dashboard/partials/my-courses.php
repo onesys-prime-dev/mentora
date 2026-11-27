@@ -5,7 +5,7 @@
  * (offering_id, slug, course_code, section_code, course_title) so wiring this
  * to EnrollmentModel + LearningCompletionModel is a drop-in later.
  */
-$userRole = esc($user->getGroups()[0]);
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $courses = $data['courses'] ?? [];
 ?>

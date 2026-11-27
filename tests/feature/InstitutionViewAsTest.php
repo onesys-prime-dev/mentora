@@ -244,7 +244,7 @@ final class InstitutionViewAsTest extends RouteTestCase
         $this->assertStringContainsString('institution/people', $response->response()->getHeaderLine('Location'));
         $this->assertSame((int) $this->admin->id, $this->signedInId());
         $this->assertFalse(Impersonation::active());
-        $this->assertSame('institutional_admin', $_SESSION['active_role'] ?? 'institutional_admin');
+        $this->assertArrayNotHasKey('active_role', $_SESSION);
 
         $ended = $this->audit('impersonation.ended');
 

@@ -93,7 +93,7 @@ class CourseController extends BaseController
         // group they happen to hold — otherwise a chairperson's own course
         // card would send them to the student section instead.
         // What they are in this course decides the area it opens in (9.1).
-        $prefix = \App\Services\Courses\CourseViewer::urlPrefix($user, (new \App\Services\Courses\CourseMembership())->roleIn($user, (int) $offeringId) ?? (active_role() ?: 'student'));
+        $prefix = \App\Services\Courses\CourseViewer::urlPrefix($user, (new \App\Services\Courses\CourseMembership())->roleIn($user, (int) $offeringId) ?? \App\Services\Auth\ActingRole::forPage($user, $this->request) ?? 'student');
 
         return redirect()->to(
             site_url(
@@ -177,7 +177,7 @@ class CourseController extends BaseController
                 'readOnlyAs' => \App\Services\Courses\CourseViewer::isDeanViewer($user)
                     ? 'the dean of ' . ($course['college_name'] ?? 'this college')
                     : 'an administrator of this institution',
-                'courseUrlPrefix' => \App\Services\Courses\CourseViewer::urlPrefix($user, (string) ($user->getGroups()[0] ?? '')),
+                'courseUrlPrefix' => \App\Services\Courses\CourseViewer::urlPrefix($user, (string) (\App\Services\Auth\ActingRole::current($user) ?? $user->getGroups()[0] ?? '')),
 
                 // A completed or archived offering can be looked at, not changed.
                 'offeringClosed' => db_connect()->table('course_offerings')->where('id', $offeringId)->where('status !=', 'active')->countAllResults() > 0,

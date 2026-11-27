@@ -80,12 +80,12 @@ class FileAccessService
 
         // Staff: the people who teach the section and the chairperson of its
         // department (full instructor rights on it). Everyone else is
-        // treated as a student of the section. A dean acting as dean is not
-        // staff here: they look at what the course shares (above), never at a
-        // student's work. A dean who also teaches has an instructor's access
-        // to the sections they teach, but only while acting as an instructor.
-        $isInstructor = ($user->inGroup('instructor') && ! \App\Services\Courses\CourseViewer::isDeanViewer($user))
-            || $user->inGroup('chairperson');
+        // treated as a student of the section. A dean who doesn't teach the
+        // section only looks at what the course shares (above), never at a
+        // student's work; a dean who teaches it acts as its instructor there
+        // (teachesOffering checks the section). The read-only check above passes no
+        // role, so it uses the page's role, else the highest held.
+        $isInstructor = $user->inGroup('instructor') || $user->inGroup('chairperson');
 
         /*
         |--------------------------------------------------------------------------

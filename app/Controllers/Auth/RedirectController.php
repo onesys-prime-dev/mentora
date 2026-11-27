@@ -26,7 +26,9 @@ class RedirectController extends BaseController
 
         $user = auth()->user();
 
-        $role = (new ActiveRoleService())->resolve($user);
+        // Highest held role; outside the ranked roles (system admin, registrar) the first group with a dashboard.
+        $role = \App\Services\Auth\RolesHeld::highest($user)
+            ?? current(array_filter($user->getGroups() ?? [], fn ($g) => is_string($g) && isset($this->dashboards[$g]))) ?: '';
 
         if ($role === '' || ! isset($this->dashboards[$role])) {
 
