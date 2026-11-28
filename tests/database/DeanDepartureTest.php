@@ -212,7 +212,8 @@ final class DeanDepartureTest extends DatabaseTestCase
         $this->assertStringEndsWith('/dean/approvals', $told[0]['link']);
     }
 
-    public function testANewDeanDoesNotTakeTheirOwnRequest(): void
+    /** R21: the system never moves a request into its requester's own step; only the approved D33 tool does. */
+    public function testANewDeansOwnRequestStaysForTheMoveTool(): void
     {
         // The future dean teaches here and has already asked for an override.
         $nora = PeopleFactory::person('instructor', 'Nora', 'Dean', 'nora@dd.test', $this->institution);
@@ -225,7 +226,83 @@ final class DeanDepartureTest extends DatabaseTestCase
 
         (new DeanAssignmentService())->assign($this->institution, $this->college, (int) $nora->id);
 
-        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($own), 'she cannot decide her own request');
+        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($own), 'not moved into her own step outside the D33 tool');
+        $this->assertSame(0, db_connect()->table('audit_logs')->where(['action' => 'grade.override_rerouted', 'target_id' => $own])->countAllResults());
+    }
+
+    /** An old dean-raised request at the administrators stays there on any re-route; an ordinary one still moves. */
+    public function testRetargetingTheWholeSystemLeavesTheDeansOwnOldRequestWhereItIs(): void
+    {
+        CourseFactory::assignInstructor($this->offering, $this->dean);
+        $other = PeopleFactory::person('student', 'Bo', 'Ng', null, $this->institution);
+        CourseFactory::enroll($this->offering, $other);
+        $this->record($other, 70.0);
+
+        $insert = function (User $by, User $student): int {
+            db_connect()->table('grade_override_requests')->insert([
+                'offering_id' => $this->offering, 'student_id' => $student->id, 'requested_percentage' => 90, 'calculated_percentage' => 80,
+                'previous_percentage' => 80, 'reason' => 'Old routing', 'requested_by' => $by->id, 'requester_role' => 'instructor',
+                'status' => Chain::AWAITING_INSTITUTION, 'endorsed_by' => $this->chair->id, 'open_marker' => 1, 'created_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            return (int) db_connect()->insertID();
+        };
+        $deansOwn = $insert($this->dean, $this->student);
+        $ordinary = $insert($this->teacher, $other);
+
+        $this->requests->retargetInstitution(null);
+
+        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($deansOwn), 'left for the approved, reversible move');
+        $this->assertSame(Chain::AWAITING_DEAN, $this->requestStatus($ordinary), 'a dean is there: it goes to them as before');
+
+        // A dean leaving and a new dean arriving changes nothing for it either.
+        (new DeanAssignmentService())->end($this->institution, (int) $this->assignment()['id']);
+        (new DeanAssignmentService())->assign($this->institution, $this->college, (int) $this->dean->id);
+        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($deansOwn));
+        $this->assertSame(Chain::AWAITING_DEAN, $this->requestStatus($ordinary));
+    }
+
+    /** Once the D33 tool moved it (a move row, not reverted), re-routing may bring it back to its requester's step. */
+    public function testARequestTheMoveToolMovedComesBackToItsRequesterAfterADeanReturns(): void
+    {
+        CourseFactory::assignInstructor($this->offering, $this->dean);
+        db_connect()->table('grade_override_requests')->insert([
+            'offering_id' => $this->offering, 'student_id' => $this->student->id, 'requested_percentage' => 90, 'calculated_percentage' => 80,
+            'previous_percentage' => 80, 'reason' => 'Moved', 'requested_by' => $this->dean->id, 'requester_role' => 'instructor',
+            'status' => Chain::AWAITING_DEAN, 'endorsed_by' => $this->chair->id, 'open_marker' => 1, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $id = (int) db_connect()->insertID();
+        db_connect()->table('override_request_moves')->insert(['request_id' => $id, 'previous_status' => Chain::AWAITING_INSTITUTION, 'new_status' => Chain::AWAITING_DEAN, 'moved_at' => date('Y-m-d H:i:s')]);
+
+        (new DeanAssignmentService())->end($this->institution, (int) $this->assignment()['id']);
+        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($id), 'nobody is left at her step');
+
+        (new DeanAssignmentService())->assign($this->institution, $this->college, (int) $this->dean->id);
+        $this->assertSame(Chain::AWAITING_DEAN, $this->requestStatus($id));
+    }
+
+    /** R21 too: when the only chair leaves, the dean's own request at the chair step goes on to the administrators, not to her. */
+    public function testRemovingTheChairSendsTheDeansOwnRequestToTheAdministrators(): void
+    {
+        CourseFactory::assignInstructor($this->offering, $this->dean);
+        $own      = $this->requests->request($this->dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'instructor')['request']['id'];
+        $ordinary = $this->requests->request($this->teacher, $this->offering, (int) $this->otherStudent()->id, 91.0, 'Excused')['request']['id'];
+        $this->assertSame(Chain::AWAITING_CHAIR, $this->requestStatus($own));
+
+        $assignment = (int) db_connect()->table('chairperson_assignments')->where(['chairperson_user_id' => $this->chair->id, 'status' => 'active'])->get()->getRow('id');
+        (new App\Services\Institutions\ChairAssignmentService())->revoke($this->institution, $assignment);
+
+        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->requestStatus($own));
+        $this->assertSame(Chain::AWAITING_DEAN, $this->requestStatus($ordinary), 'an ordinary request goes to the dean as before');
+    }
+
+    private function otherStudent(): User
+    {
+        $other = PeopleFactory::person('student', 'Bo', 'Ng', null, $this->institution);
+        CourseFactory::enroll($this->offering, $other);
+        $this->record($other, 70.0);
+
+        return $other;
     }
 
     public function testReplacingTheDeanLeavesTheirRequestsWithTheNewOne(): void

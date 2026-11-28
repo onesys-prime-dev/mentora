@@ -117,7 +117,7 @@ final class InstitutionSignoffPageTest extends RouteTestCase
         $this->assertStringNotContainsString('dean', $refusal['message']);
     }
 
-    public function testTheAdministratorsOwnSectionSaysAnotherSignsItOff(): void
+    public function testTheAdministratorsOwnSectionCanBeSignedOff(): void
     {
         $this->admin->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $this->admin);
@@ -125,7 +125,7 @@ final class InstitutionSignoffPageTest extends RouteTestCase
 
         $html = (string) $this->step('GET', 'institution/signoff')->getBody();
 
-        $this->assertStringContainsString('You teach this section, so another administrator signs it off.', $html);
-        $this->assertStringNotContainsString('data-dialog-open="signoff-' . $this->offering . '"', $html);
+        $this->assertStringNotContainsString('You teach this section, so another administrator signs it off.', $html);
+        $this->assertStringContainsString('data-dialog-open="signoff-' . $this->offering . '"', $html, 'they sign it off themselves (D6)');
     }
 }

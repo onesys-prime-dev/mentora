@@ -73,8 +73,7 @@ $field = static fn (array $f): string => view('components/form-field', $f, ['sav
     <?php else: ?>
 
         <?php foreach ($board['programs'] as $program): ?>
-            <?php // What this person may sign off: a section an administrator teaches is another administrator's (D4). ?>
-            <?php $ready = (int) $program['counts'][GradeSignoffService::READY] - (int) ($program['own_ready'] ?? 0); ?>
+            <?php $ready = (int) $program['counts'][GradeSignoffService::READY]; ?>
 
             <section class="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm" aria-labelledby="program-<?= (int) $program['id'] ?>" data-program="<?= (int) $program['id'] ?>">
 
@@ -129,9 +128,7 @@ $field = static fn (array $f): string => view('components/form-field', $f, ['sav
                                     default                         => ['label' => 'Blocked', 'tone' => 'warning', 'icon' => 'attention'],
                                 }, ['saveData' => false]) ?>
 
-                                <?php if ($section['state'] === GradeSignoffService::READY && ! empty($section['own_section'])): ?>
-                                    <span class="text-xs text-[#646464]" data-own-section>You teach this section, so another administrator signs it off.</span>
-                                <?php elseif ($section['state'] === GradeSignoffService::READY): ?>
+                                <?php if ($section['state'] === GradeSignoffService::READY): ?>
                                     <button type="button" data-dialog-open="signoff-<?= (int) $section['offering_id'] ?>" class="rounded-full border border-brand px-4 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-tint pointer-coarse:min-h-11">Sign off</button>
                                 <?php elseif ($section['state'] === GradeSignoffService::SIGNED_OFF): ?>
                                     <button type="button" data-dialog-open="reopen-<?= (int) $section['offering_id'] ?>" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Reopen…</button>
@@ -144,13 +141,13 @@ $field = static fn (array $f): string => view('components/form-field', $f, ['sav
         <?php endforeach; ?>
 
         <?php foreach ($board['programs'] as $program): ?>
-            <?php $ready = (int) $program['counts'][GradeSignoffService::READY] - (int) ($program['own_ready'] ?? 0); ?>
+            <?php $ready = (int) $program['counts'][GradeSignoffService::READY]; ?>
 
             <?php if ($ready > 0): ?>
                 <?= view('components/confirm', [
                     'id'           => 'signoff-program-' . (int) $program['id'],
                     'title'        => 'Sign off all ready sections',
-                    'text'         => 'Sign off the grades of ' . $ready . ($ready === 1 ? ' ready section' : ' ready sections') . ' in ' . $program['name'] . '? Sections that are not ready are left as they are' . ((int) ($program['own_ready'] ?? 0) > 0 ? ', and so are those you teach' : '') . '. ' . ucfirst($reopener) . ' reopen a sign-off.',
+                    'text'         => 'Sign off the grades of ' . $ready . ($ready === 1 ? ' ready section' : ' ready sections') . ' in ' . $program['name'] . '? Sections that are not ready are left as they are. ' . ucfirst($reopener) . ' reopen a sign-off.',
                     'action'       => site_url($area . '/signoff/program/' . (int) $program['id'] . '/' . (int) $termId),
                     'confirmLabel' => 'Sign off ' . $ready,
                     'ajax'         => true,

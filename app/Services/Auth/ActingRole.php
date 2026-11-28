@@ -24,9 +24,15 @@ final class ActingRole
         'institution' => 'institutional_admin',
     ];
 
+    /** The role an area belongs to, whether or not anyone holds it (for reading a stored link). */
+    public static function roleOfArea(string $segment): ?string
+    {
+        return self::AREAS[$segment] ?? null;
+    }
+
     public static function forArea(User $user, string $segment): ?string
     {
-        $role = self::AREAS[$segment] ?? null;
+        $role = self::roleOfArea($segment);
 
         return $role !== null && RolesHeld::holds($user, $role) ? $role : null;
     }

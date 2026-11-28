@@ -355,7 +355,7 @@ final class GradeOverrideRequestServiceTest extends DatabaseTestCase
         $pending = $this->service->listForChair($this->chair);
         $all     = $this->service->listForChair($this->chair, 'all');
 
-        $this->assertSame([$waiting], array_map('intval', array_column($pending, 'id')), 'only what waits for them: not endorsed, not their own');
+        $this->assertSame([$waiting], array_map('intval', array_column($pending, 'id')), 'only what waits for them: not endorsed, not the chairperson-role request at the dean');
         $this->assertSame('Ann Lee', $pending[0]['student_name']);
         $this->assertSame('Tess Teacher', $pending[0]['requester_name']);
         $this->assertSame('IT101', $pending[0]['course_code']);
@@ -515,34 +515,154 @@ final class GradeOverrideRequestServiceTest extends DatabaseTestCase
         $this->assertSame(Chain::AWAITING_CHAIR, $this->row($id)['status']);
     }
 
-    public function testADeanWhoAlsoTeachesCannotDecideTheirOwnRequestNorAnyWhileActingAsAnInstructor(): void
+    /** The dean, who also teaches the section. */
+    private function teachingDean(): User
     {
         $dean = PeopleFactory::person('instructor', 'Dora', 'Dean', null, $this->institution);
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $dean->id);
         $dean = model(CodeIgniter\Shield\Models\UserModel::class)->findById($dean->id);
         CourseFactory::assignInstructor($this->offering, $dean);
 
+        return $dean;
+    }
+
+    public function testDeanApprovesOwnRequestFlagged(): void
+    {
+        $dean = $this->teachingDean();
+
         // As dean she cannot even ask: she asks as the instructor she also is.
         $this->assertFalse($this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'dean')['success']);
 
-        // Her own request: the dean step is the administrator's, never hers.
+        // Her own request: the chairperson endorses it, then it waits for her, the dean (D32).
         $own = $this->service->request($dean, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'instructor');
         $this->assertSame(Chain::AWAITING_CHAIR, $own['request']['status'], 'the chairperson endorses it first');
         $this->service->endorse($this->chair, $own['request']['id'], '');
-        $this->assertSame(Chain::AWAITING_INSTITUTION, $this->row($own['request']['id'])['status']);
-
-        // At the step the dean decides, so only the requested_by skip rule can refuse it.
-        db_connect()->table('grade_override_requests')->where('id', $own['request']['id'])->update(['status' => Chain::AWAITING_DEAN]);
-        $this->assertFalse($this->service->approve($dean, $own['request']['id'], '', 'dean')['success'], 'never her own request');
         $this->assertSame(Chain::AWAITING_DEAN, $this->row($own['request']['id'])['status']);
+        $this->assertSame(0, (int) $this->row($own['request']['id'])['endorsed_self'], 'the chairperson is not the requester');
+        $this->assertCount(1, array_filter($this->notificationsFor($dean), static fn (array $n): bool => str_contains((string) $n['link'], '/dean/approvals')), 'she is told it waits for her decision');
+        $this->assertContains((int) $own['request']['id'], array_map('intval', array_column($this->service->listForDean($dean, new \App\Services\Courses\Grades\OverrideApprovalFilters()), 'id')), 'in her queue');
 
-        // Acting as an instructor she is not the dean, for anyone else's request either.
-        $this->service->withdraw($dean, $this->offering, $own['request']['id']);
-        $other = $this->waitingForDean();
+        // Acting as an instructor she is not the dean, even for her own request.
+        $this->assertFalse($this->service->approve($dean, $own['request']['id'], '', 'instructor')['success'], 'as an instructor');
 
-        $this->assertFalse($this->service->approve($dean, $other, '', 'instructor')['success'], 'as an instructor');
-        $this->assertSame(Chain::AWAITING_DEAN, $this->row($other)['status']);
-        $this->assertTrue($this->service->approve($dean, $other, '', 'dean')['success'], 'as the dean she may');
+        $this->assertTrue($this->service->approve($dean, $own['request']['id'], '', 'dean')['success'], 'as the dean she decides her own, self-reviewed');
+        $row = $this->row($own['request']['id']);
+        $this->assertSame(Chain::APPROVED, $row['status']);
+        $this->assertSame((int) $dean->id, (int) $row['decided_by']);
+        $this->assertSame(1, (int) $row['decided_self']);
+
+        // Someone else's request she decides as before, not flagged.
+        $other = PeopleFactory::person('student', 'Bob', 'Ray', null, $this->institution);
+        CourseFactory::enroll($this->offering, $other);
+        $this->record($other, 70.0);
+        $theirs = $this->service->request($this->teacher, $this->offering, (int) $other->id, 80.0, 'Re-marked')['request']['id'];
+        $this->service->endorse($this->chair, $theirs, '');
+        $this->assertFalse($this->service->approve($dean, $theirs, '', 'instructor')['success'], 'as an instructor');
+        $this->assertTrue($this->service->approve($dean, $theirs, '', 'dean')['success'], 'as the dean she may');
+        $this->assertSame(0, (int) $this->row($theirs)['decided_self']);
+    }
+
+    /** The department's only chairperson, who also teaches the section. */
+    private function teachingChair(): User
+    {
+        $this->chair->addGroup('instructor');
+        $chair = model(CodeIgniter\Shield\Models\UserModel::class)->findById($this->chair->id);
+        CourseFactory::assignInstructor($this->offering, $chair);
+
+        return $chair;
+    }
+
+    public function testChairEndorsesOwnRequestFlagged(): void
+    {
+        $chair = $this->teachingChair();
+
+        $id = $this->service->request($chair, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'instructor')['request']['id'];
+        $this->assertSame(Chain::AWAITING_CHAIR, $this->row($id)['status'], 'it waits for the chairperson, who is the requester (D32)');
+        $this->assertCount(1, $this->notificationsFor($chair), 'the requester is told, as the chairperson');
+        $this->assertSame([$id], array_map('intval', array_column($this->service->listForChair($chair), 'id')), 'in their own queue');
+        $this->assertSame('It goes to the chairperson (Maria Chair) to endorse, then to the dean to decide.', $this->service->routeText($chair, $this->offering, 'instructor'));
+
+        $result = $this->service->endorse($chair, $id, 'Mine, checked.');
+
+        $this->assertTrue($result['success'], $result['message']);
+        $row = $this->row($id);
+        $this->assertSame(Chain::AWAITING_DEAN, $row['status']);
+        $this->assertSame((int) $chair->id, (int) $row['endorsed_by']);
+        $this->assertSame(1, (int) $row['endorsed_self']);
+        $this->assertSame(0, (int) $row['decided_self']);
+        $this->assertCount(1, $this->notificationsFor($chair), 'not told of their own endorsement');
+    }
+
+    public function testOtherChairStillDecidesWhenTwoChairs(): void
+    {
+        // The requester chairs another department; this department's chairperson endorses, not them.
+        $this->teacher->addGroup('chairperson');
+        db_connect()->table('chairperson_assignments')->insert([
+            'department_id' => DeanFactory::department($this->college, 'Other'), 'chairperson_user_id' => $this->teacher->id,
+            'status' => 'active', 'assigned_at' => date('Y-m-d H:i:s'), 'active_marker' => 1,
+        ]);
+        $teacher = model(CodeIgniter\Shield\Models\UserModel::class)->findById($this->teacher->id);
+
+        $id = $this->service->request($teacher, $this->offering, (int) $this->student->id, 92.0, 'Excused.', 'instructor')['request']['id'];
+
+        $this->assertSame(Chain::AWAITING_CHAIR, $this->row($id)['status']);
+        $this->assertCount(1, $this->notificationsFor($this->chair));
+        $this->assertFalse($this->service->endorse($teacher, $id, '')['success'], 'not a chairperson of this department');
+
+        $this->assertTrue($this->service->endorse($this->chair, $id, '')['success']);
+        $this->assertSame(0, (int) $this->row($id)['endorsed_self']);
+    }
+
+    public function testSelfReviewAudited(): void
+    {
+        $chair = $this->teachingChair();
+        $own   = $this->service->request($chair, $this->offering, (int) $this->student->id, 91.0, 'My appeal', 'instructor')['request']['id'];
+        $this->service->endorse($chair, $own, '');
+
+        $other = PeopleFactory::person('student', 'Bob', 'Ray', null, $this->institution);
+        CourseFactory::enroll($this->offering, $other);
+        $this->record($other, 70.0);
+        $theirs = $this->ask(80.0, 'Re-marked', null, $other)['request']['id'];
+        $this->service->endorse($chair, $theirs, '');
+
+        $new = static fn (string $action, int $id): array => json_decode((string) db_connect()->table('audit_logs')->where(['action' => $action, 'target_id' => (string) $id])->get()->getRow('new_values'), true);
+
+        $this->assertTrue($new('grade.override_endorsed', $own)['self_reviewed'] ?? null, 'their own request: flagged in the audit');
+        $this->assertArrayNotHasKey('self_reviewed', $new('grade.override_endorsed', $theirs), "someone else's: not flagged");
+
+        // The dean decides a request of their own: flagged too.
+        $dean = $this->teachingDean();
+        db_connect()->table('grade_override_requests')->where('id', $theirs)->update(['requested_by' => $dean->id]);
+        $this->service->approve($dean, $theirs, '', 'dean');
+        $this->service->reject($dean, $own, 'No', 'dean');
+
+        $this->assertTrue($new('grade.override_approved', $theirs)['self_reviewed'] ?? null, 'a decision on their own request');
+        $this->assertArrayNotHasKey('self_reviewed', $new('grade.override_rejected', $own), "the chairperson's request: not the dean's own");
+
+        // Sending back one's own request is flagged too.
+        $third = PeopleFactory::person('student', 'Cy', 'Dee', null, $this->institution);
+        CourseFactory::enroll($this->offering, $third);
+        $this->record($third, 60.0);
+        $back = $this->service->request($chair, $this->offering, (int) $third->id, 70.0, 'Mine again', 'instructor')['request']['id'];
+        $this->assertTrue($this->service->sendBack($chair, $back, 'Rethink')['success']);
+        $this->assertTrue($new('grade.override_returned', $back)['self_reviewed'] ?? null, 'send back on their own request');
+    }
+
+    public function testSelfReviewFlagsDefaultToZero(): void
+    {
+        // The additive migration (2026-12-04-000001): new rows start as not self-reviewed.
+        $id = $this->ask()['request']['id'];
+        $this->assertSame(0, (int) $this->row($id)['endorsed_self']);
+        $this->assertSame(0, (int) $this->row($id)['decided_self']);
+
+        $fields = [];
+
+        foreach (db_connect()->getFieldData('grade_signoffs') as $field) {
+            $fields[$field->name] = $field->default;
+        }
+
+        $this->assertArrayHasKey('signed_self', $fields);
+        $this->assertSame('0', (string) $fields['signed_self']);
     }
 
     public function testOnlyOneDecisionWinsAndAWithdrawnRequestCannotBeApproved(): void

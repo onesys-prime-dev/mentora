@@ -135,7 +135,7 @@ class ChairAssignmentService
         }
 
         // Not the chairperson of courses they are a student of (9.4).
-        if (($clash = (new CourseRoleConflicts())->forChairing($userId, $departmentId)) !== null) {
+        if (($clash = (new RoleConflicts())->assignChairBlockedReason($userId, $departmentId) ?? (new CourseRoleConflicts())->forChairing($userId, $departmentId)) !== null) {
             throw StructureException::field('user_id', "{$candidate['name']} {$clash}.");
         }
 
@@ -194,7 +194,7 @@ class ChairAssignmentService
 
         (new \App\Services\Notifications\MailOutbox())->tell($institutionId, $userId, \App\Services\Notifications\MailOutbox::CHAIRPERSON, (string) $department['name']);
 
-        // Requests waiting for a chairperson's endorsement are now theirs (16.0c, U5); their own move on.
+        // Requests waiting for a chairperson's endorsement are now theirs (16.0c, U5), their own too: self-reviewed (D32).
         (new GradeOverrideRequestService())->retargetChairStep($departmentId);
 
         $waiting = $db->table('grade_override_requests r')
@@ -202,7 +202,6 @@ class ChairAssignmentService
             ->join('courses c', 'c.id = co.course_id')
             ->join('programs p', 'p.id = c.program_id')
             ->where(['p.department_id' => $departmentId, 'r.status' => OverrideRequestChain::AWAITING_CHAIR])
-            ->where('r.requested_by !=', $userId)
             ->countAllResults();
 
         if ($waiting > 0) {

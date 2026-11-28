@@ -181,7 +181,7 @@ final class InstitutionEnrolmentsTest extends RouteTestCase
 
         $payload = json_decode($this->step('POST', $this->url(), ['students' => "2026-001\n2026-002"])->getJSON(), true);
 
-        $this->assertStringContainsString('2026-001 teaches or has taught this course', $payload['message']);
+        $this->assertStringContainsString('2026-001 is already teaching this section', $payload['message']);
         $this->assertNull($this->placeOf($ann));
         $this->assertSame('enrolled', $this->placeOf($bob));
     }

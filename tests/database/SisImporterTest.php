@@ -377,6 +377,27 @@ final class SisImporterTest extends DatabaseTestCase
         $this->assertSame(0, db_connect()->table('enrollments')->countAllResults());
     }
 
+    public function testImportRowErrorOthersImported(): void
+    {
+        SisFixture::dropAll($this->institution);
+        $this->run_();
+
+        $db     = db_connect();
+        $ann    = (int) $this->user('ann@example.com')['user_id'];
+        $course = $db->table('courses')->where('course_code', 'IT101')->get()->getRowArray();
+        $a      = (int) $db->table('course_offerings')->where(['course_id' => $course['id'], 'section_code' => 'A'])->get()->getRowArray()['id'];
+
+        // Ann now teaches section A as well; both enrolments are brought in again by the next run.
+        $db->table('instructor_assignments')->insert(['offering_id' => $a, 'instructor_user_id' => $ann, 'assigned_at' => '2026-10-10 09:00:00']);
+        $db->table('enrollments')->emptyTable();
+
+        $result = $this->run_();
+
+        $this->assertSame(1, $result->datasets['enrollments']['created']);
+        $this->assertSame(0, $db->table('enrollments')->where(['offering_id' => $a, 'student_user_id' => $ann])->countAllResults());
+        $this->assertStringContainsString('is already teaching this section', json_encode($result->issues));
+    }
+
     public function testAnEnrolmentOfAnInstructorIsRefused(): void
     {
         SisFixture::dropAll($this->institution);

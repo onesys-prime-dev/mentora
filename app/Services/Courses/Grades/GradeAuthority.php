@@ -38,13 +38,12 @@ final class GradeAuthority
     }
 
     /**
-     * The institution's active administrators who hold the permission (as institutional administrator).
-     *
-     * @param list<int> $except people to leave out (the requester)
+     * The institution's active administrators who hold the permission (as institutional administrator),
+     * the requester or the section's instructor included (they act as self-reviewed, single identity D6).
      *
      * @return list<int>
      */
-    public static function institutionAdmins(int $institutionId, string $permission, array $except = []): array
+    public static function institutionAdmins(int $institutionId, string $permission): array
     {
         $ids = array_map('intval', array_column(db_connect()->table('institution_users iu')
             ->select('u.id')
@@ -57,7 +56,7 @@ final class GradeAuthority
         $users    = model(UserModel::class);
         $holders  = [];
 
-        foreach (array_values(array_diff(array_unique($ids), $except)) as $id) {
+        foreach (array_unique($ids) as $id) {
             $admin = $users->findById($id);
 
             if ($admin !== null && ! $accounts->isDeactivated($id) && (new RolePermissions())->allows($admin, $permission, 'institutional_admin')) {

@@ -133,7 +133,7 @@ final class OneChairpersonTest extends DatabaseTestCase
         return (string) db_connect()->table('grade_override_requests')->where('id', $id)->get()->getRow('status');
     }
 
-    public function testTheNewChairsOwnWaitingRequestMovesOnToTheDean(): void
+    public function testTheNewChairsOwnWaitingRequestWaitsForThemToEndorse(): void
     {
         $new = PeopleFactory::person('instructor', 'Nina', 'New', null, $this->institution);
         $new->addGroup('chairperson');
@@ -142,8 +142,16 @@ final class OneChairpersonTest extends DatabaseTestCase
 
         (new ChairAssignmentService())->assign($this->institution, $this->department, (int) $new->id, $this->admin, true);
 
-        $this->assertSame('awaiting_dean', $this->requestStatus($id), 'nobody else could endorse it');
-        $this->assertContains('grade.override_rerouted', array_column(db_connect()->table('audit_logs')->get()->getResultArray(), 'action'));
+        $this->assertSame('awaiting_chair', $this->requestStatus($id), 'the new chair endorses it, self-reviewed (D32)');
+        $this->assertNotContains('grade.override_rerouted', array_column(db_connect()->table('audit_logs')->get()->getResultArray(), 'action'));
+
+        $told = array_column(db_connect()->table('notifications')->where(['user_id' => $new->id, 'type' => 'grade_override'])->get()->getResultArray(), 'body');
+        $this->assertSame(['Department CH: 1 grade-override request waits for your endorsement.'], $told, 'told their own now waits for them');
+
+        $service = new GradeOverrideRequestService();
+        $this->assertSame([$id], array_map('intval', array_column($service->listForChair($new), 'id')));
+        $this->assertTrue($service->endorse($new, $id, '')['success']);
+        $this->assertSame(1, (int) db_connect()->table('grade_override_requests')->where('id', $id)->get()->getRow('endorsed_self'));
     }
 
     public function testRemovingTheOnlyChairMovesTheirWaitingRequestsOn(): void

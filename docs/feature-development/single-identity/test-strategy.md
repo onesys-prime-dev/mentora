@@ -36,8 +36,12 @@ Every failing test, its root cause and the fix go here with the date. A phase st
 |---|---|---|---|---|
 | 2026-11-28 | 1.4a | 1 GradesEntryLinks feature test failed under --filter Grade | courseContext service kept the previous request's offering between test requests | RouteTestCase::call() resets courseContext per request (matches production, one request per process) |
 | 2026-11-28 | 1.5 | DeanSignoffPageTest failed after folding resolvers into ActingRole::current | the grade services began reading the page's course context, which they never did before | `current(User, bool $courseFirst)`; grade services pass false (R12) |
+| 2026-11-28 | 2.4 | 7 tests (CourseRoleWritersTest 4, SisStaffImportTest 2, InstitutionEnrolmentsTest 1) | they asserted the old guard wording; the new D17-D19 messages now show first | expectations updated to the exact new messages; each still asserts the refusal and no rows written |
+| 2026-11-28 | 2.5 | MessageNotifierTest::testNamingTheSenderCostsTheSameForTwoOrTenMembers | email label lookup ran once per recipient (8 -> 24 queries) | return before any lookup for role-less types |
+| 2026-11-28 | Phase 2 | Vitest calendar-read-only.test.js > calendar for a parent timed out (5000ms) on the first run | timing under load; Phase 2 changed no JS | file rerun 5/5, full rerun 1357/1357 |
 
 ## Results
 | Phase | Baseline | End | E2E | Notes |
 |---|---|---|---|---|
 | 1 | PHPUnit 10885 tests / 44157 assertions OK; Vitest all passed (main fc8ea80c) | PHPUnit 10923 / 44300 OK (full suite, before the view fix wave); after the fix wave tests/feature 4916 / 18894 OK; Vitest 128 files / 1357 tests passed | NOT RUN: Playwright webServer could not reset mentora_e2e ("Could not connect to the database server at 127.0.0.1 ... actively refused"; XAMPP MySQL :3306 broken, not repaired by instruction). chairperson.spec.js and dean.spec.js rewritten to area URLs; both parse (16 tests listed) | Only warning: no code coverage driver (same as baseline). New guards: AccessMatrixTest, NoActiveRoleOutsideCoreTest |
+| 2 | Phase 1 end: PHPUnit 10923 / 44300 | PHPUnit 10983 / 44586 OK (full suite after the phase fix wave); Vitest 128 files / 1357 tests passed; migrations 2026-12-04-000001..000003 down/up checked on :3307 (13 assertions) | NOT RUN (local MySQL :3306 down, not repaired by instruction); no e2e spec changed | D33 move tool built and tested only; NOT run on any real database (runbook-d33-move.md, needs user approval) |

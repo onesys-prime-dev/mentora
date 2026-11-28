@@ -34,7 +34,9 @@ $statusBadge = static function (string $status): string {
     return view('components/status-badge', ['label' => $label, 'tone' => $tone], ['saveData' => false]);
 };
 
-$waitsForMe = static fn (array $r): bool => $r['status'] === OverrideRequestChain::AWAITING_CHAIR && (int) $r['requested_by'] !== $userId;
+// Their own request waits for them too: they endorse it as self-reviewed (D32).
+$waitsForMe = static fn (array $r): bool => $r['status'] === OverrideRequestChain::AWAITING_CHAIR;
+$isOwn      = static fn (array $r): bool => (int) $r['requested_by'] === $userId;
 
 $rows = [];
 
@@ -43,7 +45,7 @@ foreach ($requests as $r) {
 
     if ($waitsForMe($r)) {
         $actions = '<button type="button" data-dialog-open="send-back-' . (int) $r['id'] . '" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Send back…</button> '
-            . '<button type="button" data-dialog-open="endorse-' . (int) $r['id'] . '" class="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">Endorse</button>';
+            . '<button type="button" data-dialog-open="endorse-' . (int) $r['id'] . '" class="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">' . ($isOwn($r) ? 'Endorse as self-reviewed' : 'Endorse') . '</button>';
     }
 
     $rows[] = [
@@ -117,12 +119,14 @@ foreach ($requests as $r) {
         $id      = (int) $r['id'];
         $student = trim((string) $r['student_name']) ?: 'the student';
         $course  = $r['course_code'] . ' ' . $r['section_code'];
+        $own     = $isOwn($r);
         $summary = esc($student) . ', ' . esc($course) . ': ' . esc($r['calculated_percentage'] === null ? '—' : $percent($r['calculated_percentage'])) . ' → ' . esc($percent($r['requested_percentage'])) . '.';
 
         $endorseBody = '<form method="post" action="' . esc(site_url("chairperson/override-requests/{$id}/endorse"), 'attr') . '" data-dialog-form class="flex flex-col gap-4">' . csrf_field()
+            . ($own ? view('components/alert', ['tone' => 'warning', 'text' => 'You raised this request. Endorsing it is recorded as self-reviewed and shown to the dean.'], ['saveData' => false]) : '')
             . '<p class="text-sm text-[#3D3D3D]">' . $summary . ' Endorsing sends it on to the dean to decide. The grade does not change yet.</p>'
             . $field(['name' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'maxlength' => 2000, 'help' => 'Optional. The requester and the dean can read it.'])
-            . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>' . $buttons('Endorse') . '</form>';
+            . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>' . $buttons($own ? 'Endorse as self-reviewed' : 'Endorse') . '</form>';
 
         $sendBackBody = '<form method="post" action="' . esc(site_url("chairperson/override-requests/{$id}/send-back"), 'attr') . '" data-dialog-form class="flex flex-col gap-4">' . csrf_field()
             . '<p class="text-sm text-[#3D3D3D]">' . $summary . ' The requester will see your comment and can edit the request and send it again, or withdraw it.</p>'

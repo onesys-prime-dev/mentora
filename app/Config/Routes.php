@@ -1135,6 +1135,7 @@ $routes->group('institution', ['filter' => 'role:institutional_admin'], function
             $routes->get('/', 'Institution\ReportsController::index');
             $routes->get('courses', 'Institution\ReportsController::courses');
             $routes->get('at-risk', 'Institution\ReportsController::atRisk');
+            $routes->get('role-conflicts', 'Institution\ReportsController::roleConflicts');
             $routes->get('export/(:segment)', 'Institution\ReportsController::export/$1');
             $routes->get('offerings/(:num)', 'Institution\ReportsController::offering/$1');
         });

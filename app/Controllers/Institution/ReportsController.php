@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Services\Courses\MonitorProgramFilters;
 use App\Services\Institutions\InstitutionReports;
 use App\Services\Institutions\InstitutionScope;
+use App\Services\Institutions\RoleConflicts;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -42,6 +43,18 @@ class ReportsController extends BaseController
     public function atRisk(): string
     {
         return $this->show('at-risk');
+    }
+
+    /** People who are already both sides of a section (D17-D19): listed for the administrator, never changed. */
+    public function roleConflicts(): string
+    {
+        return view('pages/institution/report-role-conflicts', [
+            'title'     => 'Role conflicts',
+            'page'      => 'institution-reports',
+            'pageTitle' => 'Reports',
+            'user'      => auth()->user(),
+            'conflicts' => (new RoleConflicts())->existingConflicts((new InstitutionScope())->requireInstitutionId()),
+        ]);
     }
 
     private function show(string $tab): string

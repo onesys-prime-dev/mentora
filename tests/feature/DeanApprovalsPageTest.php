@@ -289,7 +289,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $this->assertSame(0, (int) $this->grade()['is_override']);
     }
 
-    public function testInstructorDeanReachesDeanApprovalsButCannotDecideOwnRequest(): void
+    public function testInstructorDeanReachesDeanApprovalsAndDecidesOwnRequestSelfReviewed(): void
     {
         $person = PeopleFactory::person('instructor', 'Dora', 'Dean', null, $this->institution);
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
@@ -301,13 +301,14 @@ final class DeanApprovalsPageTest extends RouteTestCase
 
         $this->assertSame(200, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'holds dean and instructor, no switch');
 
-        // Put it at the step the dean decides, so only the requested_by skip rule can refuse it.
+        // Put it at the step the dean decides: her own request waits for her (D32).
         db_connect()->table('grade_override_requests')->where('id', $theirs)->update(['status' => 'awaiting_dean']);
 
-        $this->assertSame(422, $this->send("dean/approvals/{$theirs}/approve")->response()->getStatusCode());
+        $this->assertSame(200, $this->send("dean/approvals/{$theirs}/approve")->response()->getStatusCode());
 
-        $this->assertSame('awaiting_dean', $this->requestStatus($theirs));
-        $this->assertSame(0, (int) $this->grade()['is_override']);
+        $this->assertSame('approved', $this->requestStatus($theirs));
+        $this->assertSame(1, (int) db_connect()->table('grade_override_requests')->where('id', $theirs)->get()->getRow('decided_self'));
+        $this->assertSame(1, (int) $this->grade()['is_override']);
     }
 
     public function testADeanWithoutACollegeSeesTheExplanation(): void

@@ -7,14 +7,16 @@ namespace App\Services\Courses\Grades;
 /**
  * Who a grade-override request waits for next. A pure rule, no database:
  *
- *   instructor's request  -> the department's chairperson (if there is one
- *                            who is not the requester), then the dean
+ *   instructor's request  -> the department's chairperson (if there is one),
+ *                            then the dean
  *   chairperson's request -> the dean
  *   the dean              -> the institution's administrator when the college
- *                            has no dean, or the dean is the requester
+ *                            has no dean
  *
- * Nobody endorses or decides their own request, and a missing level is skipped
- * upward, so a request always has exactly one next person and never loops back.
+ * The requester is never skipped: a request that reaches a step they hold waits
+ * for them, and they act on it as self-reviewed (single identity D6/D32). A
+ * missing level is skipped upward, so a request always has a next step and never
+ * loops back.
  */
 final class OverrideRequestChain
 {
@@ -34,21 +36,19 @@ final class OverrideRequestChain
      *
      * @param list<int> $chairIds active chairpersons of the offering's department
      */
-    public static function first(int $requesterId, string $requesterRole, array $chairIds, ?int $deanId): string
+    public static function first(string $requesterRole, array $chairIds, ?int $deanId): string
     {
-        $others = array_diff($chairIds, [$requesterId]);
-
-        if ($requesterRole === 'instructor' && $others !== []) {
+        if ($requesterRole === 'instructor' && $chairIds !== []) {
             return self::AWAITING_CHAIR;
         }
 
-        return self::afterChair($requesterId, $deanId);
+        return self::afterChair($deanId);
     }
 
     /** Where a request goes once the chairperson endorsed it (or the chairperson step was skipped). */
-    public static function afterChair(int $requesterId, ?int $deanId): string
+    public static function afterChair(?int $deanId): string
     {
-        return $deanId !== null && $deanId !== $requesterId ? self::AWAITING_DEAN : self::AWAITING_INSTITUTION;
+        return $deanId !== null ? self::AWAITING_DEAN : self::AWAITING_INSTITUTION;
     }
 
     public static function isOpen(string $status): bool

@@ -216,6 +216,39 @@ final class OverrideRequestFlowTest extends RouteTestCase
         $this->assertStringContainsString('Nothing waiting for you', $this->call('get', 'chairperson/override-requests')->response()->getBody());
     }
 
+    public function testASoleChairpersonCanEndorseTheirOwnRequestAsSelfReviewed(): void
+    {
+        $this->chair->addGroup('instructor');
+        $this->chair = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($this->chair->id);
+        CourseFactory::assignInstructor($this->offering, $this->chair);
+
+        $this->loggedInAs($this->chair);
+        $result = $this->override('instructor');
+        $this->assertTrue($result['success'], $result['message'] ?? '');
+        $this->assertSame('awaiting_chair', $result['request']['status'], 'their own step: never skipped (D32)');
+        $id = $this->openRequestId();
+
+        $body = html_entity_decode($this->call('get', 'chairperson/override-requests')->response()->getBody());
+
+        $this->assertStringContainsString('data-dialog-open="endorse-' . $id . '"', $body);
+        $this->assertStringContainsString('id="endorse-' . $id . '"', $body);
+        $this->assertStringContainsString('id="send-back-' . $id . '"', $body);
+        $this->assertStringContainsString('Endorse as self-reviewed', $body);
+        $this->assertStringContainsString('You raised this request. Endorsing it is recorded as self-reviewed and shown to the dean.', $body);
+    }
+
+    public function testAnotherRequestersRowKeepsThePlainEndorse(): void
+    {
+        $this->loggedInAs($this->teacher);
+        $this->override();
+
+        $this->loggedInAs($this->chair);
+        $body = html_entity_decode($this->call('get', 'chairperson/override-requests')->response()->getBody());
+
+        $this->assertStringNotContainsString('as self-reviewed', $body);
+        $this->assertStringNotContainsString('You raised this request', $body);
+    }
+
     public function testSendingBackNeedsACommentAndTheRequesterCanThenEditAndSendAgain(): void
     {
         $this->loggedInAs($this->teacher);

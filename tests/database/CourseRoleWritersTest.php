@@ -88,7 +88,7 @@ final class CourseRoleWritersTest extends DatabaseTestCase
 
         $message = $this->refused(fn () => (new EnrolmentService())->add($this->institution, $this->offering, 'pat@cw.test', false, $this->admin));
 
-        $this->assertStringContainsString('pat@cw.test ' . CourseRoleConflicts::TAUGHT, $message);
+        $this->assertStringContainsString('pat@cw.test is already teaching this section', $message);
         $this->assertSame(0, $this->enrollments($person));
     }
 
@@ -112,7 +112,7 @@ final class CourseRoleWritersTest extends DatabaseTestCase
 
         $message = $this->refused(fn () => (new OfferingService())->assignInstructor($this->institution, $this->offering, (int) $person->id, $this->admin));
 
-        $this->assertSame('Pat Person ' . CourseRoleConflicts::STUDIES_COURSE . '.', $message);
+        $this->assertSame('Pat Person is enrolled in this section.', $message);
         $this->assertSame(0, db_connect()->table('instructor_assignments')->where('instructor_user_id', $person->id)->countAllResults());
     }
 
@@ -123,7 +123,7 @@ final class CourseRoleWritersTest extends DatabaseTestCase
 
         $message = $this->refused(fn () => (new ChairAssignmentService())->assign($this->institution, $this->department, (int) $person->id, $this->admin));
 
-        $this->assertSame('Pat Person ' . CourseRoleConflicts::STUDIES_SUB . '.', $message);
+        $this->assertSame('Pat Person is enrolled in 1 current section of this department.', $message);
         $this->assertSame(0, db_connect()->table('chairperson_assignments')->where('chairperson_user_id', $person->id)->countAllResults());
     }
 
@@ -134,7 +134,7 @@ final class CourseRoleWritersTest extends DatabaseTestCase
 
         $message = $this->refused(fn () => (new DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id, $this->admin));
 
-        $this->assertSame('Pat Person ' . CourseRoleConflicts::STUDIES_COLLEGE . '.', $message);
+        $this->assertSame('Pat Person is enrolled in 1 current section of this college.', $message);
         $this->assertSame(0, db_connect()->table('dean_assignments')->where('dean_user_id', $person->id)->countAllResults());
     }
 

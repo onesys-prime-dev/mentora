@@ -7,6 +7,7 @@
  *
  * @var list<array<string, mixed>> $noteRows
  * @var bool                       $noteIsAdmin
+ * @var array<int, string>         $roleChips notification id => the role it is for
  */
 use CodeIgniter\I18n\Time;
 
@@ -83,6 +84,7 @@ $height = $noteIsAdmin
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <span class="flex items-center gap-2">
                                         <span class="text-[15px] <?= $isUnread ? 'font-semibold text-gray-900' : 'font-medium text-gray-700' ?>" data-role="title"><?= esc($row['title']) ?></span>
+                                        <?php if (isset($roleChips[(int) $row['id']])): ?><span class="ml-1 rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-role="role-chip"><?= esc($roleChips[(int) $row['id']]) ?></span><?php endif; ?>
                                         <?php if ($urgent): ?><span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-800">Urgent</span><?php endif; ?>
                                     </span>
                                     <span class="text-sm text-gray-600"><?= esc((string) $row['body']) ?></span>

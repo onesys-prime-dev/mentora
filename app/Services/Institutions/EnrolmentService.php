@@ -46,10 +46,13 @@ class EnrolmentService
 
     private readonly CourseRoleConflicts $conflicts;
 
+    private readonly RoleConflicts $roleConflicts;
+
     public function __construct(?SisOwnership $sis = null)
     {
         $this->sis       = $sis ?? new SisOwnership();
         $this->conflicts = new CourseRoleConflicts();
+        $this->roleConflicts = new RoleConflicts();
     }
 
     /**
@@ -190,7 +193,7 @@ class EnrolmentService
             $existing = $db->table('enrollments')->where(['offering_id' => $offeringId, 'student_user_id' => $studentId])->get()->getRowArray();
 
             // Not a student of a course they teach, chair or lead (9.2–9.5).
-            $clash = in_array($existing['status'] ?? null, ['enrolled', 'completed'], true) ? null : $this->conflicts->forEnrolment($studentId, $offeringId);
+            $clash = in_array($existing['status'] ?? null, ['enrolled', 'completed'], true) ? null : ($this->roleConflicts->enrolBlockedReason($studentId, $offeringId) ?? $this->conflicts->forEnrolment($studentId, $offeringId));
 
             if ($clash !== null) {
                 $skipped[] = ['identifier' => $name, 'reason' => $clash];
@@ -292,7 +295,7 @@ class EnrolmentService
         }
 
         if ($status === 'enrolled') {
-            if (($clash = $this->conflicts->forEnrolment((int) $row['student_user_id'], (int) $row['offering_id'])) !== null) {
+            if (($clash = $this->roleConflicts->enrolBlockedReason((int) $row['student_user_id'], (int) $row['offering_id']) ?? $this->conflicts->forEnrolment((int) $row['student_user_id'], (int) $row['offering_id'])) !== null) {
                 throw new StructureException(CourseRoleConflicts::sentence((int) $row['student_user_id'], $clash));
             }
 

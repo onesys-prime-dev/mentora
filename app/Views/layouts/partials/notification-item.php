@@ -4,7 +4,7 @@
 | One row of the bell's notifications panel (design A): a round icon by type, the
 | title and line, the time as "1h", and two buttons shown on hover: mark as read
 | and delete (shared/notifications-menu.js does both). The row itself is the link.
-| Param: row (a notifications table row).
+| Params: row (a notifications table row), roleChip (optional: the role it is for).
 |--------------------------------------------------------------------------
 */
 
@@ -36,6 +36,7 @@ $isReact = $isMsg && str_contains((string) $row['title'], 'reaction');
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="text-[15px] <?= $unread ? 'font-bold' : 'font-medium' ?> text-[#1A1C1E]" data-role="note-title">
                 <?= esc($row['title']) ?>
+                <?php if (! empty($roleChip)): ?><span class="ml-1 rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-role="role-chip"><?= esc($roleChip) ?></span><?php endif; ?>
                 <?php if ((int) $row['urgent'] === 1): ?>
                     <span class="ml-1 rounded-full bg-[#FDEDEC] px-2 py-0.5 text-[10px] font-bold text-[#C33939]">Urgent</span>
                 <?php endif; ?>

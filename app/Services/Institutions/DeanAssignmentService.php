@@ -47,7 +47,7 @@ class DeanAssignmentService
         }
 
         // Not the dean of courses they are a student of (9.5).
-        if (($clash = (new CourseRoleConflicts())->forDean($userId, $collegeId)) !== null) {
+        if (($clash = (new RoleConflicts())->assignDeanBlockedReason($userId, $collegeId) ?? (new CourseRoleConflicts())->forDean($userId, $collegeId)) !== null) {
             throw StructureException::field('user_id', CourseRoleConflicts::sentence($userId, $clash));
         }
 

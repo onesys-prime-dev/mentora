@@ -206,6 +206,11 @@ $gradedAny = array_sum($d['distribution']) > 0;
                         <span class="text-sm text-[#646464]">Students who have gone quiet or are falling behind.</span>
                         <span class="mt-2 text-sm font-semibold text-brand">See the students &rarr;</span>
                     </a>
+                    <a class="flex flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:col-span-2" href="<?= esc(site_url($base . '/role-conflicts')) ?>" data-report-link="role-conflicts">
+                        <span class="text-sm font-bold text-brand">Role conflicts</span>
+                        <span class="text-sm text-[#646464]">People enrolled in a section they also teach, chair or lead.</span>
+                        <span class="mt-2 text-sm font-semibold text-brand">See the list &rarr;</span>
+                    </a>
                 </div>
 
             </div>
