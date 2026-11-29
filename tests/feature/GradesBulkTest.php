@@ -368,7 +368,7 @@ final class GradesBulkTest extends RouteTestCase
         $this->ready($offering);
 
         $this->signIn($this->instructor);
-        $result = $this->step('GET', 'instructor/grades?term=' . $this->term);
+        $result = $this->step('GET', 'grades?tab=my-sections&term=' . $this->term);
 
         $dom = new DOMDocument();
         libxml_use_internal_errors(true);

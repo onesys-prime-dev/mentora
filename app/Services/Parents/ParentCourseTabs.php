@@ -179,7 +179,7 @@ class ParentCourseTabs
         // "All grades →": the child's Grades page for this course's term, where the page itself is open (a child who is
         // also staff has none to show).
         $allGrades = isset($offering['term_id']) && ParentAccessService::readsAsStudent($child)
-            ? site_url('parent/children/' . (int) $child->id . '/grades?term=' . (int) $offering['term_id'])
+            ? site_url('grades?tab=child-' . (int) $child->id . '&term=' . (int) $offering['term_id'])
             : null;
 
         return ['html' => view('pages/parent/course/grades', ['standing' => $standing, 'allGrades' => $allGrades], ['saveData' => false])];

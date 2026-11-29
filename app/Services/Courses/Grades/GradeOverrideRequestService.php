@@ -313,7 +313,7 @@ class GradeOverrideRequestService
 
         $builder = db_connect()->table('grade_override_requests r')
             ->select([
-                'r.*', 'c.course_code', 'c.course_title', 'co.section_code', 'sd.id AS department_id',
+                'r.*', 'c.course_code', 'c.course_title', 'co.section_code', 'sd.id AS department_id', 'sd.college_id',
                 "CONCAT(sp.first_name, ' ', sp.last_name) AS student_name",
                 "CONCAT(rp.first_name, ' ', rp.last_name) AS requester_name",
             ], false)

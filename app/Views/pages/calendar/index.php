@@ -9,7 +9,7 @@
 | The grid itself (month/day/year) is rendered entirely by calendar.js:
 | PHP hands over the events for the current month as JSON so the first
 | paint has no loading flash, and every view switch or prev/next after
-| that re-fetches from /api/calendar/events. Reimplementing the same grid
+| that re-fetches from /calendar/events. Reimplementing the same grid
 | twice (PHP for first paint, JS for every paint after) wasn't worth the
 | duplication for what's saved on one load.
 |
@@ -21,15 +21,19 @@
 
 $userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
-// A parent looks at a child's calendar: the role, the API addresses and a heading come from
-// the controller, and nothing is added or edited (calendar.js reads the role "parent").
+// The one Calendar (D28): the controller picks the role whose actions the page offers and its API addresses; the
+// events of every source come from one address and carry their source for the role chips. A parent with no other
+// role only looks (calendar.js reads the role "parent").
 $calendarRole           = $calendarRole ?? $userRole;
 $calendarApiBase        = $calendarApiBase ?? site_url($userRole . '/api/calendar');
 $calendarCoursesApiBase = $calendarCoursesApiBase ?? site_url($userRole . '/api/courses');
-$calendarHeading        = $calendarHeading ?? null;
+$calendarEventsUrl      = $calendarEventsUrl ?? $calendarApiBase . '/events';
+$sources                = $sources ?? [];
+$loadError              = $loadError ?? false;
 $readOnly               = $calendarRole === 'parent';
+$calendarFor            = $calendarFor ?? null;
 
-$isInstructor = in_array($userRole, ['instructor', 'chairperson'], true);
+$isInstructor = in_array($calendarRole, ['instructor', 'chairperson'], true);
 
 $legend = array_values(array_filter([
     ['kind' => 'assessment',   'label' => 'Assessment',   'dot' => 'bg-[#946200]'],
@@ -44,27 +48,46 @@ $legend = array_values(array_filter([
 
 <div class="flex flex-col lg:h-full lg:min-h-0">
 
-    <?php if ($calendarHeading !== null): ?>
-        <?= view('components/page-head', ['title' => $calendarHeading, 'icon' => 'calendar', 'backUrl' => $calendarBackUrl, 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
-    <?php else: ?>
-        <?= $this->include('components/back') ?>
-    <?php endif; ?>
+    <?php // The way back stays on the background, above the panel, as on the other combined pages. ?>
+    <?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
 
     <div
         id="calendar-app"
+        data-page-panel
         class="flex flex-1 min-h-0 flex-col gap-5 rounded-3xl bg-white p-5 shadow-sm max-sm:-mx-gutter max-sm:rounded-none max-sm:px-0 sm:p-8 lg:min-h-0"
         data-today="<?= esc($today) ?>"
         data-role="<?= esc($calendarRole) ?>"
         data-api-base="<?= esc($calendarApiBase) ?>"
+        data-events-url="<?= esc($calendarEventsUrl) ?>"
         data-courses-api-base="<?= esc($calendarCoursesApiBase) ?>"
+        data-sources="<?= esc(json_encode($sources), 'attr') ?>"
+        <?php if (! empty($onlySource)): ?>data-only-source="<?= esc($onlySource, 'attr') ?>"<?php endif; ?>
         data-initial-events="<?= esc(json_encode($events), 'attr') ?>"
         data-courses="<?= esc(json_encode($courses), 'attr') ?>"
         data-assessment-types="<?= esc(json_encode($assessmentTypes), 'attr') ?>"
-        data-abilities="<?= esc(json_encode(in_array($calendarRole, ['instructor', 'chairperson'], true) ? \App\Services\Courses\CourseAbilities::for($user) : []), 'attr') ?>">
+        data-abilities="<?= esc(json_encode($calendarAbilities ?? ($isInstructor ? \App\Services\Courses\CourseAbilities::for($user) : [])), 'attr') ?>">
+
+        <div class="shrink-0 max-sm:px-gutter">
+            <?= view('components/page-head', [
+                'title'       => 'Calendar',
+                'icon'        => 'calendar',
+                'description' => match (true) {
+                    $calendarFor !== null => $calendarFor . "'s deadlines and announcements. Their own reminders stay private.",
+                    $readOnly             => "Deadlines and announcements of your children's courses. Their own reminders stay private.",
+                    default               => '',
+                },
+            ], ['saveData' => false]) ?>
+        </div>
+
+        <?php // A chip per source when there are two or more (calendar.js draws them; role-chips.js): they show or hide its events and are the colour key. ?>
+        <?php if (count($sources) > 1): ?>
+            <div data-role-chips role="group" aria-label="Show events of" class="shrink-0 flex flex-wrap gap-2 max-sm:px-gutter"></div>
+        <?php endif; ?>
 
         <?php // Below md: navigation and label on the first row, the Key and the view switch on the second.
               // Below sm the card runs edge to edge (seven 44px day columns fit a 320px phone), so the toolbar keeps the gutter. ?>
-        <!-- Toolbar -->
+        <!-- Toolbar (none without a grid to drive) -->
+        <?php if (! $loadError && $sources !== []): ?>
         <div class="shrink-0 flex flex-col gap-3 max-sm:px-gutter md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-4">
 
             <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3">
@@ -143,7 +166,21 @@ $legend = array_values(array_filter([
             </div>
 
         </div>
+        <?php endif; ?>
 
+        <?php if ($loadError): ?>
+            <div class="max-sm:px-gutter">
+                <?= view('components/error-state', ['title' => 'Your calendar could not be loaded', 'text' => 'Nothing was lost. Try again in a moment.', 'retryUrl' => site_url('calendar')], ['saveData' => false]) ?>
+            </div>
+        <?php elseif ($sources === []): ?>
+            <div class="max-sm:px-gutter">
+                <?= view('components/empty-state', [
+                    'icon'  => 'calendar',
+                    'title' => 'Nothing to show on a calendar',
+                    'text'  => "Your calendar shows the deadlines and announcements of the courses you teach or take, and of your children's. Your institution's administrator assigns sections, enrolments and parent links.",
+                ], ['saveData' => false]) ?>
+            </div>
+        <?php else: ?>
         <!-- Grid -->
         <div class="flex-1 min-h-0 rounded-2xl border border-[#A9A9A9]/50 overflow-hidden max-sm:rounded-none max-sm:border-x-0">
             <?php // The grid arrives already showing a month's shape; calendar.js replaces it with the real grid. ?>
@@ -160,6 +197,7 @@ $legend = array_values(array_filter([
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
     </div>
 

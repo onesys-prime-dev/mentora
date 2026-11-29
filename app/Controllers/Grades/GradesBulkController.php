@@ -165,7 +165,7 @@ class GradesBulkController extends BaseController
     /** The Grades page of a term, where a browser is sent back to. */
     private function page(?int $termId, string $area = self::AREA): string
     {
-        return site_url($area . '/grades') . ($termId === null ? '' : '?term=' . $termId);
+        return \App\Services\Navigation\PageBlocks::urlFor('grades', $area) . ($termId === null ? '' : '&term=' . $termId);
     }
 
     /** A script gets the status and a JSON message; a browser goes back to the page with the message. */

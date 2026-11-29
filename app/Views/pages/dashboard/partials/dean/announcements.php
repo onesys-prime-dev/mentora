@@ -17,7 +17,7 @@ $posts = $data['posts'] ?? [];
             <h2 class="text-[15px] font-bold text-[#0A0F1E]">College announcements</h2>
         </div>
 
-        <a href="<?= esc(site_url('dean/announcements'), 'attr') ?>" class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">Manage</a>
+        <a href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">Manage</a>
     </div>
 
     <?php if ($posts === []): ?>
@@ -25,14 +25,14 @@ $posts = $data['posts'] ?? [];
         <div class="flex flex-col items-center justify-center gap-1 text-center py-10 flex-1" data-announcements-empty>
             <span class="text-sm font-medium text-[#2A3142]">Nothing announced</span>
             <span class="text-xs text-[#6B7488]">Tell your college, a department or a program something.</span>
-            <a href="<?= esc(site_url('dean/announcements'), 'attr') ?>" class="mt-2 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline">New announcement</a>
+            <a href="<?= esc(site_url('announcements') . '?level=posted&new=college', 'attr') ?>" class="mt-2 inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline">New announcement</a>
         </div>
 
     <?php else: ?>
 
         <div class="flex flex-col flex-1 min-h-0 overflow-y-auto scroll-area">
             <?php foreach ($posts as $post): ?>
-                <a href="<?= esc(site_url('dean/announcements'), 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-announcement>
+                <a href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-announcement>
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($post['title']) ?></span>
                     <span class="text-xs text-[#6B7488]"><?= esc($post['scope_label']) ?> · <?= esc($post['audience_label']) ?> · <?= $post['ends_on'] ? 'until ' . esc(date('M j', strtotime((string) $post['ends_on']))) : 'no end date' ?></span>
                 </a>

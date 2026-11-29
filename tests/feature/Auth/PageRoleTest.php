@@ -99,14 +99,14 @@ final class PageRoleTest extends RouteTestCase
         [$user, $teach, $learn] = $this->studentFirstTeacher();
         $this->loggedInAs($user);
 
-        $list = $this->get('/instructor/courses')->response()->getBody();
+        $list = $this->get('/courses?tab=teaching')->response()->getBody();
         $this->assertStringContainsString("instructor/courses/{$teach}/", $list);
         $this->assertStringNotContainsString("student/courses/{$teach}/", $list);
 
         $page = $this->get($this->cardPath($list, "instructor/courses/{$teach}"))->response()->getBody();
         $this->assertMatchesRegularExpression('/"role":\s*"instructor"/', $page);
 
-        $list = $this->get('/student/courses')->response()->getBody();
+        $list = $this->get('/courses?tab=enrolled')->response()->getBody();
         $this->assertStringContainsString("student/courses/{$learn}/", $list);
         $this->assertStringNotContainsString("instructor/courses/{$learn}/", $list);
 

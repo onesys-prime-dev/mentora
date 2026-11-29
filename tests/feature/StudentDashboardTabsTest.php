@@ -165,7 +165,7 @@ final class StudentDashboardTabsTest extends RouteTestCase
 
         $all = $x->query('//a[@data-view-all]');
         $this->assertSame(1, $all->length);
-        $this->assertSame(site_url('student/announcements'), $all->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('announcements'), $all->item(0)->getAttribute('href'));
         $this->assertStringContainsString('lg:hidden', $all->item(0)->getAttribute('class'));
     }
 

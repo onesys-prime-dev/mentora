@@ -310,7 +310,7 @@ final class DeanCourseViewTest extends RouteTestCase
 
     public function testTheDeansCoursesListLinksToTheViewOnlyCourse(): void
     {
-        $list = html_entity_decode($this->step('GET', 'dean/courses')->response()->getBody());
+        $list = html_entity_decode($this->step('GET', 'courses?tab=college')->response()->getBody());
 
         $this->assertStringContainsString("dean/courses/{$this->offering}/intro-to-computing", $list);
         $this->assertStringNotContainsString("courses/{$this->sibling}/", $list);

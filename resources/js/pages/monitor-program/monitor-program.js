@@ -18,32 +18,6 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 const BLUE = "#0040A6";
 const BUCKET_COLORS = ["#C33939", "#E08A1E", "#D9B600", "#4CAF7A", "#1E8A4C"];
 
-/** @param {Array<{label: string, value: number|null}>} points */
-export function completionChartConfig(points) {
-    return {
-        type: "bar",
-        data: {
-            labels: points.map((point) => point.label),
-            datasets: [{
-                label: "Completion %",
-                data: points.map((point) => point.value ?? 0),
-                backgroundColor: BLUE,
-                borderRadius: 6,
-                maxBarThickness: 48,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { grid: { display: false } },
-                y: { beginAtZero: true, max: 100, ticks: { callback: (value) => `${value}%` } },
-            },
-        },
-    };
-}
-
 /** @param {Record<string, number>} distribution bucket label -> student count */
 export function gradeDistributionChartConfig(distribution) {
     const labels = Object.keys(distribution);
@@ -105,13 +79,7 @@ function initialize() {
         return;
     }
 
-    const completionCanvas = document.getElementById("monitor-program-completion-chart");
     const gradeCanvas = document.getElementById("monitor-program-grade-chart");
-
-    if (completionCanvas) {
-        const points = JSON.parse(root.dataset.completion || "[]");
-        new Chart(completionCanvas, completionChartConfig(points));
-    }
 
     if (gradeCanvas) {
         const distribution = JSON.parse(root.dataset.gradeDistribution || "{}");

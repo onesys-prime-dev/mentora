@@ -93,7 +93,7 @@ $urgencyStyles = [
             </div>
 
             <?php if (count($tasks) > 5): ?>
-                <a href="<?= site_url($userRole . '/calendar') ?>" data-view-all class="lg:hidden mt-2 inline-flex items-center pointer-coarse:min-h-11 text-xs font-medium text-blue-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View all</a>
+                <a href="<?= site_url('calendar') ?>" data-view-all class="lg:hidden mt-2 inline-flex items-center pointer-coarse:min-h-11 text-xs font-medium text-blue-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View all</a>
             <?php endif; ?>
 
         <?php endif; ?>

@@ -304,22 +304,27 @@ class FollowUpService
      *
      * @param 'received'|'sent' $box
      * @param 'open'|'overdue'|'done' $tab
+     * @param string|null $asRole only the requests sent or received as this role (one tab of the Follow-ups page); null = all
      *
      * @return array{rows: list<array<string, mixed>>, counts: array{open: int, overdue: int, done: int}}
      */
-    public function listFor(User $user, string $box, string $tab = 'open', ?string $today = null): array
+    public function listFor(User $user, string $box, string $tab = 'open', ?string $today = null, ?string $asRole = null): array
     {
         $today ??= date('Y-m-d');
         $db     = db_connect();
-        $column = $box === 'sent' ? 'f.sender_id' : 'f.recipient_id';
+        $side   = $box === 'sent' ? 'sender' : 'recipient';
 
-        $rows = $db->table('follow_ups f')
+        $builder = $db->table('follow_ups f')
             ->select(['f.*', 'c.course_code', 'c.course_title', 'co.section_code'])
             ->join('course_offerings co', 'co.id = f.offering_id')
             ->join('courses c', 'c.id = co.course_id')
-            ->where($column, (int) $user->id)
-            ->orderBy('f.id', 'DESC')->limit(200)
-            ->get()->getResultArray();
+            ->where("f.{$side}_id", (int) $user->id);
+
+        if ($asRole !== null) {
+            $builder->where("f.{$side}_role", $asRole);
+        }
+
+        $rows = $builder->orderBy('f.id', 'DESC')->limit(200)->get()->getResultArray();
 
         $ids        = array_map('intval', array_column($rows, 'id'));
         $replyRows  = $ids === [] ? [] : $db->table('follow_up_replies')->whereIn('follow_up_id', $ids)->orderBy('id', 'ASC')->get()->getResultArray();
@@ -383,6 +388,28 @@ class FollowUpService
         $sent     = $this->listFor($user, 'sent', 'open', $today)['counts'];
 
         return ['received' => $received['open'], 'sent_open' => $sent['open'], 'sent_overdue' => $sent['overdue']];
+    }
+
+    /**
+     * How many open requests a person has as each role, sent and received together (one query per side), for
+     * the Follow-ups page's tab counts.
+     *
+     * @return array<string, int> role => open count
+     */
+    public function openByRole(User $user): array
+    {
+        $counts = [];
+
+        foreach (['sender', 'recipient'] as $side) {
+            $rows = db_connect()->table('follow_ups')->select("{$side}_role AS role, COUNT(*) AS n", false)
+                ->where(["{$side}_id" => (int) $user->id, 'status' => 'open'])->groupBy("{$side}_role")->get()->getResultArray();
+
+            foreach ($rows as $row) {
+                $counts[$row['role']] = ($counts[$row['role']] ?? 0) + (int) $row['n'];
+            }
+        }
+
+        return $counts;
     }
 
     /** @return array<string, mixed>|null */
@@ -493,7 +520,7 @@ class FollowUpService
 
     private function linkFor(string $role): string
     {
-        return site_url($role . '/follow-ups');
+        return \App\Services\Navigation\PageBlocks::urlFor('followups', $role) ?? site_url('follow-ups');
     }
 
     /** @return array<string, mixed>|null */

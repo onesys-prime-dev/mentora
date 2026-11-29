@@ -230,8 +230,9 @@ final class CollegeAnnouncementServiceTest extends DatabaseTestCase
         $this->assertCount(5, $notified);
         $this->assertNotContains((string) $this->dean->id, array_map('strval', $notified));
         $this->assertSame('college_announcement', db_connect()->table('notifications')->where('user_id', $this->p['s1']->id)->get()->getRowArray()['type']);
-        $this->assertStringEndsWith('student/announcements', (string) db_connect()->table('notifications')->where('user_id', $this->p['s1']->id)->get()->getRow('link'));
-        $this->assertStringEndsWith('chairperson/announcements', (string) db_connect()->table('notifications')->where('user_id', $this->p['ann']->id)->get()->getRow('link'));
+        // Everyone is sent to the one Announcements page (D31), whatever role reached them.
+        $this->assertSame(site_url('announcements'), (string) db_connect()->table('notifications')->where('user_id', $this->p['s1']->id)->get()->getRow('link'));
+        $this->assertSame(site_url('announcements'), (string) db_connect()->table('notifications')->where('user_id', $this->p['ann']->id)->get()->getRow('link'));
 
         $audit = db_connect()->table('audit_logs')->where('action', 'college_announcement.posted')->get()->getRowArray();
 

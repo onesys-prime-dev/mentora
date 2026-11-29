@@ -31,6 +31,12 @@ describe("safeReturn", () => {
         expect(safeReturn(`${ORIGIN}/instructor/grades?tab=to-grade`, ORIGIN)).not.toBeNull();
     });
 
+    it("accepts the one Grades page (D26) with its tab and list", () => {
+        expect(safeReturn("/grades?tab=my-sections&sub=to-grade&term=3", ORIGIN)).toBe("/grades?tab=my-sections&sub=to-grade&term=3");
+        expect(safeReturn("/mentora/public/index.php/grades?tab=my-sections", ORIGIN)).not.toBeNull();
+        expect(safeReturn("/student/courses/3/x/grades", ORIGIN)).toBeNull();
+    });
+
     it("rejects other sites, schemes, other pages and empty values", () => {
         expect(safeReturn("https://evil.test/instructor/grades", ORIGIN)).toBeNull();
         expect(safeReturn("//evil.test/instructor/grades", ORIGIN)).toBeNull();

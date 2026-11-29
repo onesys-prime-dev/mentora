@@ -59,7 +59,7 @@ final class DashboardListCapsTest extends CIUnitTestCase
 
         $all = $x->query('//a[@data-view-all]');
         $this->assertSame(1, $all->length);
-        $this->assertSame(site_url('student/calendar'), $all->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('calendar'), $all->item(0)->getAttribute('href'));
         $this->assertStringContainsString('lg:hidden', $all->item(0)->getAttribute('class'));
     }
 
@@ -77,6 +77,6 @@ final class DashboardListCapsTest extends CIUnitTestCase
         $x = $this->render('my-courses', ['courses' => $courses]);
 
         $this->assertSame([false, false, false, false, false, true, true], $this->hidden($x, 'data-course-row'));
-        $this->assertSame(1, $x->query('//a[normalize-space()="View all"][@href="' . site_url('student/courses') . '"]')->length);
+        $this->assertSame(1, $x->query('//a[normalize-space()="View all"][@href="' . site_url('courses?tab=enrolled') . '"]')->length);
     }
 }

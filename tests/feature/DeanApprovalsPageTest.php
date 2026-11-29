@@ -8,6 +8,7 @@ use CodeIgniter\Shield\Entities\User;
 use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
 use Tests\Support\GradeFactory;
+use Tests\Support\MovedPage;
 use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
@@ -21,6 +22,8 @@ use Tests\Support\RouteTestCase;
  */
 final class DeanApprovalsPageTest extends RouteTestCase
 {
+    use MovedPage;
+
     private int $institution;
     private int $college;
     private int $department;
@@ -78,7 +81,8 @@ final class DeanApprovalsPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $response = $this->call('GET', '/dean/approvals' . $query)->response();
+        // The old address moved to the College tab of /approvals (D27), with its query.
+        $response = $this->getMoved('dean/approvals' . $query, 'approvals')->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
@@ -111,7 +115,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $this->assertStringContainsString('88%', $body);
         $this->assertStringContainsString('92%', $body);
         $this->assertStringContainsString('Tess Teacher', $body);
-        $this->assertStringContainsString('(1)', $body, 'the count on the tab');
+        $this->assertMatchesRegularExpression('#data-pending-count>1</span>#', $body, 'the count on the list pill');
 
         $this->assertStringContainsString('id="review-' . $id . '"', $body);
         $this->assertStringContainsString('Approve 92% for Ann Lee in IT101 A? This replaces the calculated 88%.', $body);
@@ -176,7 +180,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
 
         $this->assertSame(200, $result->response()->getStatusCode());
         $this->assertStringContainsString('final grade was changed', $json['message']);
-        $this->assertStringEndsWith('/dean/approvals', $json['redirect']);
+        $this->assertStringEndsWith('/approvals?tab=college', $json['redirect']);
         $this->assertSame('approved', $this->requestStatus($id));
 
         $grade = $this->grade();
@@ -218,7 +222,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $response = $this->call('post', "dean/approvals/{$id}/approve", ['comment' => ''])->response();
 
         $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringEndsWith('/dean/approvals', $response->getHeaderLine('Location'));
+        $this->assertStringEndsWith('/approvals?tab=college', $response->getHeaderLine('Location'));
         $this->assertSame('approved', $this->requestStatus($id));
     }
 
@@ -247,7 +251,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $body = $this->page('?program=' . $program . '&sort=requested&dir=desc');
 
         $this->assertMatchesRegularExpression('/<th[^>]*aria-sort="descending"[^>]*>.*?Calculated → requested/s', $body, 'the sorted column says which way');
-        $this->assertMatchesRegularExpression('#href="[^"]*dean/approvals\?[^"]*program=' . $program . '[^"]*sort=student#', $body, 'a header link keeps the filter');
+        $this->assertMatchesRegularExpression('#href="[^"]*/approvals\?tab=college[^"]*program=' . $program . '[^"]*sort=student#', $body, 'a header link keeps the filter');
         $this->assertStringContainsString('name="sort" value="requested"', $body, 'applying a filter keeps the sort');
         $this->assertStringContainsString('name="dir" value="desc"', $body);
 
@@ -299,7 +303,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         $theirs = $this->service->request($dora, $this->offering, (int) $this->student->id, 95.0, 'My own request, raised as a teacher.', 'instructor')['request']['id'];
         $this->loggedInAs($dora);
 
-        $this->assertSame(200, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'holds dean and instructor, no switch');
+        $this->assertSame(200, $this->getMoved('dean/approvals', 'approvals')->response()->getStatusCode(), 'holds dean and instructor, no switch');
 
         // Put it at the step the dean decides: her own request waits for her (D32).
         db_connect()->table('grade_override_requests')->where('id', $theirs)->update(['status' => 'awaiting_dean']);
@@ -315,7 +319,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
     {
         $this->loggedInAs(PeopleFactory::person('dean', 'No', 'College', null, $this->institution));
 
-        $response = $this->call('GET', '/dean/approvals')->response();
+        $response = $this->getMoved('dean/approvals', 'approvals')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
@@ -327,7 +331,7 @@ final class DeanApprovalsPageTest extends RouteTestCase
         db_connect()->table('institutions')->where('id', $this->institution)->update(['status' => 'read_only']);
         $this->loggedInAs($this->dean);
 
-        $this->assertSame(200, $this->call('get', 'dean/approvals')->response()->getStatusCode(), 'looking is fine');
+        $this->assertSame(200, $this->getMoved('dean/approvals', 'approvals')->response()->getStatusCode(), 'looking is fine');
         $this->assertSame(403, $this->send("dean/approvals/{$id}/approve")->response()->getStatusCode());
         $this->assertSame(403, $this->send("dean/approvals/{$id}/reject", ['reason' => 'No'])->response()->getStatusCode());
         $this->assertSame('awaiting_dean', $this->requestStatus($id));
@@ -337,6 +341,6 @@ final class DeanApprovalsPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString('dean/approvals', html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('approvals?tab=college'), html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
     }
 }

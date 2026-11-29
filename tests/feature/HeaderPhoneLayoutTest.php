@@ -63,7 +63,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
     {
         (new FeatureFlagOverrideModel())->insert(['flag_key' => 'messages', 'institution_id' => null, 'enabled' => 1]);
 
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         $overflow = $this->tagWith($body, 'aria-label="More: messages, apps, account"');
         $this->assertStringContainsString('data-profile-menu-trigger', $overflow);
@@ -101,7 +101,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
     {
         db_connect()->table('feature_flag_overrides')->where('flag_key', 'messages')->delete();
 
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         $this->assertStringNotContainsString('data-messages-dot', $body);
         $this->assertStringContainsString('data-profile-menu-trigger', $this->tagWith($body, 'aria-label="More: apps, account"'));
@@ -110,7 +110,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
 
     public function testTheThreeHeaderPanelsGoFixedOnPhones(): void
     {
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         foreach (['notifications-panel', 'app-menu-panel', 'profile-menu-panel'] as $id) {
             $tag = $this->tagWith($body, 'id="' . $id . '"');

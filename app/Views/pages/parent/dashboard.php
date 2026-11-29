@@ -13,7 +13,7 @@ if (count($children) > 1) {
     $actions .= view('pages/parent/partials/child-switcher', ['children' => $children, 'selected' => (int) $child['id']], ['saveData' => false]);
 }
 
-$actions .= '<a href="' . esc(site_url('parent/children/' . (int) $child['id'] . '/calendar')) . '" class="inline-flex items-center justify-center rounded-full border border-brand bg-white px-5 py-2 text-sm pointer-coarse:min-h-11 font-semibold text-brand transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View calendar</a>';
+$actions .= '<a href="' . esc(site_url('calendar')) . '" class="inline-flex items-center justify-center rounded-full border border-brand bg-white px-5 py-2 text-sm pointer-coarse:min-h-11 font-semibold text-brand transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View calendar</a>';
 ?>
 
 <?= $this->extend('layouts/app') ?>

@@ -127,7 +127,7 @@ class MonitorProgramService
      *
      * @param list<int> $programIds
      *
-     * @return list<array{id: int, name: string, academic_year: string, start_date: string}>
+     * @return list<array{id: int, name: string, academic_year: string, start_date: string, end_date: ?string}>
      */
     public function termsForPrograms(array $programIds): array
     {
@@ -136,7 +136,7 @@ class MonitorProgramService
         }
 
         return db_connect()->table('course_offerings')
-            ->select(['academic_terms.id', 'academic_terms.name', 'academic_terms.academic_year', 'academic_terms.start_date'])
+            ->select(['academic_terms.id', 'academic_terms.name', 'academic_terms.academic_year', 'academic_terms.start_date', 'academic_terms.end_date'])
             ->join('courses', 'courses.id = course_offerings.course_id')
             ->join('academic_terms', 'academic_terms.id = course_offerings.term_id')
             ->whereIn('courses.program_id', $programIds)

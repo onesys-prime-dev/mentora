@@ -259,7 +259,7 @@ test("TC-SA-08 Viewing as a student is view only, always marked, and ends with o
     await expect(banner).toContainText("view only");
     await expect(banner).toContainText(accounts.student.email);
 
-    await page.goto("/student/courses");
+    await page.goto("/courses?tab=enrolled");
     await expect(banner).toBeVisible();
 
     // One click back to being the administrator.

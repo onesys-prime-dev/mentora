@@ -14,9 +14,12 @@ namespace App\Services\Courses;
  */
 final class MonitorCollegeFilters
 {
-    public const COMPARE = ['department', 'program'];
+    public const COMPARE = ['department', 'program', 'course'];
 
-    public const SORTABLE = ['name', 'students', 'completion', 'average_grade', 'grading_progress', 'turnaround', 'at_risk', 'last_activity'];
+    /** What the Compare bar chart measures (D29). */
+    public const METRICS = ['completion', 'at_risk', 'inactive', 'courses'];
+
+    public const SORTABLE = ['name', 'students', 'completion', 'average_grade', 'grading_progress', 'turnaround', 'at_risk', 'inactive', 'last_activity'];
 
     public function __construct(
         public readonly MonitorProgramFilters $base = new MonitorProgramFilters(),
@@ -25,6 +28,7 @@ final class MonitorCollegeFilters
         public readonly string $compare = 'department',
         public readonly string $sort = 'name',
         public readonly string $dir = 'asc',
+        public readonly string $metric = 'completion',
     ) {
     }
 
@@ -34,6 +38,7 @@ final class MonitorCollegeFilters
         $compare = is_string($input['compare'] ?? null) ? $input['compare'] : '';
         $sort    = is_string($input['sort'] ?? null) ? $input['sort'] : '';
         $dir     = is_string($input['dir'] ?? null) ? strtolower($input['dir']) : '';
+        $metric  = is_string($input['metric'] ?? null) ? $input['metric'] : '';
 
         return new self(
             base: MonitorProgramFilters::fromInput($input),
@@ -42,6 +47,7 @@ final class MonitorCollegeFilters
             compare: in_array($compare, self::COMPARE, true) ? $compare : 'department',
             sort: in_array($sort, self::SORTABLE, true) ? $sort : 'name',
             dir: $dir === 'desc' ? 'desc' : 'asc',
+            metric: in_array($metric, self::METRICS, true) ? $metric : 'completion',
         );
     }
 
@@ -61,6 +67,7 @@ final class MonitorCollegeFilters
             'compare'        => $this->compare !== 'department' ? $this->compare : null,
             'sort'           => $this->sort !== 'name' ? $this->sort : null,
             'dir'            => $this->dir !== 'asc' ? $this->dir : null,
+            'metric'         => $this->metric !== 'completion' ? $this->metric : null,
         ];
 
         return array_filter(array_merge($query, $override), static fn ($value) => $value !== null && $value !== '');

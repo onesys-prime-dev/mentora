@@ -25,6 +25,8 @@ class MonitorCollegeService
     public function __construct(
         private readonly MonitorProgramService $monitor = new MonitorProgramService(),
         private readonly DeanAccessService $access = new DeanAccessService(),
+        // The scope's programs when it is not the user's college: a chairperson's programs, or one program (the weekly snapshot).
+        private readonly ?array $programs = null,
     ) {
     }
 
@@ -35,9 +37,9 @@ class MonitorCollegeService
      *
      * @return list<int>
      */
-    public function programIds(User $user, MonitorCollegeFilters $filters): array
+    public function programIds(?User $user, MonitorCollegeFilters $filters): array
     {
-        $ids = $this->access->programIds($user);
+        $ids = $this->scopeProgramIds($user);
 
         if ($filters->programId !== null) {
             $ids = in_array($filters->programId, $ids, true) ? [$filters->programId] : [];
@@ -60,11 +62,11 @@ class MonitorCollegeService
      *
      * @return array{rows: list<array<string, mixed>>, total: int}
      */
-    public function auditLog(User $user, MonitorCollegeFilters $filters, int $page = 1, int $perPage = 10): array
+    public function auditLog(User $user, MonitorCollegeFilters $filters, int $page = 1, int $perPage = 10, ?int $actor = null): array
     {
         $offeringRows = $this->monitor->offeringRowsForPrograms($this->programIds($user, $filters), $filters->base);
 
-        return $this->monitor->auditEntries(null, $offeringRows, $filters->base, $page, $perPage);
+        return $this->monitor->auditEntries($actor, $offeringRows, $filters->base, $page, $perPage);
     }
 
     /**
@@ -130,9 +132,15 @@ class MonitorCollegeService
      *
      * @return list<array<string, mixed>>
      */
-    public function terms(User $user): array
+    public function terms(?User $user): array
     {
-        return $this->monitor->termsForPrograms($this->access->programIds($user));
+        return $this->monitor->termsForPrograms($this->scopeProgramIds($user));
+    }
+
+    /** @return list<int> the scope's programs before any filter: the given ones, else the user's college's */
+    private function scopeProgramIds(?User $user): array
+    {
+        return $this->programs ?? ($user === null ? [] : $this->access->programIds($user));
     }
 
     /**
@@ -145,7 +153,7 @@ class MonitorCollegeService
      *     atRisk: list<array<string, mixed>>,
      * }
      */
-    public function overview(User $user, MonitorCollegeFilters $filters): array
+    public function overview(?User $user, MonitorCollegeFilters $filters): array
     {
         $programIds   = $this->programIds($user, $filters);
         $offeringRows = $this->monitor->offeringRowsForPrograms($programIds, $filters->base);
@@ -157,7 +165,15 @@ class MonitorCollegeService
             'activity'   => $this->monitor->instructorActivity($offeringIds, $filters->base),
             'counts'     => $this->gradingCounts($offeringIds, $filters->base),
             'last'       => $this->lastActivity($offeringIds),
+            'quiet'      => [],
         ];
+
+        // A running section with no content update, announcement or grading for the institution's "inactive" days
+        // (the threshold the dashboards use) is inactive; the last activity is the one the Compare table shows.
+        foreach ((new \App\Services\Institutions\AcademicDefaults())->thresholdsForOfferings($offeringIds) as $id => $threshold) {
+            $silentBefore       = date('Y-m-d H:i:s', strtotime('-' . $threshold['inactiveDays'] . ' days'));
+            $facts['quiet'][$id] = ($facts['last'][$id] ?? null) === null || $facts['last'][$id] < $silentBefore;
+        }
 
         $atRisk = $this->monitor->atRisk($offeringIds);
 
@@ -207,22 +223,30 @@ class MonitorCollegeService
      *
      * @return list<array<string, mixed>>
      */
-    private function groups(User $user, MonitorCollegeFilters $filters, array $programIds, array $offeringRows, array $facts): array
+    private function groups(?User $user, MonitorCollegeFilters $filters, array $programIds, array $offeringRows, array $facts): array
     {
         $db = db_connect();
 
-        if ($filters->compare === 'program') {
+        if ($filters->compare === 'course') {
+            $definitions = array_map(static fn (array $row): array => [
+                'id' => (int) $row['offering_id'], 'name' => $row['course_code'] . ' ' . $row['section_code'], 'context' => $row['course_title'],
+            ], $offeringRows);
+            $key = 'offering_id';
+        } elseif ($filters->compare === 'program') {
             $definitions = $programIds === [] ? [] : $db->table('programs p')
                 ->select(['p.id', 'p.name', 'sd.name AS context'])
                 ->join('departments sd', 'sd.id = p.department_id')
                 ->whereIn('p.id', $programIds)->get()->getResultArray();
             $key = 'program_id';
         } else {
-            $college  = $this->access->collegeFor($user);
-            $definitions = $college === null ? [] : $db->table('departments')
-                ->select(['id', 'name'])
-                ->where('college_id', (int) $college['college_id'])
-                ->get()->getResultArray();
+            $college     = $this->programs === null && $user !== null ? $this->access->collegeFor($user) : null;
+            $scope       = $this->scopeProgramIds($user);
+            $definitions = match (true) {
+                $college !== null => $db->table('departments')->select(['id', 'name'])->where('college_id', (int) $college['college_id'])->get()->getResultArray(),
+                // A chairperson's scope: the departments that hold its programs.
+                $this->programs !== null && $scope !== [] => $db->table('departments')->select(['id', 'name'])->whereIn('id', $db->table('programs')->select('department_id')->whereIn('id', $scope))->get()->getResultArray(),
+                default => [],
+            };
 
             // Narrowed by a department or a program: only the departments that hold what is in scope.
             if ($filters->departmentId !== null) {
@@ -268,6 +292,7 @@ class MonitorCollegeService
         $submitted = 0;
         $graded = 0;
         $atRisk = 0;
+        $inactive = 0;
         $last = null;
 
         foreach ($rows as $row) {
@@ -303,6 +328,7 @@ class MonitorCollegeService
             $submitted += $facts['counts'][$id]['submitted'] ?? 0;
             $graded    += $facts['counts'][$id]['graded'] ?? 0;
             $atRisk    += $facts['atRiskByOffering'][$id] ?? 0;
+            $inactive  += ($row['offering_status'] ?? null) === 'active' && ($facts['quiet'][$id] ?? false) ? 1 : 0;
 
             $when = $facts['last'][$id] ?? null;
 
@@ -320,6 +346,7 @@ class MonitorCollegeService
             'grading_progress' => $submitted === 0 ? null : round($graded / $submitted * 100, 1),
             'turnaround'       => $turnaroundWeight === 0 ? null : round($turnaroundSum / $turnaroundWeight, 1),
             'at_risk'          => $atRisk,
+            'inactive'         => $inactive,
             'last_activity'    => $last,
         ];
     }

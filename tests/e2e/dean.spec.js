@@ -66,7 +66,7 @@ async function openProfileMenu(page) {
 
 /** The address of a course section, read from its card on the dean's Courses page. */
 async function deanCourseAddress(page, code, section) {
-    await page.goto("/dean/courses");
+    await page.goto("/courses?tab=college");
 
     return page.locator("a", { hasText: `${code} · ${section}` }).first().getAttribute("href");
 }
@@ -80,7 +80,7 @@ test("TC-DEAN-01 A dean signs in and lands on the college dashboard", async ({ b
     await expect(page.locator('[data-widget="needs-attention"]')).toContainText("Needs Attention");
 
     // Every tool a dean has is one click from here.
-    for (const tool of ["Courses", "Approvals", "Sign-off", "Follow-ups", "Announcements", "Teaching load", "Chairperson review", "Monitor College"]) {
+    for (const tool of ["Courses", "Approvals", "Sign-off", "Follow-ups", "Announcements", "Teaching load", "Chairperson review", "Monitor"]) {
         await expect(page.getByRole("link", { name: tool, exact: true }).first(), `the ${tool} tile`).toBeVisible();
     }
 
@@ -108,24 +108,22 @@ test("TC-DEAN-02 A dean who also teaches reaches each area by URL and the app fo
     // The dean's area is just as reachable by URL.
     await page.goto("/dean/dashboard");
     await expect(page).toHaveURL(/\/dean\/dashboard$/);
-    await page.goto("/dean/approvals");
-    await expect(page.getByRole("heading", { name: "Grade overrides", level: 1 })).toBeVisible();
+    await page.goto("/approvals?tab=college");
+    await expect(page.getByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
 });
 
 test("TC-DEAN-03 A course opened by its dean is view only", async ({ browser }, testInfo) => {
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
 
-    await page.goto("/dean/courses");
+    await page.goto("/courses?tab=college");
     await page.locator("a", { hasText: "IT201 · A" }).first().click();
     await expect(page).toHaveURL(/\/dean\/courses\/\d+\//);
 
     // Said before anyone tries anything.
     await expect(page.locator('[data-lock="closed"]')).toContainText("View only. You are looking at IT201 A");
 
-    const tab = async (name) => {
-        await page.getByRole("tab", { name, exact: true }).click();
-        await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true");
-    };
+    // (openTab repeats the click until the page script has attached and the tab takes.)
+    const tab = (name) => openTab(page, name);
     const panel = page.getByRole("tabpanel");
 
     // Every tab can be read, and none of them offers what the dean cannot do.
@@ -164,15 +162,19 @@ test("TC-DEAN-03 A course opened by its dean is view only", async ({ browser }, 
 
     await shot(page, testInfo, "dean-course-view-only");
 
-    // The instructor's own addresses are not the dean's: they lead back to the dean's own dashboard.
-    await page.goto("/instructor/courses");
-    await expect(page).toHaveURL(/\/dean\/dashboard$/);
+    // The instructor's own side is not the dean's: this dean teaches nothing, so Teaching lists no course, and the
+    // course's instructor address is not found.
+    const instructorAddress = new URL(page.url()).pathname.match(/\/dean\/courses\/\d+\/[^/]+/)[0].replace("/dean/", "/instructor/");
+    await page.goto("/courses?tab=teaching");
+    await expect(page.getByText("No courses yet")).toBeVisible();
+    await expect(page.locator("a", { hasText: "IT201 · A" })).toHaveCount(0);
+    expect((await page.goto(instructorAddress))?.status(), instructorAddress).toBe(404);
 });
 
 /** An instructor of IT201-A, on its gradebook. */
 async function instructorOnIt201Gradebook(browser) {
     const page = await signedIn(browser, accounts.instructor2, "instructor");
-    await page.goto("/instructor/courses");
+    await page.goto("/courses?tab=teaching");
     await page.locator("a", { hasText: "IT201 · A" }).first().click();
     await openTab(page, "Grades");
     await expect(page.locator("[data-gradebook-toolbar]")).toBeVisible();
@@ -211,13 +213,13 @@ test("TC-DEAN-04 An override is a request: the chairperson endorses it, the dean
 
     // 2. It is the chairperson's to endorse first: the dean has nothing to decide yet.
     const dean = await signedIn(browser, DEAN_WHO_TEACHES);
-    await dean.goto("/dean/approvals");
+    await dean.goto("/approvals?tab=college");
     await expect(dean.getByText("Nothing waiting for you")).toBeVisible();
     await shot(dean, testInfo, "approvals-empty-before-endorsement");
 
     // 3. The chairperson of the department endorses both.
     const chair = await signedIn(browser, CHAIRPERSON, "chairperson");
-    await chair.goto("/chairperson/override-requests");
+    await chair.goto("/approvals?tab=department");
     await expect(listRow(chair, "Pedro Reyes")).toBeVisible();
 
     for (const name of ["Pedro Reyes", "Michael Villanueva"]) {
@@ -227,8 +229,8 @@ test("TC-DEAN-04 An override is a request: the chairperson endorses it, the dean
     }
 
     // 4. Now both wait for the dean, each with what the decision is judged by.
-    await dean.goto("/dean/approvals");
-    await expect(dean.locator("[data-pending-count]")).toHaveText("(2)");
+    await dean.goto("/approvals?tab=college");
+    await expect(dean.locator("[data-pending-count]")).toHaveText("2");
     await shot(dean, testInfo, "approvals-waiting");
 
     await listRow(dean, "Pedro Reyes").getByRole("button", { name: "Review" }).click();
@@ -241,7 +243,7 @@ test("TC-DEAN-04 An override is a request: the chairperson endorses it, the dean
     await expect(review).toContainText("Approve 75% for Pedro Reyes in IT201 A? This replaces the calculated 50%.");
     await shot(dean, testInfo, "approval-dialog");
     await review.getByRole("button", { name: "Approve 75%" }).click();
-    await expect(dean.locator("[data-pending-count]")).toHaveText("(1)");
+    await expect(dean.locator("[data-pending-count]")).toHaveText("1");
 
     // 5. Rejecting needs a reason, and says who reads it.
     await listRow(dean, "Michael Villanueva").getByRole("button", { name: "Review" }).click();
@@ -261,16 +263,16 @@ test("TC-DEAN-04 An override is a request: the chairperson endorses it, the dean
 
     // 7. Only the approved one changed a grade; a student sees the grade in force, never a request.
     const approved = await signedIn(browser, accounts.student2, "student");
-    await approved.goto("/student/courses");
+    await approved.goto("/courses?tab=enrolled");
     await approved.locator("a", { hasText: "IT201 · A" }).first().click();
-    await approved.getByRole("tab", { name: "Grades", exact: true }).click();
+    await openTab(approved, "Grades");
     await expect(approved.getByRole("tabpanel")).toContainText("75%");
     await expect(approved.getByRole("tabpanel")).not.toContainText(/request/i);
 
     const rejected = await signedIn(browser, accounts.student, "student");
-    await rejected.goto("/student/courses");
+    await rejected.goto("/courses?tab=enrolled");
     await rejected.locator("a", { hasText: "IT201 · A" }).first().click();
-    await rejected.getByRole("tab", { name: "Grades", exact: true }).click();
+    await openTab(rejected, "Grades");
     await expect(rejected.getByRole("tabpanel")).toContainText("94%");
     await expect(rejected.getByRole("tabpanel")).not.toContainText("99%");
 });
@@ -279,7 +281,7 @@ test("TC-DEAN-05 The dean signs off a section's final grades, and only the dean 
     test.slow(); // a journey through several people's screens: three times the usual limit
     // The instructor finalizes the grades of IT101-B (nobody is enrolled, so nothing stands in the way).
     const instructor = await signedIn(browser, accounts.instructor, "instructor");
-    await instructor.goto("/instructor/courses");
+    await instructor.goto("/courses?tab=teaching");
     await instructor.locator("a", { hasText: "IT101 · B" }).first().click();
     await openTab(instructor, "Grades");
     await expect(instructor.locator("[data-gradebook-toolbar]")).toBeVisible();
@@ -289,7 +291,7 @@ test("TC-DEAN-05 The dean signs off a section's final grades, and only the dean 
 
     // The dean's board: what is ready, and what is blocked and why.
     const dean = await signedIn(browser, DEAN_WHO_TEACHES);
-    await dean.goto("/dean/signoff");
+    await dean.goto("/signoff?tab=college");
     const section = (label) => dean.locator("li").filter({ hasText: label });
     await expect(section("IT101 B")).toContainText("Ready");
     await expect(section("IT101 A")).toContainText("Blocked");
@@ -344,7 +346,7 @@ test("TC-DEAN-05 The dean signs off a section's final grades, and only the dean 
 test("TC-DEAN-06 A dean sends a follow-up and the instructor answers it and closes it", async ({ browser }, testInfo) => {
     test.slow(); // a journey through several people's screens: three times the usual limit
     const dean = await signedIn(browser, DEAN_WHO_TEACHES);
-    await dean.goto("/dean/follow-ups");
+    await dean.goto("/follow-ups?tab=dean");
     await expect(dean.getByText("No open follow-ups")).toBeVisible();
     await shot(dean, testInfo, "follow-ups-empty");
 
@@ -370,8 +372,8 @@ test("TC-DEAN-06 A dean sends a follow-up and the instructor answers it and clos
 
     // The instructor finds it under Requests, answers, and closes it.
     const instructor = await signedIn(browser, accounts.instructor2, "instructor");
-    await instructor.goto("/instructor/follow-ups");
-    await expect(instructor.getByRole("heading", { name: "Requests", level: 1 })).toBeVisible();
+    await instructor.goto("/follow-ups?tab=instructor");
+    await expect(instructor.getByRole("heading", { name: "Follow-ups", level: 1 })).toBeVisible();
     await listRow(instructor, "IT201-A: one submission is still ungraded").getByRole("button", { name: "Open" }).click();
 
     const thread = instructor.locator("[data-dialog]:not([hidden])");
@@ -386,7 +388,7 @@ test("TC-DEAN-06 A dean sends a follow-up and the instructor answers it and clos
     await expect(instructor.getByText("Nothing is waiting for you")).toBeVisible();
 
     // The dean sees it done, with the reply.
-    await dean.goto("/dean/follow-ups?tab=done");
+    await dean.goto("/follow-ups?tab=dean&status=done");
     await expect(listRow(dean, "IT201-A: one submission is still ungraded")).toContainText("Done");
     await listRow(dean, "IT201-A: one submission is still ungraded").getByRole("button", { name: "Open" }).click();
     await expect(dean.locator("[data-dialog]:not([hidden])")).toContainText("Grading it tomorrow morning.");
@@ -394,7 +396,7 @@ test("TC-DEAN-06 A dean sends a follow-up and the instructor answers it and clos
 
 test("TC-DEAN-07 A dean posts a college announcement that its people read, and ends it", async ({ browser }, testInfo) => {
     const dean = await signedIn(browser, DEAN_WHO_TEACHES);
-    await dean.goto("/dean/announcements");
+    await dean.goto("/announcements?level=posted");
     await expect(dean.getByText("No announcements showing")).toBeVisible();
     await shot(dean, testInfo, "announcements-empty");
 
@@ -420,7 +422,7 @@ test("TC-DEAN-07 A dean posts a college announcement that its people read, and e
 
     // The other college's dean has no sign of it.
     const outsider = await signedIn(browser, DEAN);
-    await outsider.goto("/dean/announcements");
+    await outsider.goto("/announcements?level=posted");
     await expect(outsider.getByText("Enrolment week schedule")).toHaveCount(0);
 
     // Ending it takes it away at once, and keeps it in the dean's Ended list.
@@ -440,24 +442,36 @@ test("TC-DEAN-08 Nothing outside the dean's college can be reached", async ({ br
     // The addresses of things inside CBM, found the way a dean of CBM would find them.
     const inside = await signedIn(browser, DEAN_WHO_TEACHES);
     const course = await deanCourseAddress(inside, "IT201", "A");
-    await inside.goto("/dean/teaching-load");
-    const instructor = await inside.locator('a[href*="/dean/teaching-load/"]').first().getAttribute("href");
-    await inside.goto("/dean/monitor-college?compare=program");
+    await inside.goto("/teaching-load?tab=college");
+    const instructor = await inside.locator('a[href*="/teaching-load/"]').first().getAttribute("href");
+    await inside.goto("/monitor?tab=college&compare=program");
+    await inside.waitForLoadState("networkidle"); // the page script turns the chart into its table
+    await inside.locator("[data-compare-toggle]").click();
     const program = await inside.locator("[data-program-link]").first().getAttribute("href");
 
     expect(course, "a CBM course address").toMatch(/\/dean\/courses\/\d+\//);
-    expect(instructor, "a CBM instructor address").toMatch(/\/dean\/teaching-load\/\d+/);
-    expect(program, "a CBM program address").toMatch(/\/dean\/monitor-college\/programs\/\d+/);
+    expect(instructor, "a CBM instructor address").toMatch(/\/teaching-load\/\d+/);
+    expect(program, "a CBM program address").toMatch(/\/monitor\?.*program=\d+/);
 
     // The dean of the General college asks for each of them: not found, the same page as for
     // an address that was never there, so nothing says that it exists elsewhere.
     const outside = await signedIn(browser, DEAN);
 
-    for (const address of [course, instructor, program]) {
+    for (const address of [course, instructor]) {
         const response = await outside.goto(address);
         expect(response?.status(), address).toBe(404);
         await expect(outside.getByRole("heading", { name: /couldn.t find that page/i })).toBeVisible();
     }
+
+    // A program is a filter of the one Monitor page (D29), not an address of its own: another college's program
+    // is ignored, and the page reads exactly as it does for a program that was never there.
+    const monitorText = async (address) => {
+        const response = await outside.goto(address);
+        expect(response?.status(), address).toBe(200);
+
+        return outside.locator("main").innerText();
+    };
+    expect(await monitorText(program), "another college's program is not shown").toBe(await monitorText("/monitor?tab=college&program=999999&compare=course"));
 
     await shot(outside, testInfo, "address-not-found");
 
@@ -474,19 +488,19 @@ test("TC-DEAN-08 Nothing outside the dean's college can be reached", async ({ br
 // Every screen of the dean's area, by address and by the heading it opens with.
 const DEAN_SCREENS = [
     ["/dean/dashboard", /Dean dashboard/],
-    ["/dean/courses", /Courses/],
-    ["/dean/approvals", /Grade overrides/],
-    ["/dean/signoff", /sign-off/i],
-    ["/dean/follow-ups", /Follow-ups/],
-    ["/dean/announcements", /Announcements/],
+    ["/courses?tab=college", /Courses/],
+    ["/approvals?tab=college", /Approvals/],
+    ["/signoff?tab=college", /sign-off/i],
+    ["/follow-ups?tab=dean", /Follow-ups/],
+    ["/announcements?level=posted", /Announcements/],
     ["/dean/chairperson-review", /Chairperson review/],
-    ["/dean/teaching-load", /Teaching load/],
-    ["/dean/monitor-college", /Monitor College/],
+    ["/teaching-load?tab=college", /Teaching load/],
+    ["/monitor?tab=college", /Monitor/],
 ];
 
 const WIDTHS = [360, 768, 1440];
 
-const slug = (path) => path.replace(/^\/dean\//, "").replace(/\W+/g, "-");
+const slug = (path) => path.replace(/^\//, "").replace(/\W+/g, "-");
 
 /** What axe finds that a person would really be stopped by (the WCAG A and AA rules, serious or critical). */
 async function seriousProblems(page) {
@@ -522,10 +536,10 @@ test("TC-DEAN-09 The dean's screens work with the keyboard alone", async ({ brow
     expect(marked, "the focused tile is visibly marked").toBe(true);
 
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/dean\/approvals$/);
+    await expect(page).toHaveURL(/\/approvals\?tab=college$/);
 
     // A dialog opens from the keyboard, takes the focus inside, closes with Escape and gives the focus back.
-    await page.goto("/dean/announcements");
+    await page.goto("/announcements?level=posted");
     const opener = page.getByRole("button", { name: "New announcement" });
     await opener.focus();
     await page.keyboard.press("Enter");
@@ -576,14 +590,14 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
     const empty = await signedIn(browser, DEAN);
 
     for (const [path, text] of [
-        ["/dean/approvals", "Nothing waiting for you"],
-        ["/dean/signoff", "No sections to sign off"],
-        ["/dean/follow-ups", "No open follow-ups"],
-        ["/dean/announcements", "No announcements showing"],
+        ["/approvals?tab=college", "Nothing waiting for you"],
+        ["/signoff?tab=college", "No sections to sign off"],
+        ["/follow-ups?tab=dean", "No open follow-ups"],
+        ["/announcements?level=posted", "No announcements showing"],
         ["/dean/chairperson-review", "Nothing to review"],
-        ["/dean/courses", "No courses"],
-        ["/dean/teaching-load", "When your college has courses running in a term"],
-        ["/dean/monitor-college", "Nothing to monitor yet"],
+        ["/courses?tab=college", "No courses"],
+        ["/teaching-load?tab=college", "When your college has courses running in a term"],
+        ["/monitor?tab=college", "Nothing to monitor yet"],
     ]) {
         await empty.goto(path);
         await expect(empty.getByText(text).first(), path).toBeVisible();
@@ -636,7 +650,7 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
         await shot(dean, testInfo, "read-only-institution");
 
         // Changing something is refused, and nothing is saved.
-        await dean.goto("/dean/announcements");
+        await dean.goto("/announcements?level=posted");
         await dean.getByRole("button", { name: "New announcement" }).click();
         const form = dean.locator("#announcement-new");
         await form.locator("input[name=title]").fill("Posted while read-only");
@@ -645,7 +659,7 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
         await expect(form.locator("[data-form-error]:not([hidden])")).toBeVisible();
         await shot(dean, testInfo, "read-only-refusal");
 
-        await dean.goto("/dean/announcements");
+        await dean.goto("/announcements?level=posted");
         await expect(dean.getByText("Posted while read-only")).toHaveCount(0);
     } finally {
         runSql("UPDATE institutions SET status = 'active' WHERE id = 1");

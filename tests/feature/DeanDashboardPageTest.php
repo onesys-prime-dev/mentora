@@ -169,7 +169,7 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $body = $this->page();
 
-        foreach (['dean/courses', 'dean/approvals', 'dean/signoff', 'dean/monitor-college', 'dean/follow-ups', 'dean/announcements', 'dean/teaching-load', 'dean/chairperson-review'] as $tool) {
+        foreach (['courses?tab=college', 'approvals?tab=college', 'signoff?tab=college', 'monitor?tab=college', 'follow-ups?tab=dean', site_url('announcements'), 'teaching-load?tab=college', 'dean/chairperson-review'] as $tool) {
             $this->assertStringContainsString($tool, $body, $tool);
         }
     }

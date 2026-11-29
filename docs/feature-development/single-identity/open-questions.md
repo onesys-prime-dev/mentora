@@ -37,3 +37,18 @@
 - BC-a Profile badge (D15/D24) is sequenced after the UP checklist data ships; it reads UP's columns and dismissal flag, never adds its own.
 - BC-b D7 flag is tied to the instructor only; chair/dean oversight of their own child's section is not flagged.
 - BC-c Dean/admin course views keep their area URLs (`roleIn` has no dean/admin); combined-page URLs and tab actions decided in Stage 3.
+
+## Stage 4 (build): open decisions for the user
+- **R17 (Phase 2, Task 2.4):** the older `CourseRoleConflicts` guard (whole course, any term, ever-chaired) still runs after the new D17-D19 checks. So D19's "past terms do not count" is not honoured where the old rule applies. Relax or retire the old guard? Kept until the user decides.
+- **R25 (Phase 3, Task 3.3):** the Courses oversight tabs ship without the at-risk filter (My department, My college), without the program filter on My department, and without tab counts. There is no Institution tab (no institution course-offering list exists). None of these exist today, and at-risk is computed per student across every offering, which is slow on a list page. Schedule them, or accept the deviation?
+- **R15 / R20 (Phase 2):** a dean signing off a section they teach gets the self-reviewed mark (D27 pattern "to confirm"). Single-role users now see notification role chips and the `[Label]` email prefix (D11).
+- **D33 move:** the tool is built and tested (`runbook-d33-move.md`). It has not been run on any database. It needs the user's approval of a dry run first.
+- **R27 (Phase 3, Task 3.5):** the Global Constraints give no copy for two cases, so Claude chose:
+  - **next level** (the dean sees a request the chair endorsed as self-reviewed): "<Name> raised this request and endorsed it as self-reviewed." with a "Self-reviewed" row badge;
+  - **bulk program sign-off** that includes sections the viewer teaches: "You teach N of these sections. Signing them off is recorded as self-reviewed." with the button "Sign off N as self-reviewed".
+  Also, the dean step is always final, so the approved dean-step banner "…shown to the institutional administrator." is true only through the audit log. Keep this copy, or change it?
+- **R29 (Phase 3, Task 3.7):** to stop a false "job stopped" alarm for the new weekly `monitor:snapshot`, the existing deploy step `jobs:crontab` now records each job's first-install time in one settings row (`Monitoring.jobsInstalledAt`). That row is additive and idempotent, a failure is non-fatal, and the step sends nothing. Approve it, or prefer another approach?
+- **Phase 3 behaviour changes for single-role users, not covered by a decision:**
+  - (a) `/monitor` now opens on the current term (before: all terms), so trends show.
+  - (b) The combined pages show an empty or blocked state to a signed-in user without the role (before: the role routes answered 403).
+  Keep these, or change them?

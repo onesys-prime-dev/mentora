@@ -45,8 +45,8 @@ test("A dual-role chairperson reaches the instructor area by URL and back, and t
     // ...and the chairperson area is just as reachable by URL.
     await page.goto("/chairperson/dashboard");
     await expect(page).toHaveURL(/\/chairperson\/dashboard$/);
-    await page.goto("/chairperson/monitor-program");
-    await expect(page.getByRole("heading", { name: "Monitor Program" })).toBeVisible();
+    await page.goto("/monitor?tab=program");
+    await expect(page.getByRole("heading", { name: "Monitor", level: 1 })).toBeVisible();
 });
 
 test("An instructor is denied direct access to a chairperson-only page", async ({ page }) => {
@@ -73,6 +73,6 @@ test("Instructor regression: an ordinary instructor's own dashboard and courses 
     await openProfileMenu(page);
     await expect(profileRole(page)).toHaveText("Instructor");
 
-    await page.goto("/instructor/courses");
+    await page.goto("/courses?tab=teaching");
     await expect(page.getByRole("heading", { name: "Courses" })).toBeVisible();
 });

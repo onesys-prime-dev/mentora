@@ -7,7 +7,9 @@ namespace App\Controllers\Grades;
 use App\Controllers\BaseController;
 use App\Services\Admin\Impersonation;
 use App\Services\Auth\RolePermissions;
+use App\Services\Auth\RolesHeld;
 use App\Services\Courses\Assessments\AssessmentOverviewService;
+use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\Grades\PendingGrading;
 use App\Services\Grades\ChairpersonProgramOverview;
 use App\Services\Grades\DeanCollegeOverview;
@@ -17,6 +19,7 @@ use App\Services\Grades\GradesSeen;
 use App\Services\Grades\InstructorGradesOverview;
 use App\Services\Grades\StudentGradesOverview;
 use App\Services\Institutions\AcademicDefaults;
+use App\Services\Navigation\PageBlocks;
 use App\Services\Parents\ParentAccessService;
 use App\Services\Parents\ParentPortal;
 use App\Services\Subscriptions\PlanLimits;
@@ -26,8 +29,8 @@ use CodeIgniter\Shield\Entities\User;
 
 /**
  * The Grades app: grades across every section a person teaches or course they take, on one page, so term end
- * is not a course-by-course walk. One controller under each role's own area, the way Announcements is; the
- * instructor, the student and the parent have it so far (spec §2, §5, §6, §7).
+ * is not a course-by-course walk. One page, /grades, with a tab per role block the person holds (D26: My grades,
+ * My sections, Program, College, one per child); each block below is read as its own role (spec §2, §5-§9).
  *
  * The student's page is one term at a time: a row per course with its grade, the summary with the GWA, and a
  * "Changed" badge on a course whose grade moved since they last looked (spec §5).
@@ -36,7 +39,7 @@ use CodeIgniter\Shield\Entities\User;
  * `parentchild` filters, and ParentAccessService): its links go to the parent's views, a finalized course offers
  * its report, and the "Changed" memory is the parent's own (spec §6).
  *
- * The instructor's has three tabs, all in the query string so a view can be bookmarked: the Gradebook (a card per section and that
+ * The instructor's has three lists (`?sub=`), all in the query string so a view can be bookmarked: the Gradebook (a card per section and that
  * section's grid, which the page script fetches), To grade (work waiting across every section, oldest first)
  * and At risk. Every number is read from stored rows; nothing is created or recalculated by looking, so a
  * section that never had its Grades tab opened reads as "not published yet" (spec §13).
@@ -60,31 +63,238 @@ class GradesController extends BaseController
     /** The dean's lists (the first is the default). */
     private const DEAN_SUBS = ['sections', 'at-risk'];
 
+    /** The block this request shows (one of blocks()); every link of the page keeps it. */
+    private array $block = [];
+
+    /** Every block the person may open, for the tabs. */
+    private array $blocks = [];
+
+    /**
+     * GET /grades: the one Grades page (D26). A block per role the person holds (My grades, My sections, Program,
+     * College, one per child), tabs only with two or more; `?tab=` picks one, an unknown one opens the first. Each
+     * block reads as its own role, through the same services and checks its old area page had.
+     */
     public function index(): string
     {
-        $user = auth()->user();
-        $area = $this->area();
-        $base = site_url($area . '/grades');
+        $user   = auth()->user();
+        $blocks = $this->blocks($user);
+        $tab    = query_str('tab');
 
-        if ($area === 'chairperson') {
-            return $this->chairperson($user, $base);
+        // The parent's tile names no child: their first one.
+        $match  = static fn (array $block): bool => $block['key'] === $tab || ($tab === 'children' && $block['role'] === 'parent');
+        $active = current(array_filter($blocks, $match)) ?: ($blocks[0] ?? null);
+
+        if ($active === null) {
+            return $this->nothing($user);
         }
 
-        if ($area === 'dean') {
-            return $this->dean($user, $base);
-        }
+        $this->blocks = $blocks;
+        $this->block  = $active;
+        $base         = site_url('grades');
 
-        if ($area === 'student') {
-            return $this->student($user, $user, $base, [
+        return match ($active['role']) {
+            'student' => $this->student($user, $user, $base, [
                 'area'          => 'student',
                 'backTo'        => site_url('student/dashboard'),
                 'courseBase'    => site_url('student/courses'),
                 'breakdownBase' => site_url('student/api/grades/courses'),
                 'reportBase'    => null,
-            ]);
+            ]),
+            'parent'      => $this->child($user, (int) substr($active['key'], strlen('child-')), $base),
+            'chairperson' => $this->chairperson($user, $base, $active['key'] === 'program' ? 'program' : 'mine'),
+            'dean'        => $this->dean($user, $base),
+            default       => $this->instructor($user, $base),
+        };
+    }
+
+    /**
+     * The old area pages (student/grades, ...) open their block with the same query; their route filters still
+     * answer first, so a refusal there is the same refusal. The instructor's lists were `tab`, now `sub`; the
+     * chairperson's My sections and Program tabs are blocks of their own.
+     */
+    public function legacy(string $area): RedirectResponse
+    {
+        $query = (array) $this->request->getGet();
+        $old   = is_string($query['tab'] ?? null) ? $query['tab'] : '';
+        unset($query['tab']);
+
+        $tab = match ($area) {
+            'student'     => 'my-grades',
+            'dean'        => 'college',
+            'chairperson' => match ($old) {
+                'mine'    => 'my-sections',
+                'program' => 'program',
+                // As the page opened before: My sections when they have it (the instructor's or the chair's), else Program.
+                default => in_array('my-sections', array_column($this->blocks(auth()->user()), 'key'), true) ? 'my-sections' : 'program',
+            },
+            default => 'my-sections',
+        };
+
+        $lead = ['tab' => $tab] + ($area === 'instructor' && $old !== '' ? ['sub' => $old] : []);
+
+        // The target of a chairperson with no tab depends on who asks, so browsers must not cache it.
+        return $this->moved($lead + $query, $area === 'chairperson' && $old === '' ? 302 : 301);
+    }
+
+    /**
+     * The parent's menu entry: the first child's tab, or the existing explanation while the portal is off or no
+     * child is linked (as the parent's calendar does).
+     */
+    public function parentIndex(): string|RedirectResponse
+    {
+        $user     = auth()->user();
+        $children = $this->portalOn($user) ? (new ParentAccessService())->children($user) : [];
+
+        if ($children === []) {
+            return $this->nothing($user, true);
         }
 
-        $tab = (string) $this->request->getGet('tab');
+        return $this->moved(['tab' => 'child-' . $children[0]['student_id']] + (array) $this->request->getGet(), 302);
+    }
+
+    /** A child's old Grades page: their tab, once the `parentportal` and `parentchild` filters have let it through. */
+    public function parentChild(int $studentId): RedirectResponse
+    {
+        return $this->moved(['tab' => 'child-' . $studentId] + (array) $this->request->getGet());
+    }
+
+    /** @param array<string, mixed> $query */
+    private function moved(array $query, int $status = 301): RedirectResponse
+    {
+        return redirect()->to(site_url('grades') . '?' . http_build_query($query))->setStatusCode($status);
+    }
+
+    /**
+     * The blocks this person may open, each asked of its own role as its old page's route asked it: courses.view
+     * (student, instructor, chairperson), college.monitor (dean), and for a child the parent area's children.view,
+     * the portal being on and the link (the `parentportal` and `parentchild` filters).
+     *
+     * The chairperson's page had two tabs: My sections (what they teach of what they chair, when they teach any or
+     * may not monitor the program) and Program (with program.monitor). Program is their block; My sections is one
+     * too, unless they have the instructor's own My sections, which already holds every section they teach.
+     *
+     * @return list<array{key:string,label:string,role:string,url:string}>
+     */
+    private function blocks(User $user): array
+    {
+        $permissions = new RolePermissions();
+        $blocks      = [];
+        $portal      = null; // asked once, and only of a parent
+
+        foreach (PageBlocks::for($user, 'grades') as $block) {
+            $role = $block['role'];
+
+            if ($role === 'chairperson') {
+                if (! $permissions->allows($user, 'courses.view', 'chairperson')) {
+                    continue;
+                }
+
+                $canProgram = $permissions->allows($user, 'program.monitor', 'chairperson');
+
+                if (! in_array('my-sections', array_column($blocks, 'key'), true) && (! $canProgram || $this->chairTeaches($user))) {
+                    // Own work first: after My grades, before any oversight block.
+                    array_splice($blocks, (int) in_array('my-grades', array_column($blocks, 'key'), true), 0, [
+                        ['key' => 'my-sections', 'label' => 'My sections', 'role' => 'chairperson', 'url' => site_url('grades?tab=my-sections')],
+                    ]);
+                }
+
+                if ($canProgram) {
+                    $blocks[] = $block;
+                }
+
+                continue;
+            }
+
+            $allowed = match ($role) {
+                'dean'   => $permissions->allows($user, 'college.monitor', 'dean'),
+                'parent' => $permissions->allows($user, 'children.view', 'parent') && ($portal ??= $this->portalOn($user)),
+                default  => $permissions->allows($user, 'courses.view', $role),
+            };
+
+            if ($allowed) {
+                $blocks[] = $block;
+            }
+        }
+
+        return $blocks;
+    }
+
+    /** Whether the chairperson teaches a section of what they chair in the term asked for (else the default term). */
+    private function chairTeaches(User $user): bool
+    {
+        try {
+            $overview = new ChairpersonProgramOverview();
+            $termId   = $overview->defaultTermId($overview->terms($user), $this->number('term') ?: null);
+
+            return $termId !== null && $overview->mySections($user, $termId) !== [];
+        } catch (\Throwable $e) {
+            log_message('error', 'Grades failed to load: ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function portalOn(User $user): bool
+    {
+        return (new ParentPortal())->enabled((new PlanLimits())->institutionOf((int) $user->id));
+    }
+
+    /**
+     * No block to show. A parent with no other role gets the existing explanation (the portal is off, they may not
+     * follow their children, or no child is linked); anyone else the page with its empty state.
+     */
+    private function nothing(User $user, bool $asParent = false): string
+    {
+        $shell = ['title' => 'Grades', 'page' => 'grades', 'user' => $user];
+        $page  = $shell + ['area' => null, 'blocks' => [], 'active' => null, 'loadError' => false, 'previousPage' => 'dashboard'];
+
+        if ($asParent || RolesHeld::for($user) === ['parent']) {
+            if (! $this->portalOn($user)) {
+                return view('pages/parent/portal-off', $shell);
+            }
+
+            // The refusal the old parent area's permission filter gave, as the page's blocked state.
+            if (! (new RolePermissions())->allows($user, 'children.view', 'parent')) {
+                return view('pages/grades/index', $page + ['noPermission' => true]);
+            }
+
+            return view('pages/parent/not-linked', $shell);
+        }
+
+        return view('pages/grades/index', $page);
+    }
+
+    /** What every render of the page adds: the blocks for the tabs and the one shown. */
+    private function shell(): array
+    {
+        return ['blocks' => $this->blocks, 'active' => $this->block];
+    }
+
+    /**
+     * One linked child's grades, for the parent. The blocks only hold linked children while the portal is on; a
+     * child who is also staff is read by the course services as staff, so no grade of theirs is read or shown.
+     */
+    private function child(User $parent, int $studentId, string $base): string
+    {
+        $access = new ParentAccessService();
+        $child  = $access->childUser($parent, $studentId) ?? throw PageNotFoundException::forPageNotFound();
+        $prefix = 'parent/children/' . $studentId;
+
+        return $this->student($parent, $child, $base, [
+            'area'          => 'parent',
+            'backTo'        => site_url($prefix),
+            'courseBase'    => site_url($prefix . '/courses'),
+            'breakdownBase' => site_url($prefix . '/api/grades/courses'),
+            'reportBase'    => site_url($prefix . '/api/courses'),
+        ], ParentAccessService::readsAsStudent($child));
+    }
+
+    /** The instructor's workbench: Gradebook, To grade and At risk (`?sub=`) over every section they teach. */
+    private function instructor(User $user, string $base): string
+    {
+        $area = 'instructor';
+
+        $tab = query_str('sub');
         $tab = in_array($tab, self::TABS, true) ? $tab : 'gradebook';
 
         // ?section= names a section by its number; anything else is no page at all, not a silent fallback.
@@ -94,7 +304,7 @@ class GradesController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $reason = (string) $this->request->getGet('reason');
+        $reason = query_str('reason');
         $reason = in_array($reason, GradesAtRisk::KINDS, true) ? $reason : null;
 
         $overview  = new InstructorGradesOverview();
@@ -114,7 +324,7 @@ class GradesController extends BaseController
             $risk     = (new GradesAtRisk())->forSections($sections, null);
 
             if ($tab === 'to-grade') {
-                [$queue, $types, $filters] = $this->toGrade($sections, $termId, $area, ['tab' => 'to-grade']);
+                [$queue, $types, $filters] = $this->toGrade($sections, $termId, $area, ['tab' => $this->block['key'], 'sub' => 'to-grade']);
             }
         } catch (\Throwable $e) {
             log_message('error', 'Grades failed to load: ' . $e->getMessage());
@@ -159,67 +369,21 @@ class GradesController extends BaseController
             'canManage'    => (new RolePermissions())->allows($user, 'grading.manage', $area),
             'loadError'    => $loadError,
             'previousPage' => 'dashboard',
-        ]);
+        ] + $this->shell());
     }
 
     /**
-     * The parent's menu entry: the first child's grades, or the existing explanation while the portal is off or
-     * no child is linked (as the parent's calendar does).
-     */
-    public function parentIndex(): string|RedirectResponse
-    {
-        $user  = auth()->user();
-        $shell = ['title' => 'Grades', 'page' => 'grades', 'user' => $user];
-
-        if (! (new ParentPortal())->enabled((new PlanLimits())->institutionOf((int) $user->id))) {
-            return view('pages/parent/portal-off', $shell);
-        }
-
-        $children = (new ParentAccessService())->children($user);
-
-        if ($children === []) {
-            return view('pages/parent/not-linked', $shell);
-        }
-
-        return redirect()->to(site_url('parent/children/' . $children[0]['student_id'] . '/grades'));
-    }
-
-    /**
-     * One linked child's Grades page, for the parent. The filters have answered for the portal and the link; a
-     * child who is also staff is read by the course services as staff, so no grade of theirs is read or shown.
-     */
-    public function parentChild(int $studentId): string
-    {
-        $parent = auth()->user();
-        $access = new ParentAccessService();
-        $child  = $access->childUser($parent, $studentId) ?? throw PageNotFoundException::forPageNotFound();
-        $prefix = 'parent/children/' . $studentId;
-
-        return $this->student($parent, $child, site_url($prefix . '/grades'), [
-            'area'          => 'parent',
-            'backTo'        => site_url($prefix),
-            'courseBase'    => site_url($prefix . '/courses'),
-            'breakdownBase' => site_url($prefix . '/api/grades/courses'),
-            'reportBase'    => site_url($prefix . '/api/courses'),
-            'children'      => $access->children($parent),
-            'childId'       => $studentId,
-        ], ParentAccessService::readsAsStudent($child));
-    }
-
-    /**
-     * The chairperson's page. My sections shows only when they teach a section of what they chair (or when
-     * Program is not theirs, so the page always has a tab); Program needs program.monitor. Without a tab in the
-     * address the page opens on My sections when there is one, else on Program.
+     * The chairperson's blocks: My sections ($tab 'mine', the workbench over what they teach of what they chair)
+     * or Program ('program'); blocks() decides which they have.
      *
      * Program's table is one page of the term's sections, searched, filtered (not finalized only) and sorted from
      * the address; the tracker counts the whole term. The grid below it is the chosen section's (?section=, else
      * the page's first row), drawn by the page script; rendering never opens the roster or creates a scheme. A
      * section outside the open tab's sections is a 404.
      */
-    private function chairperson(User $user, string $base): string
+    private function chairperson(User $user, string $base, string $tab): string
     {
         $permissions = new RolePermissions();
-        $canProgram  = $permissions->allows($user, 'program.monitor', 'chairperson');
 
         $requestedSection = $this->number('section');
 
@@ -227,16 +391,15 @@ class GradesController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $reason = (string) $this->request->getGet('reason');
+        $reason = query_str('reason');
         $reason = in_array($reason, GradesAtRisk::KINDS, true) ? $reason : null;
 
         $overview  = new ChairpersonProgramOverview();
         $loadError = false;
         $terms     = [];
         $termId    = null;
-        $tabs      = $canProgram ? ['program'] : ['mine'];
-        $tab       = $tabs[0];
-        $sub       = self::CHAIR_SUBS[$tab][0];
+        $sub       = query_str('sub');
+        $sub       = in_array($sub, self::CHAIR_SUBS[$tab], true) ? $sub : self::CHAIR_SUBS[$tab][0];
         $sections  = []; // My sections: the workbench rows; Program: every section of the term
         $risk      = [];
         $queue     = [];
@@ -250,20 +413,13 @@ class GradesController extends BaseController
         try {
             $terms  = $overview->terms($user);
             $termId = $overview->defaultTermId($terms, $this->number('term') ?: null);
-            $mine   = $termId === null ? [] : $overview->mySections($user, $termId);
-
-            $tabs = array_keys(array_filter(['mine' => $mine !== [] || ! $canProgram, 'program' => $canProgram]));
-            $tab  = (string) $this->request->getGet('tab');
-            $tab  = in_array($tab, $tabs, true) ? $tab : $tabs[0];
-            $sub  = (string) $this->request->getGet('sub');
-            $sub  = in_array($sub, self::CHAIR_SUBS[$tab], true) ? $sub : self::CHAIR_SUBS[$tab][0];
 
             if ($tab === 'mine') {
-                $sections = $mine;
+                $sections = $termId === null ? [] : $overview->mySections($user, $termId);
                 $risk     = (new GradesAtRisk())->forSections($sections, null);
 
                 if ($sub === 'to-grade') {
-                    [$queue, $types, $filters] = $this->toGrade($sections, $termId, 'chairperson', ['tab' => 'mine', 'sub' => 'to-grade']);
+                    [$queue, $types, $filters] = $this->toGrade($sections, $termId, 'chairperson', ['tab' => $this->block['key'], 'sub' => 'to-grade']);
                 }
             } elseif ($termId !== null) {
                 $sections = $overview->all($user, $termId);
@@ -326,7 +482,6 @@ class GradesController extends BaseController
             'user'         => $user,
             'area'         => 'chairperson',
             'base'         => $base,
-            'chairTabs'    => $tabs,
             'tab'          => $tab,
             'sub'          => $sub,
             'terms'        => $terms,
@@ -347,7 +502,7 @@ class GradesController extends BaseController
             'canNudge'     => $permissions->allows($user, 'followups.manage', 'chairperson'),
             'loadError'    => $loadError,
             'previousPage' => 'dashboard',
-        ]);
+        ] + $this->shell());
     }
 
     /**
@@ -361,6 +516,11 @@ class GradesController extends BaseController
     {
         $permissions = new RolePermissions();
 
+        // A dean no college is assigned to has nothing to look at yet: say who can fix it.
+        if ((new DeanAccessService())->collegeFor($user) === null) {
+            return view('pages/grades/index', ['title' => 'Grades', 'page' => 'grades', 'user' => $user, 'area' => 'dean', 'noCollege' => true, 'loadError' => false, 'previousPage' => 'dashboard'] + $this->shell());
+        }
+
         $requestedSection = $this->number('section');
         $requestedProgram = $this->number('program');
 
@@ -368,10 +528,10 @@ class GradesController extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $reason = (string) $this->request->getGet('reason');
+        $reason = query_str('reason');
         $reason = in_array($reason, GradesAtRisk::KINDS, true) ? $reason : null;
 
-        $sub = (string) $this->request->getGet('sub');
+        $sub = query_str('sub');
         $sub = in_array($sub, self::DEAN_SUBS, true) ? $sub : self::DEAN_SUBS[0];
 
         $overview   = new DeanCollegeOverview();
@@ -443,8 +603,8 @@ class GradesController extends BaseController
 
         // The strip's counts link to the pages where those decisions are made, only for a dean who may open them.
         $stripLinks = [
-            'signed_off' => $permissions->allows($user, 'grades.signoff', 'dean') ? site_url('dean/signoff') . ($termId === null ? '' : '?term=' . $termId) : null,
-            'requests'   => $permissions->allows($user, 'grades.approve', 'dean') ? site_url('dean/approvals') . ($requestedProgram === null ? '' : '?program=' . $requestedProgram) : null,
+            'signed_off' => $permissions->allows($user, 'grades.signoff', 'dean') ? site_url('signoff') . '?' . http_build_query(['tab' => 'college'] + ($termId === null ? [] : ['term' => $termId])) : null,
+            'requests'   => $permissions->allows($user, 'grades.approve', 'dean') ? site_url('approvals') . '?' . http_build_query(['tab' => 'college'] + ($requestedProgram === null ? [] : ['program' => $requestedProgram])) : null,
         ];
 
         return view('pages/grades/index', [
@@ -453,7 +613,6 @@ class GradesController extends BaseController
             'user'         => $user,
             'area'         => 'dean',
             'base'         => $base,
-            'chairTabs'    => ['college'],
             'tab'          => 'college',
             'sub'          => $sub,
             'terms'        => $terms,
@@ -478,7 +637,7 @@ class GradesController extends BaseController
             'stripLinks'   => $stripLinks,
             'loadError'    => $loadError,
             'previousPage' => 'dashboard',
-        ]);
+        ] + $this->shell());
     }
 
     /**
@@ -490,12 +649,12 @@ class GradesController extends BaseController
      */
     private function tableState(array $sorts): array
     {
-        $sort = (string) $this->request->getGet('sort');
-        $dir  = (string) $this->request->getGet('dir');
+        $sort = query_str('sort');
+        $dir  = query_str('dir');
         $page = $this->number('page');
 
         return [
-            'q'    => mb_substr(trim((string) $this->request->getGet('q')), 0, 100),
+            'q'    => mb_substr(trim(query_str('q')), 0, 100),
             'nf'   => $this->request->getGet('nf') === '1',
             'sort' => in_array($sort, $sorts, true) ? $sort : null,
             'dir'  => in_array($dir, ['asc', 'desc'], true) ? $dir : null,
@@ -548,14 +707,6 @@ class GradesController extends BaseController
         }
 
         return $rows;
-    }
-
-    /** The area this request is in: its first address segment, one of those that have the page. */
-    private function area(): string
-    {
-        $area = $this->request->getUri()->getSegment(1);
-
-        return in_array($area, ['instructor', 'student', 'chairperson', 'dean'], true) ? $area : 'instructor';
     }
 
     /**
@@ -630,7 +781,7 @@ class GradesController extends BaseController
             'hasScale'     => $hasScale,
             'loadError'    => $loadError,
             'previousPage' => 'dashboard',
-        ]);
+        ] + $this->shell());
 
         if (! $loadError) {
             $seen->remember((int) $viewer->id, (int) $user->id, $signatures);
@@ -679,7 +830,7 @@ class GradesController extends BaseController
         // A filter that names nothing of theirs is ignored.
         $qsection = $this->number('qsection') ?: null;
         $qsection = isset($byId[$qsection]) ? $qsection : null;
-        $type     = (string) $this->request->getGet('type');
+        $type     = query_str('type');
         $type     = in_array($type, $types, true) ? $type : null;
         $late     = $this->request->getGet('late') === '1';
 
@@ -691,7 +842,7 @@ class GradesController extends BaseController
         usort($rows, static fn (array $a, array $b): int => [$a['oldest_at'] === null, $a['oldest_at'], $a['offering_id'], $a['assessment_id']]
             <=> [$b['oldest_at'] === null, $b['oldest_at'], $b['offering_id'], $b['assessment_id']]);
 
-        $back = (string) parse_url(site_url($area . '/grades'), PHP_URL_PATH) . '?' . http_build_query(array_filter($list + [
+        $back = (string) parse_url(site_url('grades'), PHP_URL_PATH) . '?' . http_build_query(array_filter($list + [
             'term'     => $termId,
             'qsection' => $qsection,
             'type'     => $type,

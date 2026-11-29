@@ -140,11 +140,11 @@ final class InstitutionSettingsTest extends RouteTestCase
         // A student of the same institution sees them; one of another does not.
         $own = PeopleFactory::person('student', 'Ann', 'Own', 'own@set.example', $this->institution);
         $this->signIn($own);
-        $this->assertStringContainsString('--color-brand:#8B1E3F', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringContainsString('--color-brand:#8B1E3F', $this->step('GET', 'courses')->response()->getBody());
 
         $foreign = PeopleFactory::person('student', 'Zed', 'Other', 'zed@set.example', $this->other);
         $this->signIn($foreign);
-        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', 'courses')->response()->getBody());
     }
 
     public function testAColourThatIsTooLightIsRefusedAndNothingChanges(): void

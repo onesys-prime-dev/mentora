@@ -83,7 +83,7 @@ final class ChairpersonNudgeTest extends RouteTestCase
     public function testTheDialogOffersTheFollowUpReasons(): void
     {
         $this->loggedInAs($this->chair);
-        $body = $this->call('get', 'chairperson/grades?tab=program')->response()->getBody();
+        $body = $this->call('get', 'grades?tab=program')->response()->getBody();
 
         $this->assertStringContainsString('data-nudge-dialog', $body);
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
+use App\Services\Navigation\PageBlocks;
+
 /**
  * What needs the dean's attention, as a list, from plain numbers (DeanDashboardService collects them).
  * Each rule is one item, shown only when its count is above zero, and each links to the screen where it is
@@ -35,39 +37,39 @@ final class DeanAttentionRules
         $overrides = (int) ($facts['overrides'] ?? 0);
 
         if ($overrides > 0) {
-            $items[] = self::item('overrides', 'warning', $overrides, self::count($overrides, 'grade override') . ' to decide', 'Requests to change a final grade are waiting for you.', site_url('dean/approvals'));
+            $items[] = self::item('overrides', 'warning', $overrides, self::count($overrides, 'grade override') . ' to decide', 'Requests to change a final grade are waiting for you.', PageBlocks::urlFor('approvals', 'dean'));
         }
 
         $ready = (int) ($facts['signoff_ready'] ?? 0);
 
         if ($ready > 0) {
-            $items[] = self::item('signoff_ready', 'info', $ready, self::count($ready, 'section') . ' ready to sign off', 'Their grades are final and nothing is open.', site_url('dean/signoff'));
+            $items[] = self::item('signoff_ready', 'info', $ready, self::count($ready, 'section') . ' ready to sign off', 'Their grades are final and nothing is open.', PageBlocks::urlFor('signoff', 'dean'));
         }
 
         $blocked = (int) ($facts['signoff_blocked'] ?? 0);
 
         if ($blocked > 0) {
-            $items[] = self::item('signoff_blocked', 'warning', $blocked, self::count($blocked, 'section') . ' holding up sign-off', 'Grades not finalized yet, or a request still open.', site_url('dean/signoff'));
+            $items[] = self::item('signoff_blocked', 'warning', $blocked, self::count($blocked, 'section') . ' holding up sign-off', 'Grades not finalized yet, or a request still open.', PageBlocks::urlFor('signoff', 'dean'));
         }
 
         $followups = (int) ($facts['followups_overdue'] ?? 0);
 
         if ($followups > 0) {
-            $items[] = self::item('followups_overdue', 'danger', $followups, self::count($followups, 'follow-up') . ($followups === 1 ? ' is' : ' are') . ' overdue', 'Past the day you asked for an answer.', site_url('dean/follow-ups') . '?tab=overdue');
+            $items[] = self::item('followups_overdue', 'danger', $followups, self::count($followups, 'follow-up') . ($followups === 1 ? ' is' : ' are') . ' overdue', 'Past the day you asked for an answer.', site_url('follow-ups') . '?tab=dean&status=overdue');
         }
 
         foreach (self::largestFirst($facts['overdue_grading'] ?? []) as $row) {
-            $items[] = self::item('overdue_grading', 'warning', $row['count'], self::count($row['count'], 'piece') . ' of work overdue for grading', $row['name'], site_url('dean/monitor-college') . '?' . http_build_query(['department' => $row['id']]));
+            $items[] = self::item('overdue_grading', 'warning', $row['count'], self::count($row['count'], 'piece') . ' of work overdue for grading', $row['name'], site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $row['id']]));
         }
 
         foreach (self::largestFirst($facts['inactive_courses'] ?? []) as $row) {
-            $items[] = self::item('inactive_courses', 'neutral', $row['count'], self::count($row['count'], 'quiet course'), $row['name'] . ': no recent activity.', site_url('dean/courses') . '?' . http_build_query(['department' => $row['id']]));
+            $items[] = self::item('inactive_courses', 'neutral', $row['count'], self::count($row['count'], 'quiet course'), $row['name'] . ': no recent activity.', site_url('courses') . '?' . http_build_query(['tab' => 'college', 'department' => $row['id']]));
         }
 
         $risk = (int) ($facts['at_risk'] ?? 0);
 
         if ($risk > 0) {
-            $items[] = self::item('at_risk', 'danger', $risk, self::count($risk, 'student') . ' at risk', 'Behind or silent across the college.', site_url('dean/monitor-college') . '#risk-heading');
+            $items[] = self::item('at_risk', 'danger', $risk, self::count($risk, 'student') . ' at risk', 'Behind or silent across the college.', site_url('monitor?tab=college') . '#risk-heading');
         }
 
         return $items;

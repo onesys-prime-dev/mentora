@@ -55,15 +55,15 @@ final class StaffModalsResponsiveTest extends CIUnitTestCase
     private function dialogs(): array
     {
         $pages = [
-            'dean approvals' => $this->render('pages/dean/approvals', ['filters' => App\Services\Courses\Grades\OverrideApprovalFilters::fromInput([]), 'requests' => [$this->request(7)], 'pending' => 1, 'programs' => [], 'requesters' => []]),
-            'dean signoff' => $this->render('pages/dean/signoff', ['board' => ['terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']], 'term' => 1, 'programs' => [[
-                'id' => 1, 'name' => 'BSIT', 'counts' => ['ready' => 1, 'blocked' => 0, 'signed_off' => 1], 'own_ready' => 0,
+            'dean approvals' => $this->render('pages/approvals/index', ['area' => 'dean', 'blocks' => [], 'active' => ['key' => 'college', 'label' => 'College', 'role' => 'dean', 'url' => ''], 'filters' => App\Services\Courses\Grades\OverrideApprovalFilters::fromInput([]), 'requests' => [$this->request(7)], 'pending' => 1, 'programs' => [], 'requesters' => []]),
+            'dean signoff' => $this->render('pages/signoff/index', ['area' => 'dean', 'blocks' => [], 'active' => ['key' => 'college', 'label' => 'College', 'role' => 'dean', 'url' => ''], 'board' => ['terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']], 'term' => 1, 'programs' => [[
+                'id' => 1, 'name' => 'BSIT', 'counts' => ['ready' => 1, 'blocked' => 0, 'signed_off' => 1],
                 'sections' => [$this->section(2, 'ready'), $this->section(3, 'signed_off')],
             ]]]]),
-            'dean announcements' => $this->render('pages/dean/announcements', ['tab' => 'active', 'scopes' => ['college:1' => 'The college'], 'list' => ['counts' => ['active' => 1, 'ended' => 0], 'rows' => [[
+            'dean announcements' => $this->render('pages/announcements/index', ['level' => 'posted', 'query' => '', 'counts' => ['posted' => 1], 'platform' => '', 'institution' => null, 'college' => [], 'courses' => [], 'posting' => ['course' => [], 'college' => true], 'posted' => ['status' => 'active', 'scopes' => ['college:1' => 'The college'], 'list' => ['counts' => ['active' => 1, 'ended' => 0], 'rows' => [[
                 'id' => 4, 'status' => 'active', 'showing' => true, 'title' => 'Exams', 'message' => 'Week 9.', 'scope_label' => 'The college', 'audience_label' => 'Everyone', 'reach' => 30, 'ends_on' => null, 'ended_at' => null,
-            ]]]]),
-            'chairperson override requests' => $this->render('pages/chairperson/override-requests', ['view' => 'pending', 'requests' => [['status' => 'awaiting_chair'] + $this->request(8)]]),
+            ]]]]]),
+            'chairperson override requests' => $this->render('pages/approvals/index', ['blocks' => [], 'active' => ['key' => 'department', 'label' => 'Department', 'role' => 'chairperson', 'url' => ''], 'view' => 'pending', 'requests' => [['status' => 'awaiting_chair'] + $this->request(8)]]),
             'chairperson follow-ups' => $this->followUps('chairperson', ['received', 'sent'], [3 => [['id' => 6, 'name' => 'Ana', 'role' => 'instructor']]]),
             // The dean's page: the sent box only, nobody to pass on to.
             'dean follow-ups' => $this->followUps('dean', ['sent'], []),
@@ -98,7 +98,7 @@ final class StaffModalsResponsiveTest extends CIUnitTestCase
     private function followUps(string $area, array $boxes, array $passTo): string
     {
         return $this->render('pages/follow-ups/index', [
-            'area' => $area, 'boxes' => $boxes, 'box' => $boxes[0], 'tab' => 'open', 'received' => 1, 'canSend' => true,
+            'area' => $area, 'boxes' => $boxes, 'box' => $boxes[0], 'status' => 'open', 'received' => 1, 'canSend' => true,
             'offerings' => [['id' => 1, 'label' => 'IT101 A']], 'recipients' => [['id' => 6, 'name' => 'Ana', 'role' => 'instructor']], 'passTo' => $passTo,
             'prefill' => ['offering' => 1, 'student' => 0, 'label' => 'IT101 A', 'student_name' => '', 'reason' => 'other', 'title' => 'About IT101 A'],
             'list' => ['counts' => ['open' => 1, 'overdue' => 0, 'done' => 0], 'rows' => [[

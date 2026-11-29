@@ -9,7 +9,8 @@
 | tone (danger|primary), typeToConfirm (optional exact text the person must
 | type, for the irreversible ones), fields (optional hidden inputs, html),
 | ajax (true: shared/dialog.js posts it without leaving the page, so a guarded
-| action can ask for the password in a dialog and carry on).
+| action can ask for the password in a dialog and carry on), banner (optional
+| html above the text, such as an alert saying what the action records).
 |
 | Open it with <button data-dialog-open="<id>">. A real form post: works
 | without JavaScript, and with a CSRF field like every other form.
@@ -20,12 +21,13 @@ $tone          = $tone ?? 'primary';
 $typeToConfirm = $typeToConfirm ?? '';
 $fields        = $fields ?? '';
 $ajax          = $ajax ?? false;
+$banner        = $banner ?? '';
 
 $button = $tone === 'danger'
     ? 'bg-[#C33939] hover:bg-[#A82E2E]'
     : 'bg-brand hover:bg-brand-dark';
 
-$body = '<p data-dialog-text>' . esc($text) . '</p>'
+$body = $banner . '<p data-dialog-text>' . esc($text) . '</p>'
     . ($typeToConfirm !== ''
         ? '<label class="flex flex-col gap-1 text-xs font-medium text-gray-600">Type <strong class="text-[#1A1C1E]">' . esc($typeToConfirm) . '</strong> to confirm'
             . '<input type="text" autocomplete="off" data-confirm-match="' . esc($typeToConfirm) . '" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm max-sm:text-base pointer-coarse:min-h-11 focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/40"></label>'

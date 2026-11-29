@@ -45,7 +45,7 @@ final class ScheduledJobsTest extends DatabaseTestCase
 
     public function testThereAreSevenJobs(): void
     {
-        $this->assertSame(['backup:run', 'parents:notify', 'exports:run', 'subscriptions:sync', 'institutions:purge-expired', 'sis:sync', 'sis:grades', 'messages:sync-course-chats', 'messages:notify'], array_keys(ScheduledJobs::JOBS));
+        $this->assertSame(['backup:run', 'parents:notify', 'exports:run', 'subscriptions:sync', 'institutions:purge-expired', 'sis:sync', 'sis:grades', 'messages:sync-course-chats', 'messages:notify', 'monitor:snapshot'], array_keys(ScheduledJobs::JOBS));
     }
 
     public function testAJobWithinItsGapIsNotStale(): void
@@ -70,6 +70,44 @@ final class ScheduledJobsTest extends DatabaseTestCase
 
         $this->assertNull(ScheduledJobs::lastRun('parents:notify'));
         $this->assertSame(['parents:notify'], ScheduledJobs::stale($this->now));
+    }
+
+    public function testANewJobThatHasNotRunYetIsNotStaleWithinItsFirstGap(): void
+    {
+        // The first deploy with a weekly job installs it; it runs next Monday. Until then it has not stopped.
+        setting()->forget('Monitoring.monitorSnapshotAt');
+        ScheduledJobs::recordInstalled(['monitor:snapshot'], $this->now - 6 * 24 * 3600);
+
+        $this->assertSame([], ScheduledJobs::stale($this->now));
+        $this->assertSame(SystemHealth::UP, ScheduledJobs::status('monitor:snapshot', $this->now)['status']);
+    }
+
+    public function testANewJobThatMissedItsFirstRunIsStaleAsBefore(): void
+    {
+        setting()->forget('Monitoring.monitorSnapshotAt');
+        ScheduledJobs::recordInstalled(['monitor:snapshot'], $this->now - 9 * 24 * 3600);
+
+        $this->assertSame(['monitor:snapshot'], ScheduledJobs::stale($this->now), 'a week and the day of grace have passed');
+        $this->assertSame(SystemHealth::DEGRADED, ScheduledJobs::status('monitor:snapshot', $this->now)['status']);
+    }
+
+    public function testAFrequentJobGetsOnlyItsOwnShortGap(): void
+    {
+        setting()->forget('Monitoring.exportsRunAt');
+        ScheduledJobs::recordInstalled(['exports:run'], $this->now - 20 * 60);
+
+        $this->assertSame(['exports:run'], ScheduledJobs::stale($this->now), 'fifteen minutes, not a week');
+    }
+
+    public function testTheFirstInstallTimeIsKept(): void
+    {
+        ScheduledJobs::recordInstalled(['monitor:snapshot', 'not:a-job'], 1000);
+        ScheduledJobs::recordInstalled(['monitor:snapshot', 'backup:run'], 2000);
+
+        $this->assertSame(1000, ScheduledJobs::installedAt('monitor:snapshot'), 'a later deploy does not restart the clock');
+        $this->assertSame(2000, ScheduledJobs::installedAt('backup:run'));
+        $this->assertNull(ScheduledJobs::installedAt('not:a-job'), 'only known jobs');
+        $this->assertNull(ScheduledJobs::installedAt('sis:sync'));
     }
 
     public function testTheSisJobsCountOnlyWhenSisIsEnabled(): void

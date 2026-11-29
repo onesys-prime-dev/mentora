@@ -163,9 +163,10 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         CourseFactory::assignInstructor($own, $this->adminA);
         auth()->login($this->adminA);
 
-        $program = $this->service->boardFor([$this->program], $this->term, 'institution')['programs'][0];
+        $program = $this->service->boardFor([$this->program], $this->term, 'institution', (int) $this->adminA->id)['programs'][0];
         $this->assertSame(2, $program['counts'][GradeSignoffService::READY], 'the page offers to sign off both');
-        $this->assertSame(0, (int) ($program['own_ready'] ?? 0), 'none is held back for another administrator');
+        $marked = array_column($program['sections'], 'self_review', 'offering_id');
+        $this->assertEquals([$this->offering => false, $own => true], $marked, 'none is held back; their own is marked self-review');
 
         $result = $this->service->signOffProgram($this->adminA, $this->program, $this->term, 'institutional_admin');
 

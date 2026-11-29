@@ -19,6 +19,8 @@ use Tests\Support\RouteTestCase;
  */
 final class InstitutionSignoffPageTest extends RouteTestCase
 {
+    use \Tests\Support\MovedPage;
+
     private int $institution;
 
     private int $offering;
@@ -73,7 +75,7 @@ final class InstitutionSignoffPageTest extends RouteTestCase
     {
         $this->asAdmin();
 
-        $html = (string) $this->step('GET', 'institution/signoff')->getBody();
+        $html = (string) $this->getMoved('institution/signoff', 'signoff')->getBody();
 
         $this->assertStringContainsString('IT501', $html);
         $this->assertStringNotContainsString('LW501', $html);
@@ -123,9 +125,11 @@ final class InstitutionSignoffPageTest extends RouteTestCase
         CourseFactory::assignInstructor($this->offering, $this->admin);
         $this->asAdmin();
 
-        $html = (string) $this->step('GET', 'institution/signoff')->getBody();
+        $html = (string) $this->getMoved('institution/signoff', 'signoff')->getBody();
 
         $this->assertStringNotContainsString('You teach this section, so another administrator signs it off.', $html);
         $this->assertStringContainsString('data-dialog-open="signoff-' . $this->offering . '"', $html, 'they sign it off themselves (D6)');
+        $this->assertStringContainsString('Sign off as self-reviewed', $html, 'named as self-reviewed (D27)');
+        $this->assertStringContainsString('You teach this section. Signing it off is recorded as self-reviewed.', html_entity_decode($html, ENT_QUOTES));
     }
 }

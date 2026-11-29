@@ -112,7 +112,12 @@ final class CalendarRoutesTest extends RouteTestCase
 
         foreach ([$this->student, $teacher] as $user) {
             $this->loggedInAs($user);
-            $result = $this->get($this->prefix($user) . '/calendar');
+            // The role's old page moved to the one Calendar (D28).
+            $moved = $this->get($this->prefix($user) . '/calendar')->response();
+            $this->assertSame(301, $moved->getStatusCode(), $this->prefix($user));
+            $this->assertSame(site_url('calendar'), $moved->getHeaderLine('Location'));
+
+            $result = $this->get('calendar');
 
             $this->assertSame(200, $result->response()->getStatusCode(), $this->prefix($user));
             $this->assertStringContainsString('Calendar', (string) $result->response()->getBody());
@@ -136,8 +141,11 @@ final class CalendarRoutesTest extends RouteTestCase
             $answer = $this->decoded($this->get("{$area}/api/calendar/events?from=2026-10-01+00:00:00&to=2026-10-31+23:59:59"));
 
             $this->assertSame([$expected], array_map('intval', array_column($answer['courses'], 'offering_id')), $area);
-            $this->assertSame(200, $this->get("{$area}/schedule")->response()->getStatusCode(), $area);
+            // The area's old Schedule moved to the one Schedule (D28), which holds both roles' classes.
+            $this->assertSame(301, $this->get("{$area}/schedule")->response()->getStatusCode(), $area);
         }
+
+        $this->assertSame(200, $this->get('schedule')->response()->getStatusCode());
     }
 
     public function testALoggedOutVisitorIsSentToLogin(): void

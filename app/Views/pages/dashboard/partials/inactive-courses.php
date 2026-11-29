@@ -19,7 +19,7 @@ $courses = $data['courses'] ?? [];
 
         <a
             class="text-xs text-blue-800 font-medium hover:underline"
-            href="<?= site_url($userRole . '/courses') ?>">
+            href="<?= \App\Services\Navigation\PageBlocks::urlFor('courses', $userRole) ?? site_url($userRole . '/courses') ?>">
             View all
         </a>
     </div>

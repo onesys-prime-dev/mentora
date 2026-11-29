@@ -13,7 +13,7 @@ use Tests\Support\RouteTestCase;
 
 /**
  * The ways into the Grades page (spec §10, phase 5 decisions) and back: each course's Grades tab, the parent's
- * course tab, the dashboard's grading-queue and at-risk cards, and Monitor Program / Monitor College with
+ * course tab, the Grades tile, the dashboard's grading-queue and at-risk cards, and Monitor Program / Monitor College with
  * their back links. Each link carries the term the page it leaves shows, and none is drawn for someone whose
  * Grades page would not open for them.
  *
@@ -121,7 +121,7 @@ final class GradesEntryLinksTest extends RouteTestCase
 
         $x = $this->tab('student');
 
-        $this->assertSame([site_url('student/grades?term=' . $this->term)], $this->hrefs($x, 'data-all-grades'));
+        $this->assertSame([site_url('grades?tab=my-grades&term=' . $this->term)], $this->hrefs($x, 'data-all-grades'));
         $this->assertSame('All my grades →', $this->text($x, 'data-all-grades'));
     }
 
@@ -133,7 +133,7 @@ final class GradesEntryLinksTest extends RouteTestCase
 
         $x = $this->tab('instructor');
 
-        $this->assertSame([site_url('instructor/grades?term=' . $this->term . '&section=' . $this->offering)], $this->hrefs($x, 'data-all-grades'));
+        $this->assertSame([site_url('grades?tab=my-sections&term=' . $this->term . '&section=' . $this->offering)], $this->hrefs($x, 'data-all-grades'));
         $this->assertSame('All my sections →', $this->text($x, 'data-all-grades'));
     }
 
@@ -195,7 +195,7 @@ final class GradesEntryLinksTest extends RouteTestCase
 
         $x = $this->tab('parent', (int) $child->id);
 
-        $this->assertSame([site_url("parent/children/{$child->id}/grades?term=" . $this->term)], $this->hrefs($x, 'data-all-grades'));
+        $this->assertSame([site_url("grades?tab=child-{$child->id}&term=" . $this->term)], $this->hrefs($x, 'data-all-grades'));
         $this->assertSame('All grades →', $this->text($x, 'data-all-grades'));
     }
 
@@ -226,7 +226,7 @@ final class GradesEntryLinksTest extends RouteTestCase
         $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
         $x       = $this->card('grading-queue', $teacher, ['queue' => $this->queue()]);
 
-        $this->assertSame([site_url('instructor/grades?tab=to-grade')], $this->hrefs($x, 'data-see-all'));
+        $this->assertSame([site_url('grades?tab=my-sections&sub=to-grade')], $this->hrefs($x, 'data-see-all'));
         $this->assertSame('See all', $this->text($x, 'data-see-all'));
     }
 
@@ -235,7 +235,7 @@ final class GradesEntryLinksTest extends RouteTestCase
         $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
         $x       = $this->card('at-risk-students', $teacher, ['students' => $this->atRisk()]);
 
-        $this->assertSame([site_url('instructor/grades?tab=at-risk')], $this->hrefs($x, 'data-see-all'));
+        $this->assertSame([site_url('grades?tab=my-sections&sub=at-risk')], $this->hrefs($x, 'data-see-all'));
         $this->assertSame('See all', $this->text($x, 'data-see-all'));
     }
 
@@ -273,16 +273,67 @@ final class GradesEntryLinksTest extends RouteTestCase
         $this->assertSame([], $this->hrefs($this->card('grading-queue', $teacher, ['queue' => $this->queue()]), 'data-see-all'));
     }
 
-    // ---- Monitor Program, Monitor College and back ----
+    // ---- the Grades tile and following a link (D26: one page, a tab per role) ----
+
+    public function testEachRolesGradesTileOpensItsTabOfTheOnePage(): void
+    {
+        $expect = [
+            'student'     => site_url('grades?tab=my-grades'),
+            'instructor'  => site_url('grades?tab=my-sections'),
+            'chairperson' => site_url('grades'),
+            'dean'        => site_url('grades?tab=college'),
+            'parent'      => site_url('grades?tab=children'),
+        ];
+
+        foreach ($expect as $role => $url) {
+            $person = match ($role) {
+                'dean'        => DeanFactory::dean($this->institution, $this->college),
+                'chairperson' => DeanFactory::chair($this->department),
+                default       => PeopleFactory::person($role, 'Tile', 'Person', null, $this->institution),
+            };
+            auth()->logout();
+            $this->loggedInAs($person);
+
+            $this->assertSame($url, array_column(global_apps($role), 'url', 'key')['grades'] ?? null, $role);
+        }
+    }
+
+    public function testTheParentsTileOpensTheFirstChildsTab(): void
+    {
+        $parent = PeopleFactory::person('parent', 'Pam', 'Parent', null, $this->institution);
+        $child  = PeopleFactory::person('student', 'Ann', 'Lee', null, $this->institution);
+        db_connect()->table('parent_student_links')->insert([
+            'institution_id' => $this->institution, 'parent_user_id' => $parent->id, 'student_user_id' => $child->id, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        CourseFactory::enroll($this->offering, $child);
+        $this->loggedInAs($parent);
+
+        $x = $this->page('grades?tab=children');
+
+        $this->assertSame(1, $x->query("//*[@data-grades-row][@data-offering-id='{$this->offering}']")->length, "the child's grades");
+    }
+
+    public function testFollowingTheGradingQueuesSeeAllOpensToGradeOnTheOnePage(): void
+    {
+        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
+        CourseFactory::assignInstructor($this->offering, $teacher);
+        $href = $this->hrefs($this->card('grading-queue', $teacher, ['queue' => $this->queue()]), 'data-see-all')[0];
+
+        $x = $this->page('grades' . substr($href, strlen(site_url('grades'))));
+
+        $this->assertSame(['to-grade'], array_map(static fn (DOMElement $a): string => $a->getAttribute('data-grades-sub'), iterator_to_array($x->query("//a[@data-grades-sub][@aria-current='page']"))));
+    }
+
+    // ---- Monitor (its Program and College tabs) and back ----
 
     public function testMonitorProgramLinksToTheProgramTabOfTheSameTerm(): void
     {
         $chair = DeanFactory::chair($this->department);
         $this->loggedInAs($chair);
 
-        $this->assertSame([site_url('chairperson/grades?tab=program&term=' . $this->term)], $this->hrefs($this->page('chairperson/monitor-program?term=' . $this->term), 'data-grade-records'));
-        $this->assertSame('View grade records →', $this->text($this->page('chairperson/monitor-program?term=' . $this->term), 'data-grade-records'));
-        $this->assertSame([site_url('chairperson/grades?tab=program')], $this->hrefs($this->page('chairperson/monitor-program'), 'data-grade-records'), 'any term: the Grades page picks its own');
+        $this->assertSame([site_url('grades?tab=program&term=' . $this->term)], $this->hrefs($this->page('monitor?tab=program&term=' . $this->term), 'data-grade-records'));
+        $this->assertSame('View grade records →', $this->text($this->page('monitor?tab=program&term=' . $this->term), 'data-grade-records'));
+        $this->assertSame([site_url('grades?tab=program')], $this->hrefs($this->page('monitor?tab=program&term=all'), 'data-grade-records'), 'any term: the Grades page picks its own');
     }
 
     public function testMonitorProgramDrawsNoGradeRecordsLinkWithoutCoursesViewAsChairperson(): void
@@ -291,7 +342,7 @@ final class GradesEntryLinksTest extends RouteTestCase
         $this->clear('chairperson', 'courses.view');
         $this->loggedInAs($chair);
 
-        $x = $this->page('chairperson/monitor-program?term=' . $this->term);
+        $x = $this->page('monitor?tab=program&term=' . $this->term);
 
         $this->assertSame([], $this->hrefs($x, 'data-grade-records'), 'the Grades page would refuse them');
     }
@@ -301,11 +352,11 @@ final class GradesEntryLinksTest extends RouteTestCase
         $dean = DeanFactory::dean($this->institution, $this->college);
         $this->loggedInAs($dean);
 
-        $x = $this->page('dean/monitor-college?term=' . $this->term);
+        $x = $this->page('monitor?tab=college&term=' . $this->term);
 
-        $this->assertSame([site_url('dean/grades?term=' . $this->term)], $this->hrefs($x, 'data-grade-records'));
+        $this->assertSame([site_url('grades?tab=college&term=' . $this->term)], $this->hrefs($x, 'data-grade-records'));
         $this->assertSame('View grade records →', $this->text($x, 'data-grade-records'));
-        $this->assertSame([site_url('dean/grades')], $this->hrefs($this->page('dean/monitor-college'), 'data-grade-records'));
+        $this->assertSame([site_url('grades?tab=college')], $this->hrefs($this->page('monitor?tab=college&term=all'), 'data-grade-records'));
     }
 
     public function testTheDeansDrillDownIntoOneProgramLinksToTheDeansGradesNotTheChairpersons(): void
@@ -313,9 +364,9 @@ final class GradesEntryLinksTest extends RouteTestCase
         $dean = DeanFactory::dean($this->institution, $this->college);
         $this->loggedInAs($dean);
 
-        $x = $this->page("dean/monitor-college/programs/{$this->program}?term=" . $this->term);
+        $x = $this->page("monitor?tab=college&program={$this->program}&compare=course&term=" . $this->term);
 
-        $this->assertSame([site_url("dean/grades?program={$this->program}&term=" . $this->term)], $this->hrefs($x, 'data-grade-records'));
+        $this->assertSame([site_url("grades?tab=college&program={$this->program}&term=" . $this->term)], $this->hrefs($x, 'data-grade-records'));
     }
 
     public function testTheProgramTabLinksBackToMonitorProgramWithItsTerm(): void
@@ -324,9 +375,9 @@ final class GradesEntryLinksTest extends RouteTestCase
         $this->loggedInAs($chair);
 
         foreach (['', '&sub=at-risk'] as $department) {
-            $x = $this->page('chairperson/grades?tab=program&term=' . $this->term . $department);
+            $x = $this->page('grades?tab=program&term=' . $this->term . $department);
 
-            $this->assertSame([site_url('chairperson/monitor-program?term=' . $this->term)], $this->hrefs($x, 'data-view-analytics'), $department);
+            $this->assertSame([site_url('monitor?tab=program&term=' . $this->term)], $this->hrefs($x, 'data-view-analytics'), $department);
             $this->assertSame('View analytics →', $this->text($x, 'data-view-analytics'));
         }
     }
@@ -338,11 +389,11 @@ final class GradesEntryLinksTest extends RouteTestCase
         CourseFactory::assignInstructor($this->offering, $chair);
         $this->loggedInAs($chair);
 
-        $this->assertSame([], $this->hrefs($this->page('chairperson/grades?tab=mine&term=' . $this->term), 'data-view-analytics'), 'My sections is not analytics');
+        $this->assertSame([], $this->hrefs($this->page('grades?tab=my-sections&term=' . $this->term), 'data-view-analytics'), 'My sections is not analytics');
 
         $this->clear('chairperson', 'program.monitor');
 
-        $this->assertSame([], $this->hrefs($this->page('chairperson/grades?term=' . $this->term), 'data-view-analytics'));
+        $this->assertSame([], $this->hrefs($this->page('grades?term=' . $this->term), 'data-view-analytics'));
     }
 
     public function testTheDeansPageLinksBackToMonitorCollegeWithItsTermAndKeepsItThere(): void
@@ -350,13 +401,13 @@ final class GradesEntryLinksTest extends RouteTestCase
         $dean = DeanFactory::dean($this->institution, $this->college);
         $this->loggedInAs($dean);
 
-        $back = $this->hrefs($this->page('dean/grades?term=' . $this->term), 'data-view-analytics');
+        $back = $this->hrefs($this->page('grades?tab=college&term=' . $this->term), 'data-view-analytics');
 
-        $this->assertSame([site_url('dean/monitor-college?term=' . $this->term)], $back);
+        $this->assertSame([site_url('monitor?tab=college&term=' . $this->term)], $back);
 
         // And from there the way forward carries the same term: the round trip keeps it.
-        $forward = $this->hrefs($this->page('dean/monitor-college?term=' . $this->term), 'data-grade-records');
+        $forward = $this->hrefs($this->page('monitor?tab=college&term=' . $this->term), 'data-grade-records');
 
-        $this->assertSame([site_url('dean/grades?term=' . $this->term)], $forward);
+        $this->assertSame([site_url('grades?tab=college&term=' . $this->term)], $forward);
     }
 }

@@ -43,7 +43,8 @@ final class DeanCoursesPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $response = $this->call('GET', '/dean/courses' . $query)->response();
+        // The dean's list is the My college tab of the one Courses page (D25).
+        $response = $this->call('GET', '/courses?tab=college' . ($query === '' ? '' : '&' . ltrim($query, '?')))->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
@@ -110,8 +111,8 @@ final class DeanCoursesPageTest extends RouteTestCase
         $body = html_entity_decode($this->page('?per_page=2&sort=name&dir=desc'));
 
         $this->assertStringContainsString('Page 1 of 2', $body);
-        $this->assertMatchesRegularExpression('/href="[^"]*dean\/courses\?[^"]*page=2/', $body);
-        $this->assertMatchesRegularExpression('/href="[^"]*dean\/courses\?[^"]*dir=desc[^"]*page=2/', $body);
+        $this->assertMatchesRegularExpression('/href="[^"]*courses\?tab=college[^"]*page=2/', $body);
+        $this->assertMatchesRegularExpression('/href="[^"]*courses\?tab=college[^"]*dir=desc[^"]*page=2/', $body);
     }
 
     public function testNonsenseInTheAddressIsIgnoredNotAnError(): void
@@ -140,7 +141,7 @@ final class DeanCoursesPageTest extends RouteTestCase
     {
         $this->loggedInAs(CourseFactory::user('dean'));
 
-        $response = $this->call('GET', '/dean/courses')->response();
+        $response = $this->call('GET', '/courses')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
@@ -148,6 +149,6 @@ final class DeanCoursesPageTest extends RouteTestCase
 
     public function testTheAppsMenuHasACoursesTileForTheDean(): void
     {
-        $this->assertStringContainsString('dean/courses', $this->page());
+        $this->assertStringContainsString(site_url('courses?tab=college'), $this->page());
     }
 }

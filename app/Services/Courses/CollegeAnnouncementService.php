@@ -479,16 +479,16 @@ class CollegeAnnouncementService
     {
         $people = $this->recipients($row);
 
-        // Each one is sent to their own page for it, by the highest role they are reached as, and told once.
+        // Each one is told once, by the highest role they are reached as; the link is the one Announcements page (D31).
         $byArea = ['chairperson' => $people['chairpersons'], 'instructor' => $people['instructors'], 'student' => $people['students']];
         $told   = [];
         $count  = 0;
 
-        foreach ($byArea as $area => $users) {
+        foreach ($byArea as $users) {
             $users = array_values(array_diff($users, $told, [(int) $dean->id]));
             $told  = array_merge($told, $users);
 
-            $count += $this->notifications->sendToMany($users, 'college_announcement', $row['title'], mb_strimwidth((string) $row['message'], 0, 140, '…'), "college-announcement:{$row['id']}", (int) $row['institution_id'], site_url($area . '/announcements'));
+            $count += $this->notifications->sendToMany($users, 'college_announcement', $row['title'], mb_strimwidth((string) $row['message'], 0, 140, '…'), "college-announcement:{$row['id']}", (int) $row['institution_id'], site_url('announcements'));
         }
 
         return $count;

@@ -19,7 +19,7 @@ final class DarkModeToggleTest extends RouteTestCase
         $this->loggedInAs(CourseFactory::user('student'));
         $this->withSession();
 
-        $body = $this->step('GET', 'student/calendar')->response()->getBody();
+        $body = $this->step('GET', 'calendar')->response()->getBody();
 
         $this->assertStringContainsString('<html lang="en" data-themeable>', $body);
         $this->assertStringContainsString('data-theme-toggle', $body);
@@ -45,7 +45,7 @@ final class DarkModeToggleTest extends RouteTestCase
         $this->loggedInAs(CourseFactory::user('student'));
         $this->withSession();
 
-        $body = $this->step('GET', 'student/calendar')->response()->getBody();
+        $body = $this->step('GET', 'calendar')->response()->getBody();
 
         $this->assertStringContainsString("localStorage.getItem('mentora-theme') === 'dark'", $body);
         $this->assertStringContainsString("root.hasAttribute('data-themeable')", $body);

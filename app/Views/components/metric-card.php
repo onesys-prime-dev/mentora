@@ -16,6 +16,7 @@
 |   value_html   string            …pre-escaped markup (e.g. a grade pill)
 |   detail       string            supporting line
 |   detail_attrs string            extra attributes for the detail line (JS hooks)
+|   extra_html   string            pre-escaped markup under the detail line (Monitor's trend)
 |   icon         string            registry name from icon_helper
 |   tone         neutral|warning|danger|success
 |   size         default|prominent (Grades uses prominent)
@@ -101,6 +102,8 @@ $surface = 'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded
             <?= esc($detail) ?>
         </p>
     <?php endif; ?>
+
+    <?= $extra_html ?? '' ?>
 
 </<?= $tag ?>>
 </div>

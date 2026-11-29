@@ -169,7 +169,7 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
     public function testOverridesWaitingForTheDeanAreCounted(): void
     {
         $this->assertSame(1, $this->attention()['overrides']['count']);
-        $this->assertStringEndsWith('dean/approvals', $this->attention()['overrides']['url']);
+        $this->assertStringEndsWith('/approvals?tab=college', $this->attention()['overrides']['url']);
     }
 
     public function testSectionsReadyAndHoldingUpSignOffAreCountedAndAgreeWithTheSignOffBoard(): void

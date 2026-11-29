@@ -13,6 +13,7 @@ use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
 use Tests\Support\GradeFactory;
 use Tests\Support\PeopleFactory;
+use Tests\Support\MovedGradesPage;
 use Tests\Support\RouteTestCase;
 
 /**
@@ -25,6 +26,8 @@ use Tests\Support\RouteTestCase;
  */
 final class ChairpersonGradesPageTest extends RouteTestCase
 {
+    use MovedGradesPage;
+
     /** @var array{institution: int, college: int} */
     private array $unit;
 
@@ -159,7 +162,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/grades' . ($query !== '' ? '?' . $query : ''));
+        $result = $this->getMovedGrades('chairperson/grades' . ($query !== '' ? '?' . $query : ''));
         $result->assertStatus(200);
 
         return $result;
@@ -231,7 +234,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
         $this->loggedInAs($this->chair);
 
         try {
-            $this->get('chairperson/grades?' . $query);
+            $this->getMovedGrades('chairperson/grades?' . $query);
             $this->fail("chairperson/grades?{$query} should be a 404");
         } catch (PageNotFoundException) {
             $this->addToAssertionCount(1);
@@ -253,14 +256,14 @@ final class ChairpersonGradesPageTest extends RouteTestCase
         $x      = $this->xpath($result);
 
         $result->assertSee("Your sections and your program's.");
-        $this->assertSame(['My sections', 'Program'], $this->texts($x, "//*[@data-grades-tab]"));
-        $this->assertSame('mine', $x->query("//*[@data-grades-tab][@aria-current='page']")->item(0)->getAttribute('data-grades-tab'), 'teaching a chaired section opens on My sections');
+        $this->assertSame(['My sections', 'Program'], $this->texts($x, '//*[@data-tabs]//a'));
+        $this->assertSame(['My sections'], $this->texts($x, "//*[@data-tabs]//a[@aria-current='page']"), 'teaching a chaired section opens on My sections');
         $this->assertSame(['gradebook', 'to-grade', 'at-risk'], $this->attributes($x, '//*[@data-grades-sub]', 'data-grades-sub'));
         $this->assertSame(['Gradebook', 'To grade', 'At risk'], $this->texts($x, '//*[@data-grades-sub]/*[@data-department-label]'));
 
         // The instructor's cards, for the sections they teach in the program, opening on the busiest.
         $this->assertSame([(string) $ready, (string) $busy], $this->attributes($x, '//*[@data-section-card]', 'data-section-card'));
-        $this->assertSame(['mine'], array_values(array_unique(array_map(fn (string $h): string => $this->queryOf($h)['tab'] ?? '', $this->attributes($x, '//*[@data-section-card]', 'href')))));
+        $this->assertSame(['my-sections'], array_values(array_unique(array_map(fn (string $h): string => $this->queryOf($h)['tab'] ?? '', $this->attributes($x, '//*[@data-section-card]', 'href')))));
 
         $grid = $x->query('//*[@data-grades-grid]')->item(0);
         $this->assertSame(site_url("chairperson/api/courses/{$busy}"), $grid->getAttribute('data-api-base'));
@@ -276,7 +279,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
         $x    = $this->xpath($this->open('tab=mine&sub=to-grade'));
         $href = $x->query('//*[@data-to-grade-row]//a[@data-grade-link]')->item(0)->getAttribute('href');
         $this->assertStringStartsWith(site_url("chairperson/courses/{$busy}/course-it102/assessments"), html_entity_decode($href));
-        $this->assertSame((string) parse_url(site_url('chairperson/grades'), PHP_URL_PATH) . '?tab=mine&sub=to-grade&term=' . $this->term, $this->queryOf($href)['return']);
+        $this->assertSame((string) parse_url(site_url('grades'), PHP_URL_PATH) . '?tab=my-sections&sub=to-grade&term=' . $this->term, $this->queryOf($href)['return']);
         $this->assertSame('to-grade', $x->query("//*[@data-grades-sub][@aria-current='page']")->item(0)->getAttribute('data-grades-sub'));
 
         $this->open('tab=mine&sub=at-risk')->assertSee('No one is at risk');
@@ -290,7 +293,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
         foreach (['', 'tab=mine', 'tab=nonsense'] as $query) {
             $x = $this->xpath($this->open($query));
 
-            $this->assertSame(0, $x->query('//*[@data-grades-tab]')->length, "only one tab, so no tab bar ({$query})");
+            $this->assertSame(0, $x->query('//*[@data-tabs]')->length, "only one tab, so no tab bar ({$query})");
             $this->assertSame('Program', $this->text($x->query('//*[@data-grades-tab-label]')->item(0)));
             $this->assertSame(['Sections', 'At risk'], $this->texts($x, '//*[@data-grades-sub]/*[@data-department-label]'));
             $this->assertSame([(string) $offering], $this->attributes($x, '//a[@data-program-row]', 'data-section-id'));
@@ -308,7 +311,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
         $x      = $this->xpath($result);
 
         $result->assertSee('No sections this term');
-        $this->assertSame(0, $x->query('//*[@data-grades-tab] | //*[@data-load-error] | //*[@data-program-row] | //*[@data-tracker]')->length);
+        $this->assertSame(0, $x->query('//*[@data-tabs] | //*[@data-load-error] | //*[@data-program-row] | //*[@data-tracker]')->length);
         $this->assertSame('My sections', $this->text($x->query('//*[@data-grades-tab-label]')->item(0)));
 
         $mine = $this->section('IT102', 'A', $this->chair);
@@ -316,7 +319,7 @@ final class ChairpersonGradesPageTest extends RouteTestCase
 
         $x = $this->xpath($this->open('tab=program'));
         $this->assertSame([(string) $mine], $this->attributes($x, '//*[@data-section-card]', 'data-section-card'));
-        $this->assertSame(0, $x->query('//*[@data-grades-tab] | //*[@data-program-row] | //*[@data-nudge] | //*[@data-download-program]')->length);
+        $this->assertSame(0, $x->query('//*[@data-tabs] | //*[@data-program-row] | //*[@data-nudge] | //*[@data-download-program]')->length);
         $this->assertSame(['Gradebook', 'To grade', 'At risk'], $this->texts($x, '//*[@data-grades-sub]/*[@data-department-label]'));
     }
 

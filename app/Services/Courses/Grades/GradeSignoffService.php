@@ -322,18 +322,20 @@ class GradeSignoffService
      */
     public function board(User $dean, ?int $termId): array
     {
-        return $this->boardFor((new DeanAccessService())->programIds($dean), $termId, 'dean');
+        return $this->boardFor((new DeanAccessService())->programIds($dean), $termId, 'dean', (int) $dean->id);
     }
 
     /**
      * The sign-off board for a set of programs: the dean's college, or the administrator's colleges with
      * no dean who may sign off (adminProgramIds). Its course links point into the area ('dean', 'institution').
+     * With a viewer, each section says whether they teach it (`self_review`): signing it off is then
+     * self-reviewed, by the same check signOff() stores as `signed_self` (D6).
      *
      * @param list<int> $programIds
      *
      * @return array{terms: list<array<string, mixed>>, term: ?int, programs: list<array<string, mixed>>}
      */
-    public function boardFor(array $programIds, ?int $termId, string $area): array
+    public function boardFor(array $programIds, ?int $termId, string $area, ?int $viewerId = null): array
     {
         $terms = (new MonitorProgramService())->termsForPrograms($programIds);
 
@@ -373,6 +375,8 @@ class GradeSignoffService
                 'grades_url'     => site_url($area . '/courses/' . (int) $row['offering_id'] . '/' . url_title((string) $row['course_title'], '-', true) . '/grades'),
                 'signed_by_name' => $status['signoff']['signed_by_name'] ?? null,
                 'signed_at'      => $status['signoff']['signed_at'] ?? null,
+                'signed_self'    => (bool) ($status['signoff']['signed_self'] ?? false),
+                'self_review'    => $viewerId !== null && in_array($viewerId, $this->instructorsOf((int) $row['offering_id']), true),
             ];
         }
 

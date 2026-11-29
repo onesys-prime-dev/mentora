@@ -134,11 +134,12 @@ $touch   = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11';
         <div class="rounded-2xl bg-white/70">
             <?= view('components/empty-state', ['icon' => 'user', 'title' => 'No people yet', 'text' => 'Invite the first person to get started.'], ['saveData' => false]) ?>
         </div>
-        <div class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#C33939]/30 bg-white px-8 py-10 text-center" role="alert">
-            <?= icon('warning', 'h-10 w-10 text-[#C33939]') ?>
-            <span class="text-sm font-semibold text-[#1A1C1E]">We could not load the people</span>
-            <span class="text-xs text-[#646464]">Something went wrong on our side. Nothing has been lost.</span>
-            <a href="<?= site_url('ui-kit') ?>" class="<?= $primary ?>">Try again</a>
+        <?= view('components/error-state', ['title' => 'We could not load the people', 'text' => 'Something went wrong on our side. Nothing has been lost.', 'retryUrl' => site_url('ui-kit')], ['saveData' => false]) ?>
+        <div class="flex flex-wrap items-center gap-3" data-kit="buttons">
+            <?= view('components/button', ['label' => 'Primary'], ['saveData' => false]) ?>
+            <?= view('components/button', ['label' => 'Outline', 'variant' => 'outline'], ['saveData' => false]) ?>
+            <?= view('components/button', ['label' => 'Small link', 'variant' => 'outline', 'size' => 'sm', 'href' => site_url('ui-kit')], ['saveData' => false]) ?>
+            <?= view('components/button', ['label' => 'Submit', 'type' => 'submit', 'attrs' => ['disabled' => true]], ['saveData' => false]) ?>
         </div>
     </section>
 

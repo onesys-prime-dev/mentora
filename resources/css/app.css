@@ -18,6 +18,31 @@
     --color-brand-tint: #F2F7FF;
     --color-accent: #2E7D4F;
 
+    /* Status colours: the text/icon colour, and its soft background (-tint). Dark values: html[data-theme="dark"] below. */
+    --color-warn: #946200;
+    --color-warn-tint: #FFF1D6;
+    --color-danger: #C33939;
+    --color-danger-tint: #FDEDEC;
+    --color-success: #2B7549;
+    --color-success-tint: #E8F5EC;
+    --color-neutral: #646464;
+    --color-neutral-tint: #F1F1F1;
+
+    /* Role colours (D28): the role chips of the Calendar and the Schedule, and the edge of each role's events. */
+    --color-role-instructor: #2B7549;
+    --color-role-instructor-tint: #E8F3EC;
+    --color-role-student: #6B3FA0;
+    --color-role-student-tint: #F1EAFB;
+    --color-role-chairperson: #0040A6;
+    --color-role-chairperson-tint: #F2F7FF;
+    --color-role-parent: #946200;
+    --color-role-parent-tint: #FFF4D6;
+    /* More than one child: the parent's amber, then these, in the order of the chips. */
+    --color-role-child-b: #0E7490;
+    --color-role-child-b-tint: #E3F4F8;
+    --color-role-child-c: #B02A6B;
+    --color-role-child-c-tint: #FBE9F2;
+
     --font-sans:
         "Poppins",
         system-ui,
@@ -529,6 +554,28 @@ html[data-theme="dark"] {
     --dk-brand: #8ab4ff;
     --dk-brand-strong: #b5cfff;
     --dk-brand-tint: #1b2740;
+
+    --color-warn: #f0b84d;
+    --color-warn-tint: #3a2c0e;
+    --color-danger: #ff8a80;
+    --color-danger-tint: #3b1a1d;
+    --color-success: #6fd08f;
+    --color-success-tint: #14301f;
+    --color-neutral: #b8bfcc;
+    --color-neutral-tint: #232a38;
+
+    --color-role-instructor: #6fd08f;
+    --color-role-instructor-tint: #14301f;
+    --color-role-student: #c9a8f5;
+    --color-role-student-tint: #2a2040;
+    --color-role-chairperson: #8ab4ff;
+    --color-role-chairperson-tint: #1b2740;
+    --color-role-parent: #f0b84d;
+    --color-role-parent-tint: #3a2c0e;
+    --color-role-child-b: #67d4ea;
+    --color-role-child-b-tint: #12303a;
+    --color-role-child-c: #f59ac4;
+    --color-role-child-c-tint: #3a1a2b;
 }
 
 html[data-theme="dark"] body {

@@ -10,6 +10,7 @@ use CodeIgniter\Test\TestResponse;
 use Tests\Support\CourseFactory;
 use Tests\Support\GradeFactory;
 use Tests\Support\PeopleFactory;
+use Tests\Support\MovedGradesPage;
 use Tests\Support\RouteTestCase;
 
 /**
@@ -21,6 +22,8 @@ use Tests\Support\RouteTestCase;
  */
 final class StudentGradesPageTest extends RouteTestCase
 {
+    use MovedGradesPage;
+
     private int $institution;
 
     private User $student;
@@ -127,7 +130,7 @@ final class StudentGradesPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->student);
 
-        $result = $this->get('student/grades' . ($query !== '' ? '?' . $query : ''));
+        $result = $this->getMovedGrades('student/grades' . ($query !== '' ? '?' . $query : ''));
         $result->assertStatus(200);
 
         return $result;
@@ -367,7 +370,7 @@ final class StudentGradesPageTest extends RouteTestCase
         foreach ($x->query('//select[@data-term-select]/option') as $option) {
             $values[] = $option->getAttribute('value');
         }
-        $this->assertContains(site_url('student/grades') . '?term=' . $this->term, $values);
+        $this->assertContains(site_url('grades') . '?tab=my-grades&term=' . $this->term, $values);
     }
 
     public function testAnUnknownTermFallsBackToTheDefault(): void
@@ -471,13 +474,13 @@ final class StudentGradesPageTest extends RouteTestCase
         session()->set('impersonation', ['target_id' => (int) $this->student->id, 'reason' => 'Checking the grades', 'started_at' => time(), 'expires_at' => time() + 600]);
         $this->withSession();
 
-        $this->get('student/grades')->assertStatus(200);
+        $this->getMovedGrades('student/grades')->assertStatus(200);
         $this->assertSame(0, db_connect()->table('grades_seen')->countAllResults());
 
         session()->remove(['impersonator_id', 'impersonation']);
         $this->withSession();
 
-        $this->get('student/grades')->assertStatus(200);
+        $this->getMovedGrades('student/grades')->assertStatus(200);
         $this->assertSame(1, db_connect()->table('grades_seen')->countAllResults(), 'their own look is remembered');
     }
 

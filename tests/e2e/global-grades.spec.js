@@ -11,7 +11,7 @@ import { accounts } from "./support/sign-in.js";
 async function instructorOnGrades(browser) {
     const page = await (await browser.newContext()).newPage();
     await signInAs(page, accounts.instructor, "instructor");
-    await page.goto("/instructor/grades");
+    await page.goto("/grades?tab=my-sections");
     await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
     return page;
 }
@@ -26,7 +26,7 @@ test("TC-GGR-01 Instructor opens Grades from the Apps menu, switches sections an
     // The Grades tile in the Apps menu leads to the page.
     await page.getByRole("button", { name: /apps/i }).first().click();
     await page.locator("[data-app-tile='grades']").first().click();
-    await expect(page).toHaveURL(/\/instructor\/grades$/);
+    await expect(page).toHaveURL(/\/grades\?tab=my-sections$/);
 
     // The busiest section (most work waiting) is selected and its grid is shown.
     await expect(card(page, "IT101-A")).toHaveAttribute("aria-current", "true");
@@ -55,7 +55,7 @@ test("TC-GGR-01 Instructor opens Grades from the Apps menu, switches sections an
     await expect(page.locator("[data-section-actions] [data-action-label]")).toHaveText("IT101-B");
 
     // Reload: the score was saved, not lost.
-    await page.goto("/instructor/grades");
+    await page.goto("/grades?tab=my-sections");
     await gridReady(page);
     await expect(score).toHaveValue(typed);
 
@@ -71,10 +71,11 @@ test("TC-GGR-01 Instructor opens Grades from the Apps menu, switches sections an
 test("TC-GGR-02 Grade work opened from To grade leads back to the same queue", async ({ browser }) => {
     const page = await instructorOnGrades(browser);
 
-    await page.locator("[data-grades-tab='to-grade']").click();
+    await page.locator("[data-grades-sub='to-grade']").click();
     await expect(page.locator("[data-to-grade-row]").first()).toBeVisible();
 
     // Filter to quizzes; the queue narrows.
+    await page.waitForLoadState("networkidle"); // the page script binds the controls once it has loaded
     await page.locator("#grades-type").selectOption({ label: "Quiz" });
     await expect(page).toHaveURL(/type=quiz/);
     const rows = page.locator("[data-to-grade-row]");
@@ -98,7 +99,7 @@ test("TC-GGR-02 Grade work opened from To grade leads back to the same queue", a
     await back.click();
 
     // On the queue, with the same filter.
-    await expect(page).toHaveURL(/\/instructor\/grades\?.*tab=to-grade/);
+    await expect(page).toHaveURL(/\/grades\?.*sub=to-grade/);
     await expect(page).toHaveURL(/type=quiz/);
     await expect(page.locator("#grades-type option:checked")).toHaveText("Quiz");
     await expect(page.locator("[data-to-grade-row]")).toHaveCount(1);
@@ -116,8 +117,10 @@ test("TC-GGR-03 Finalize ready sections finalizes the ready one and names the sk
     expect(runSql(`UPDATE enrollments SET status = 'dropped' WHERE offering_id = ${offeringA} AND status = 'enrolled'`)).toContain("ok (5 row(s))");
 
     try {
-        await page.goto("/instructor/grades");
+        await page.goto("/grades?tab=my-sections");
         await expect(page.locator("[data-ready-count]")).toHaveText("2");
+        await page.waitForLoadState("networkidle"); // the page script binds the controls once it has loaded
+
         expect(runSql(`UPDATE course_offerings SET status = 'completed' WHERE id = ${offeringA} AND status = 'active'`)).toContain("ok (1 row(s))");
         await page.locator("[data-finalize-ready]").click();
         await expect(dialog).toBeVisible();

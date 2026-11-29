@@ -221,6 +221,18 @@ final class SchedulerCheckTest extends DatabaseTestCase
         $this->assertSame(2, $this->told($this->admins[0], 'Scheduled job stopped: backup:run'));
     }
 
+    public function testANewlyInstalledJobBeforeItsFirstRunAlarmsNobody(): void
+    {
+        setting()->forget('Monitoring.monitorSnapshotAt');
+        ScheduledJobs::recordInstalled(['monitor:snapshot'], $this->now - 3600);
+
+        $result = (new SchedulerCheck())->run($this->now);
+
+        $this->assertSame([], $result['stale']);
+        $this->assertSame(0, $result['alerted']);
+        $this->assertSame(0, $this->told($this->admins[0], 'Scheduled job stopped: monitor:snapshot'));
+    }
+
     public function testAJobThatNeverReportedSaysSo(): void
     {
         setting()->forget('Monitoring.exportsRunAt');

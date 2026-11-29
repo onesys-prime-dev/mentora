@@ -21,11 +21,15 @@ final class CourseGridContainerTest extends CIUnitTestCase
 
     public function testBothGridsAreContainerQueryGrids(): void
     {
-        $page = file_get_contents(APPPATH . 'Views/pages/courses/index.php');
+        // The grids are in the Teaching/Enrolled block of the one Courses page (D25); its head is page-head (text-fluid-h1).
+        $head = file_get_contents(APPPATH . 'Views/pages/courses/index.php');
+        $page = file_get_contents(APPPATH . 'Views/pages/courses/partials/own-block.php');
 
         $this->assertSame(2, substr_count($page, 'grid grid-cols-1 gap-5 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4'));
         $this->assertSame(2, substr_count($page, '<div class="@container w-full min-w-0">'));
-        $this->assertStringContainsString('text-fluid-h1', $page);
+        $this->assertStringContainsString("view('components/page-head'", $head);
+        $this->assertStringContainsString('text-fluid-h1', file_get_contents(APPPATH . 'Views/components/page-head.php'));
+        $page .= $head;
 
         // Leading space: "@3xl:grid-cols-3" contains "xl:grid-cols-3".
         foreach ([' sm:grid-cols-2', ' xl:grid-cols-3', ' 2xl:grid-cols-4', ' text-2xl'] as $old) {

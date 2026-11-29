@@ -62,7 +62,8 @@ final class AccessMatrixTest extends RouteTestCase
             $response = $this->get($uri);
 
             if (in_array($area, $reached, true)) {
-                $response->assertStatus(200, "{$uri} should open for " . implode('+', $roles));
+                // An area's old Courses list now sends its person on to their tab of /courses (D25).
+                $response->assertStatus(str_ends_with($uri, '/courses') ? 301 : 200, "{$uri} should open for " . implode('+', $roles));
             } else {
                 $response->assertStatus(302, "{$uri} should turn away " . implode('+', $roles));
             }
@@ -86,12 +87,12 @@ final class AccessMatrixTest extends RouteTestCase
         $this->loggedInAs($person);
 
         for ($i = 0; $i < 2; $i++) {
-            $chair = $this->get('/chairperson/courses');
+            $chair = $this->get('/courses?tab=department');
             $chair->assertStatus(200);
             $chair->assertSee('Chaired Here');
             $chair->assertDontSee('Taught Elsewhere');
 
-            $teach = $this->get('/instructor/courses');
+            $teach = $this->get('/courses?tab=teaching');
             $teach->assertStatus(200);
             $teach->assertSee('Taught Elsewhere');
             $teach->assertDontSee('Chaired Here');

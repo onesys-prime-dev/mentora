@@ -13,7 +13,7 @@ const studentId = 1;
 async function studentOnGrades(browser) {
     const page = await (await browser.newContext()).newPage();
     await signInAs(page, accounts.student1, "student");
-    await page.goto("/student/grades");
+    await page.goto("/grades?tab=my-grades");
     await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
     return page;
 }
@@ -47,7 +47,7 @@ test("TC-GGR-04 Student opens Grades from the Apps menu, sees the term and expan
 
         await page.getByRole("button", { name: /apps/i }).first().click();
         await page.locator("[data-app-tile='grades']").first().click();
-        await expect(page).toHaveURL(/\/student\/grades$/);
+        await expect(page).toHaveURL(/\/grades\?tab=my-grades$/);
 
         await expect(page.locator("[data-term-line]")).toContainText("1st Semester");
         await expect(page.locator("[data-term-line]")).toContainText("2 courses");
@@ -68,6 +68,8 @@ test("TC-GGR-04 Student opens Grades from the Apps menu, sees the term and expan
 
         // Expand: the breakdown loads in place.
         const toggle = it101.locator("[data-disclosure]");
+        await page.waitForLoadState("networkidle"); // the page script binds the controls once it has loaded
+
         await toggle.click();
         await expect(toggle).toHaveAttribute("aria-expanded", "true");
         const slot = it101.locator("[data-breakdown-slot]");
@@ -123,7 +125,7 @@ test("TC-GGR-05 Student changes term with the picker", async ({ browser }) => {
         await expect(page.locator("[data-term-line]")).toContainText("1st Semester");
 
         await page.locator("#grades-term").selectOption({ label: "Summer (2025-2026)" });
-        await expect(page).toHaveURL(/\/student\/grades\?term=\d+$/);
+        await expect(page).toHaveURL(/\/grades\?tab=my-grades&term=\d+$/);
 
         // A finished term: "ended", and only its own course.
         await expect(page.locator("[data-term-line]")).toContainText("Summer");
@@ -148,7 +150,7 @@ test("TC-GGR-06 A grade changed by the instructor shows Changed once", async ({ 
     // The instructor changes a graded manual score of student 1 in IT101-A.
     const instructor = await (await browser.newContext()).newPage();
     await signInAs(instructor, accounts.instructor, "instructor");
-    await instructor.goto("/instructor/grades");
+    await instructor.goto("/grades?tab=my-sections");
     await expect(instructor.locator("[data-grades-grid] [data-gradebook-roster]")).toBeVisible();
 
     const field = instructor.locator(`[data-roster-row][data-student-id="${studentId}"] [data-manual-score-input]`).first();

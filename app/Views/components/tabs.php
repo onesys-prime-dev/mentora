@@ -5,7 +5,8 @@
 | Tabs — sub-views of one page, each its own address
 |--------------------------------------------------------------------------
 | Params: tabs (required): list of ['label', 'href', 'active' => bool,
-| 'count' => int|null], ariaLabel.
+| 'count' => int|null, 'countLabel' => string|null (read after the count by
+| screen readers, e.g. "3 open")], ariaLabel.
 |
 | Real links, not script: the back button, bookmarks and "open in new tab" all
 | behave. The current one is marked with aria-current.
@@ -28,7 +29,7 @@ $ariaLabel = $ariaLabel ?? 'Sections';
                     <?= $active ? 'aria-current="page"' : '' ?>>
                     <?= esc($tab['label']) ?>
                     <?php if (isset($tab['count']) && $tab['count'] !== null): ?>
-                        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-[#646464]"><?= esc((string) $tab['count']) ?></span>
+                        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-[#646464]"><?= esc((string) $tab['count']) ?><?php if (! empty($tab['countLabel'])): ?><span class="sr-only"> <?= esc($tab['countLabel']) ?></span><?php endif; ?></span>
                     <?php endif; ?>
                 </a>
             </li>

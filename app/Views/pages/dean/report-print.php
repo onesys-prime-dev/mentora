@@ -47,7 +47,7 @@ $query = http_build_query((array) service('request')->getGet());
 
 <div class="printbar">
     <button type="button" onclick="window.print()">Print or save as PDF</button>
-    <a class="back" href="<?= esc(site_url('dean/monitor-college') . ($query === '' ? '' : '?' . $query), 'attr') ?>">Back to Monitor College</a>
+    <a class="back" href="<?= esc(site_url('monitor') . '?tab=college' . ($query === '' ? '' : '&' . $query), 'attr') ?>">Back to Monitor</a>
 </div>
 
 <h1><?= esc($report['college']) ?>: college report</h1>

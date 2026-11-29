@@ -231,13 +231,16 @@ final class AuthFlowTest extends RouteTestCase
 
     public function testEachRoleReachesItsOwnCoursesPage(): void
     {
+        // The area's own list sends them on to their tab of the one Courses page (D25), which opens.
         $this->loggedInAs(CourseFactory::user('student'));
-        $this->assertSame(200, $this->get('student/courses')->response()->getStatusCode());
+        $this->assertSame(301, $this->get('student/courses')->response()->getStatusCode());
+        $this->assertSame(200, $this->get('courses?tab=enrolled')->response()->getStatusCode());
 
         auth()->logout();
 
         $this->loggedInAs(CourseFactory::user('instructor'));
-        $this->assertSame(200, $this->get('instructor/courses')->response()->getStatusCode());
+        $this->assertSame(301, $this->get('instructor/courses')->response()->getStatusCode());
+        $this->assertSame(200, $this->get('courses?tab=teaching')->response()->getStatusCode());
     }
 
     /*

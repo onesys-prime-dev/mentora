@@ -2,7 +2,7 @@
 // follows the students linked to them, read-only. Demo data: parent1 follows student1 (Juan, in
 // IT101-A and IT102-A) and student5 (Michael, in IT101-A and IT201-A); parent2 follows nobody.
 import { expect, test } from "@playwright/test";
-import { signInAs } from "./support/course.js";
+import { openTab, signInAs } from "./support/course.js";
 import { accounts, submitLoginForm } from "./support/sign-in.js";
 
 /** The ids of the children in the dashboard's switcher, by name. */
@@ -23,6 +23,7 @@ test("TC-PRT-01 A parent lands on the dashboard and can switch between their chi
     await expect(page.getByText("Introduction to Computing").first()).toBeVisible();
 
     const ids = await childIds(page);
+    await page.waitForLoadState("networkidle"); // the page script makes the switcher navigate once it has loaded
     await switcher.selectOption({ label: await switcher.locator("option").last().innerText() });
     await expect(page).toHaveURL(new RegExp(`/parent/children/(${ids.Juan}|${ids.Michael})$`));
 });
@@ -36,8 +37,7 @@ test("TC-PRT-02 A child's course opens read-only with exactly four tabs", async 
     await expect(tabs).toHaveText(["Overview", "Announcements", "Assessments", "Grades"]);
     await expect(page.getByText("View only").first()).toBeVisible();
 
-    await page.getByRole("tab", { name: "Grades", exact: true }).click();
-    await expect(page.getByRole("tab", { name: "Grades", exact: true })).toHaveAttribute("aria-selected", "true");
+    await openTab(page, "Grades");
     // The student's own tabs that a parent must not get are not on the page.
     await expect(page.getByRole("tab", { name: "Modules" })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Discussions" })).toHaveCount(0);
@@ -72,7 +72,7 @@ test("TC-PRT-04 A student who is not the parent's child answers 404 by direct ad
 
 test("TC-PRT-05 The calendar is read-only", async ({ page }) => {
     await signInAs(page, accounts.parent, "parent");
-    await page.goto("/parent/calendar");
+    await page.goto("/calendar");
 
     const calendar = page.locator("#calendar-app");
     await expect(calendar).toHaveAttribute("data-role", "parent");

@@ -157,7 +157,7 @@ final class InstructorDashboardTabsTest extends RouteTestCase
 
             $all = $x->query('//a[@data-view-all]');
             $this->assertSame(1, $all->length, $partial);
-            $this->assertSame(site_url('instructor/grades?tab=' . $tab), $all->item(0)->getAttribute('href'));
+            $this->assertSame(site_url('grades?tab=my-sections&sub=' . $tab), $all->item(0)->getAttribute('href'));
             $this->assertStringContainsString('lg:hidden', $all->item(0)->getAttribute('class'));
         }
     }

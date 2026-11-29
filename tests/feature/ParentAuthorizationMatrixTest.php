@@ -243,6 +243,21 @@ final class ParentAuthorizationMatrixTest extends RouteTestCase
                 continue;
             }
 
+            if ($pattern === 'parent/children/(:num)/grades') {
+                // Moved for good to the child's tab of /grades (D26), once the filters let it through.
+                $this->assertSame(301, $status, $pattern);
+
+                continue;
+            }
+
+            if (in_array($pattern, ['parent/calendar', 'parent/children/(:num)/calendar'], true)) {
+                // Moved for good to the one Calendar (D28), where the child is a chip, once the filters let it through.
+                $this->assertSame(301, $status, $pattern);
+                $this->assertSame(200, $this->call('GET', '/calendar')->response()->getStatusCode(), $pattern);
+
+                continue;
+            }
+
             if (str_ends_with($pattern, '/instructor')) {
                 // A Messages route: it does not exist while Messages is off, which is how the app ships.
                 // With it on, it is covered by ParentInstructorFeedTest.

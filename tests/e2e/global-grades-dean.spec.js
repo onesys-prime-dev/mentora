@@ -16,13 +16,14 @@ async function deanSignedIn(browser) {
     const page = await (await browser.newContext()).newPage();
     await submitLoginForm(page, DEAN.email, DEAN.password);
     await expect(page).toHaveURL(/\/dean\/dashboard$/);
+    await page.waitForLoadState("networkidle"); // the Apps menu opens once the page script has loaded
     return page;
 }
 
 async function openDeanGrades(page) {
     await page.locator("#app-menu-button").click();
     await page.locator("#app-menu-panel").locator("[data-app-tile='grades']").click();
-    await expect(page).toHaveURL(/\/dean\/grades/);
+    await expect(page).toHaveURL(/\/grades\?tab=college/);
     await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle"); // the page script binds the rows once it has loaded
 }
@@ -31,7 +32,7 @@ test("TC-GGR-13 Dean opens Grades from the Apps menu, picks a program, and opens
     const page = await deanSignedIn(browser);
     await openDeanGrades(page);
 
-    await expect(page.getByText("Every section in your college.")).toBeVisible();
+    await expect(page.getByText("The grades of what you teach and oversee, a tab for each.")).toBeVisible();
     await expect(page.locator("[data-strip-line]")).toContainText(/Finalized \d+ of \d+ · Signed off \d+ · Override requests waiting: \d+/);
     await expect(page.locator("[data-program-table]")).toBeVisible();
     await expect(page.locator("[data-program-table] [data-column-label]", { hasText: "Signed off" })).toBeVisible();
@@ -61,7 +62,7 @@ test("TC-GGR-14 The strip's Sign-off link opens Sign-off", async ({ browser }) =
     await openDeanGrades(page);
 
     await page.locator("a[data-strip-signed-off]").click();
-    await expect(page).toHaveURL(/\/dean\/signoff/);
+    await expect(page).toHaveURL(/\/signoff\?tab=college/);
 });
 
 test("TC-GGR-15 Instructor sees the waiting badge on Grades and 'All my sections' lands on that section", async ({ browser }) => {
@@ -76,7 +77,7 @@ test("TC-GGR-15 Instructor sees the waiting badge on Grades and 'All my sections
     await openCourse(page, "instructor", "IT101", "A");
     await openTab(page, "Grades");
     await page.getByRole("link", { name: "All my sections →" }).click();
-    await expect(page).toHaveURL(/\/instructor\/grades\?.*section=\d+/);
+    await expect(page).toHaveURL(/\/grades\?.*tab=my-sections.*section=\d+/);
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[data-grades-grid] [data-gradebook-roster]")).toBeVisible();
 });

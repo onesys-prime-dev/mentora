@@ -21,6 +21,8 @@ use Tests\Support\RouteTestCase;
  */
 final class InstitutionApprovalsPageTest extends RouteTestCase
 {
+    use \Tests\Support\MovedPage;
+
     private int $institution;
 
     private User $admin;
@@ -69,7 +71,7 @@ final class InstitutionApprovalsPageTest extends RouteTestCase
     {
         $this->asAdmin();
 
-        $html = (string) $this->step('GET', 'institution/approvals')->getBody();
+        $html = (string) $this->getMoved('institution/approvals', 'approvals')->getBody();
 
         $this->assertStringContainsString('Ann Lee', $html);
         $this->assertStringContainsString(site_url("institution/approvals/{$this->request}/approve"), $html);
@@ -104,7 +106,7 @@ final class InstitutionApprovalsPageTest extends RouteTestCase
         $this->loggedInAs($stranger);
         $this->withSession();
 
-        $this->assertStringNotContainsString('Ann Lee', (string) $this->step('GET', 'institution/approvals')->getBody());
+        $this->assertStringNotContainsString('Ann Lee', (string) $this->getMoved('institution/approvals', 'approvals')->getBody());
         $this->step('POST', "institution/approvals/{$this->request}/approve", ['comment' => '']);
         $this->assertSame('awaiting_institution', db_connect()->table('grade_override_requests')->where('id', $this->request)->get()->getRowArray()['status']);
     }

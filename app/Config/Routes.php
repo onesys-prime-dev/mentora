@@ -81,21 +81,54 @@ $routes->post('people/(:num)/message', 'Profiles\PersonProfileController::messag
 // here; access is decided per file by FileAccessService.
 $routes->get('files/(:num)', 'FileController::show/$1', ['filter' => 'session']);
 
+// One Courses page for every role (D25): a tab per role block; each block checks its own role's permission.
+$routes->get('courses', 'Courses\CombinedCoursesController::index', ['filter' => ['session', 'readonly']]);
+
+// One Grades page for every role (D26): a tab per role block (a child each for a parent); each block checks its own role's permission.
+$routes->get('grades', 'Grades\GradesController::index', ['filter' => ['session', 'readonly']]);
+
+// One Approvals page and one Sign-off page (D27): a tab per deciding role; each tab checks its own role's permission.
+// Only the pages merge: each tab's forms post to its role's own action routes below (R26).
+$routes->get('approvals', 'Approvals\CombinedApprovalsController::approvals', ['filter' => ['session', 'readonly']]);
+$routes->get('signoff', 'Approvals\CombinedApprovalsController::signoff', ['filter' => ['session', 'readonly']]);
+
+// One Monitor page (D29): a tab per overseeing role (College = dean, Program = chairperson); each tab checks its own
+// role's permission. The data endpoints stay on each role's own API below.
+$routes->get('monitor', 'Monitor\MonitorController::index', ['filter' => ['session', 'readonly']]);
+
+// One Announcements page (D31): what reaches the person through every role held, the dean's college posts beside it,
+// and "New announcement" for each level they may post at. Posting stays on each level's own route below (R26).
+$routes->get('announcements', 'Announcements\AnnouncementsController::index', ['filter' => ['session', 'readonly']]);
+
+// One Follow-ups page (D31, D25): a tab per sending role held; each tab's forms post to that role's own routes below.
+$routes->get('follow-ups', 'FollowUps\FollowUpsController::index', ['filter' => ['session', 'readonly']]);
+
+// One Teaching load page (D31): the dean's college, a chairperson's department(s); each tab checks its own role.
+$routes->get('teaching-load', 'TeachingLoad\TeachingLoadController::index', ['filter' => ['session', 'readonly']]);
+$routes->get('teaching-load/(:num)', 'TeachingLoad\TeachingLoadController::show/$1', ['filter' => ['session', 'readonly']]);
+
+// One Calendar and one Schedule (D28): the events and classes of every role held, a chip per role (a child each for a
+// parent). Each source is read as its role; adding and editing still go through that role's own API below.
+$routes->get('calendar', 'Calendar\CalendarController::index', ['filter' => ['session', 'readonly']]);
+$routes->get('calendar/events', 'Calendar\CalendarController::all', ['filter' => ['session', 'readonly']]);
+$routes->get('schedule', 'Schedule\ScheduleController::index', ['filter' => ['session', 'readonly']]);
+
 $routes->group('student', ['filter' => ['role:student', 'readonly']], function ($routes) {
-    // Everything that reaches this person: platform, institution, college, courses (in that order).
-    $routes->get('announcements', 'Announcements\AnnouncementsController::index');
+    // Moved to the one Announcements page (D31); this keeps old links and bookmarks working.
+    $routes->get('announcements', 'Announcements\AnnouncementsController::legacy');
     $routes->get('/', 'Dashboard\DashboardController::index');
     $routes->get('dashboard', 'Dashboard\DashboardController::index');
 
     // The student's profile moved to /profile.
     $routes->get('profile', 'Profiles\ProfileController::legacy');
 
-    $routes->get('courses', 'Courses\CourseController::index', ['filter' => 'permission:courses.view']);
+    // The list moved to /courses (D25); this keeps old links and bookmarks working.
+    $routes->get('courses', 'Courses\CombinedCoursesController::legacy/enrolled', ['filter' => 'permission:courses.view']);
     $routes->get('courses/(:num)/(:segment)', 'Courses\CourseController::redirect/$1/$2', ['filter' => ['permission:courses.view', 'coursemember:student']]);
     $routes->get('courses/(:num)/(:segment)/modules/items/(:num)', 'Courses\CourseController::view/$1/$2/modules/$3', ['filter' => ['permission:courses.view', 'coursemember:student']]);
     $routes->get('courses/(:num)/(:segment)/(:segment)', 'Courses\CourseController::view/$1/$2/$3', ['filter' => ['permission:courses.view', 'coursemember:student']]);
 
-    $routes->get('calendar', 'Calendar\CalendarController::index');
+    $routes->get('calendar', 'Calendar\CalendarController::legacy/calendar'); // moved to the one Calendar (D28)
 
     $routes->group('api/calendar', ['filter' => 'closedoffering'], function ($routes) {
         $routes->get('events', 'Calendar\CalendarController::events');
@@ -104,10 +137,10 @@ $routes->group('student', ['filter' => ['role:student', 'readonly']], function (
         $routes->patch('reminders/(:num)/done', 'Calendar\ReminderController::markDone/$1');
         $routes->delete('reminders/(:num)', 'Calendar\ReminderController::destroy/$1');
     });
-    $routes->get('schedule', 'Schedule\ScheduleController::index');
+    $routes->get('schedule', 'Calendar\CalendarController::legacy/schedule'); // moved to the one Schedule (D28)
 
-    // Their grades in every course of a term; ?term= picks another.
-    $routes->get('grades', 'Grades\GradesController::index', ['filter' => 'permission:courses.view']);
+    // Their grades moved to /grades (D26); this keeps old links and bookmarks working.
+    $routes->get('grades', 'Grades\GradesController::legacy/student', ['filter' => 'permission:courses.view']);
 
     // A course's small grade breakdown, loaded when its row on the Grades page is expanded.
     $routes->get('api/grades/courses/(:num)', 'Grades\StudentCourseGradesController::show/$1', ['filter' => ['permission:courses.view', 'coursemember:student']]);
@@ -179,20 +212,21 @@ $routes->group('student', ['filter' => ['role:student', 'readonly']], function (
 });
 
 $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], function ($routes) {
-    // Everything that reaches this person: platform, institution, college, courses (in that order).
-    $routes->get('announcements', 'Announcements\AnnouncementsController::index');
+    // Moved to the one Announcements page (D31); this keeps old links and bookmarks working.
+    $routes->get('announcements', 'Announcements\AnnouncementsController::legacy');
 
-    // Follow-up requests: the list, a new request, the reply thread and closing.
-    $routes->get('follow-ups', 'FollowUps\FollowUpsController::index');
+    // Follow-up requests: a new request, the reply thread and closing (the list is the one Follow-ups page).
+    $routes->get('follow-ups', 'FollowUps\FollowUpsController::legacy/instructor'); // moved to the one Follow-ups page (D31)
     $routes->post('follow-ups/(:num)/reply', 'FollowUps\FollowUpsController::reply/$1');
     $routes->post('follow-ups/(:num)/done', 'FollowUps\FollowUpsController::done/$1');
     $routes->get('/', 'Dashboard\DashboardController::index');
     $routes->get('dashboard', 'Dashboard\DashboardController::index');
 
-    $routes->get('courses', 'Courses\CourseController::index', ['filter' => 'permission:courses.view']);
+    // The list moved to /courses (D25); this keeps old links and bookmarks working.
+    $routes->get('courses', 'Courses\CombinedCoursesController::legacy/teaching', ['filter' => 'permission:courses.view']);
 
-    // Grades across every section they teach: the gradebook, what is waiting to be graded, who is at risk.
-    $routes->get('grades', 'Grades\GradesController::index', ['filter' => 'permission:courses.view']);
+    // Grades across every section they teach moved to /grades (D26); this keeps old links and bookmarks working.
+    $routes->get('grades', 'Grades\GradesController::legacy/instructor', ['filter' => 'permission:courses.view']);
     // Across every section of a term: finalize the ready ones, download every class gradebook in one file.
     $routes->post('grades/finalize-ready', 'Grades\GradesBulkController::finalizeReady', ['filter' => 'permission:courses.view']);
     $routes->get('grades/download', 'Grades\GradesBulkController::download', ['filter' => 'permission:courses.view']);
@@ -201,7 +235,7 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
     $routes->get('courses/(:num)/(:segment)/modules/items/(:num)', 'Courses\CourseController::view/$1/$2/modules/$3', ['filter' => ['permission:courses.view', 'coursemember:instructor']]);
     $routes->get('courses/(:num)/(:segment)/(:segment)', 'Courses\CourseController::view/$1/$2/$3', ['filter' => ['permission:courses.view', 'coursemember:instructor']]);
 
-    $routes->get('calendar', 'Calendar\CalendarController::index');
+    $routes->get('calendar', 'Calendar\CalendarController::legacy/calendar'); // moved to the one Calendar (D28)
 
     $routes->group('api/calendar', ['filter' => 'closedoffering'], function ($routes) {
         $routes->get('events', 'Calendar\CalendarController::events');
@@ -213,7 +247,7 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
         $routes->post('announcements', 'Courses\AnnouncementController::storeFromCalendar', ['filter' => 'coursepermission:announcements.manage']);
     });
 
-    $routes->get('schedule', 'Schedule\ScheduleController::index');
+    $routes->get('schedule', 'Calendar\CalendarController::legacy/schedule'); // moved to the one Schedule (D28)
 
     $routes->group('api/courses', ['filter' => ['permission:courses.view', 'coursemember:instructor', 'assessmentscope', 'closedoffering', 'coursepermission']], function ($routes) {
         // Group sets: reusable groupings of a course's students (instructor and chairperson change them, the dean only reads).
@@ -458,34 +492,35 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
 $routes->group('dean', ['filter' => ['role:dean', 'readonly']], function ($routes) {
     $routes->get('/', 'Dean\DeanDashboardController::index');
     $routes->get('dashboard', 'Dean\DeanDashboardController::index');
-    $routes->get('courses', 'Dean\DeanCoursesController::index', ['filter' => 'permission:courses.view@dean']);
+    // The list moved to /courses (D25); this keeps old links and bookmarks working.
+    $routes->get('courses', 'Courses\CombinedCoursesController::legacy/college', ['filter' => 'permission:courses.view@dean']);
 
     // Grades: every section of the college, read-only, and its gradebooks in one workbook (college.monitor).
-    $routes->get('grades', 'Grades\GradesController::index', ['filter' => 'permission:college.monitor@dean']);
+    $routes->get('grades', 'Grades\GradesController::legacy/dean', ['filter' => 'permission:college.monitor@dean']);
     $routes->get('grades/download-college', 'Grades\GradesBulkController::downloadCollege', ['filter' => 'permission:college.monitor@dean']);
 
     // Grade-override requests of the college that wait for the dean: approve (the grade is
     // changed) or reject (with a reason). The only writes in this group besides the dean's own pages.
-    $routes->get('approvals', 'Dean\ApprovalsController::index', ['filter' => 'permission:grades.approve@dean']);
+    $routes->get('approvals', 'Approvals\CombinedApprovalsController::legacy/approvals/college', ['filter' => 'permission:grades.approve@dean']);
     $routes->post('approvals/(:num)/approve', 'Dean\ApprovalsController::approve/$1', ['filter' => 'permission:grades.approve@dean']);
     $routes->post('approvals/(:num)/reject', 'Dean\ApprovalsController::reject/$1', ['filter' => 'permission:grades.approve@dean']);
 
     // Term-end sign-off of finalized grades, per section or for a program's ready sections. Signing off
     // asks for the password again (reauth); the dean also reopens a sign-off, with a reason.
-    $routes->get('signoff', 'Dean\SignoffController::index', ['filter' => 'permission:grades.signoff@dean']);
+    $routes->get('signoff', 'Approvals\CombinedApprovalsController::legacy/signoff/college', ['filter' => 'permission:grades.signoff@dean']);
     $routes->post('signoff/program/(:num)/(:num)', 'Dean\SignoffController::signOffProgram/$1/$2', ['filter' => ['permission:grades.signoff@dean', 'reauth']]);
     $routes->post('signoff/(:num)', 'Dean\SignoffController::signOff/$1', ['filter' => ['permission:grades.signoff@dean', 'reauth']]);
     $routes->post('signoff/(:num)/reopen', 'Dean\SignoffController::reopen/$1', ['filter' => 'permission:grades.signoff@dean']);
 
 
-    // Follow-up requests: the list, a new request, the reply thread and closing.
-    $routes->get('follow-ups', 'FollowUps\FollowUpsController::index');
+    // Follow-up requests: a new request, the reply thread and closing (the list is the one Follow-ups page).
+    $routes->get('follow-ups', 'FollowUps\FollowUpsController::legacy/dean'); // moved to the one Follow-ups page (D31)
     $routes->post('follow-ups/(:num)/reply', 'FollowUps\FollowUpsController::reply/$1');
     $routes->post('follow-ups/(:num)/done', 'FollowUps\FollowUpsController::done/$1');
     $routes->post('follow-ups', 'FollowUps\FollowUpsController::store', ['filter' => 'permission:followups.manage']);
 
     // The dean's announcements to the college, a department or a program (college.announce).
-    $routes->get('announcements', 'Dean\CollegeAnnouncementsController::index', ['filter' => 'permission:college.announce']);
+    $routes->get('announcements', 'Announcements\AnnouncementsController::legacyDean', ['filter' => 'permission:college.announce']); // moved to the one Announcements page (D31)
     $routes->post('announcements', 'Dean\CollegeAnnouncementsController::store', ['filter' => 'permission:college.announce']);
     $routes->post('announcements/(:num)', 'Dean\CollegeAnnouncementsController::update/$1', ['filter' => 'permission:college.announce']);
     $routes->post('announcements/(:num)/end', 'Dean\CollegeAnnouncementsController::end/$1', ['filter' => 'permission:college.announce']);
@@ -494,16 +529,17 @@ $routes->group('dean', ['filter' => ['role:dean', 'readonly']], function ($route
     $routes->get('reports/export/(:segment)', 'Dean\CollegeReportController::export/$1', ['filter' => 'permission:college.monitor']);
     $routes->get('reports/print', 'Dean\CollegeReportController::print', ['filter' => 'permission:college.monitor']);
 
-    // What each instructor of the college carries in a term (view only), and one instructor's sections.
-    $routes->get('teaching-load', 'Dean\TeachingLoadController::index');
-    $routes->get('teaching-load/(:num)', 'Dean\TeachingLoadController::show/$1');
+    // Moved to the one Teaching load page (D31); these keep old links and bookmarks working.
+    $routes->get('teaching-load', 'TeachingLoad\TeachingLoadController::legacy');
+    $routes->get('teaching-load/(:num)', 'TeachingLoad\TeachingLoadController::legacyShow/$1');
 
     // What chairpersons changed in the college's courses, for the dean to look over and mark as reviewed.
     $routes->get('chairperson-review', 'Dean\ChairpersonReviewController::index');
     $routes->post('chairperson-review/reviewed', 'Dean\ChairpersonReviewController::reviewed');
 
-    $routes->get('monitor-college', 'Dean\MonitorCollegeController::index', ['filter' => 'permission:college.monitor']);
-    $routes->get('monitor-college/programs/(:num)', 'Dean\MonitorCollegeController::program/$1', ['filter' => 'permission:college.monitor']);
+    // Moved to the one Monitor page (D29); these keep old links and bookmarks working.
+    $routes->get('monitor-college', 'Monitor\MonitorController::legacy/college', ['filter' => 'permission:college.monitor']);
+    $routes->get('monitor-college/programs/(:num)', 'Monitor\MonitorController::legacyProgram/$1', ['filter' => 'permission:college.monitor']);
     $routes->get('api/monitor-college/(:segment)', 'Dean\MonitorCollegeController::data/$1', ['filter' => 'permission:college.monitor']);
 
     // A read-only view of every course of the college (courses.view), exactly what its
@@ -569,13 +605,14 @@ $routes->group('parent', ['filter' => ['role:parent', 'readonly', 'permission:ch
     $routes->post('profile/notifications', 'Profiles\AccountSettingsController::moved/notifications');
     $routes->post('profile/password-link', 'Profiles\AccountSettingsController::moved/password');
 
-    // The child's calendar, read-only (deadlines and announcements; never their reminders).
-    $routes->get('calendar', 'Parents\ParentCalendarController::index');
-    $routes->get('children/(:num)/calendar', 'Parents\ParentCalendarController::page/$1', ['filter' => 'parentchild']);
+    // The child's calendar is a chip of the one Calendar (D28), read-only (deadlines and announcements; never their
+    // reminders). The old pages move there once the filters have let them through; the JSON stays.
+    $routes->get('calendar', 'Calendar\CalendarController::legacy/calendar');
+    $routes->get('children/(:num)/calendar', 'Calendar\CalendarController::legacyChild/$1', ['filter' => 'parentchild']);
     $routes->get('children/(:num)/api/calendar/events', 'Parents\ParentCalendarController::events/$1', ['filter' => 'parentchild']);
 
-    // The child's grades in every course of a term (the student's Grades page, read-only); the menu entry opens
-    // the first child's. ?term= picks another term.
+    // The child's grades moved to a tab per child on /grades (D26): the menu entry opens the first child's (or
+    // explains why there is none); a child's old page opens their tab once the filters have let it through.
     $routes->get('grades', 'Grades\GradesController::parentIndex');
     $routes->get('children/(:num)/grades', 'Grades\GradesController::parentChild/$1', ['filter' => ['parentportal', 'parentchild']]);
 
@@ -670,25 +707,26 @@ $routes->get('messages/(:num)', 'Messaging\MessagesPageController::index/$1', ['
 // instead of InstructorAssignmentModel. Calendar and schedule are the
 // chairperson's own too, over the program's courses (getCourseOfferings).
 $routes->group('chairperson', ['filter' => ['role:chairperson', 'readonly']], function ($routes) {
-    // Everything that reaches this person: platform, institution, college, courses (in that order).
-    $routes->get('announcements', 'Announcements\AnnouncementsController::index');
+    // Moved to the one Announcements page (D31); this keeps old links and bookmarks working.
+    $routes->get('announcements', 'Announcements\AnnouncementsController::legacy');
     $routes->get('/', 'Dashboard\DashboardController::index');
 
     // Grade-override requests of the departments they chair: endorse, or send back with a comment.
 
-    // Follow-up requests: the list, a new request, the reply thread and closing.
-    $routes->get('follow-ups', 'FollowUps\FollowUpsController::index');
+    // Follow-up requests: a new request, the reply thread and closing (the list is the one Follow-ups page).
+    $routes->get('follow-ups', 'FollowUps\FollowUpsController::legacy/chairperson'); // moved to the one Follow-ups page (D31)
     $routes->post('follow-ups/(:num)/reply', 'FollowUps\FollowUpsController::reply/$1');
     $routes->post('follow-ups/(:num)/done', 'FollowUps\FollowUpsController::done/$1');
     $routes->post('follow-ups', 'FollowUps\FollowUpsController::store', ['filter' => 'permission:followups.manage']);
     $routes->post('follow-ups/(:num)/pass-down', 'FollowUps\FollowUpsController::passDown/$1', ['filter' => 'permission:followups.manage']);
 
-    $routes->get('override-requests', 'Chairperson\OverrideRequestsController::index');
-    $routes->post('override-requests/(:num)/endorse', 'Chairperson\OverrideRequestsController::endorse/$1');
-    $routes->post('override-requests/(:num)/send-back', 'Chairperson\OverrideRequestsController::sendBack/$1');
+    // Endorsing has no permission of its own: it asks what the chairperson's grade pages ask (courses.view), of the chairperson role.
+    $routes->get('override-requests', 'Approvals\CombinedApprovalsController::legacy/approvals/department', ['filter' => 'permission:courses.view@chairperson']);
+    $routes->post('override-requests/(:num)/endorse', 'Chairperson\OverrideRequestsController::endorse/$1', ['filter' => 'permission:courses.view@chairperson']);
+    $routes->post('override-requests/(:num)/send-back', 'Chairperson\OverrideRequestsController::sendBack/$1', ['filter' => 'permission:courses.view@chairperson']);
     $routes->get('dashboard', 'Dashboard\DashboardController::index');
 
-    $routes->get('calendar', 'Calendar\CalendarController::index');
+    $routes->get('calendar', 'Calendar\CalendarController::legacy/calendar'); // moved to the one Calendar (D28)
 
     $routes->group('api/calendar', ['filter' => 'closedoffering'], function ($routes) {
         $routes->get('events', 'Calendar\CalendarController::events');
@@ -700,15 +738,16 @@ $routes->group('chairperson', ['filter' => ['role:chairperson', 'readonly']], fu
         $routes->post('announcements', 'Courses\AnnouncementController::storeFromCalendar', ['filter' => 'coursepermission:announcements.manage']);
     });
 
-    $routes->get('schedule', 'Schedule\ScheduleController::index');
+    $routes->get('schedule', 'Calendar\CalendarController::legacy/schedule'); // moved to the one Schedule (D28)
 
-    $routes->get('courses', 'Courses\ChairpersonCoursesController::index', ['filter' => 'permission:courses.view']);
+    // The list moved to /courses (D25); this keeps old links and bookmarks working.
+    $routes->get('courses', 'Courses\CombinedCoursesController::legacy/department', ['filter' => 'permission:courses.view']);
 
     // Grades: the sections they teach (the instructor's workbench, without finalizing) and their program's.
-    $routes->get('grades', 'Grades\GradesController::index', ['filter' => 'permission:courses.view']);
+    $routes->get('grades', 'Grades\GradesController::legacy/chairperson', ['filter' => 'permission:courses.view']);
     $routes->get('grades/download-program', 'Grades\GradesBulkController::downloadProgram', ['filter' => 'permission:program.monitor']);
 
-    $routes->get('monitor-program', 'Courses\MonitorProgramController::index', ['filter' => 'permission:program.monitor']);
+    $routes->get('monitor-program', 'Monitor\MonitorController::legacy/program', ['filter' => 'permission:program.monitor']); // moved to the one Monitor page (D29)
 
     // Monitor Program's data layer (R5) — a separate URL space from
     // api/courses below, since these aren't scoped to one offering and
@@ -1166,15 +1205,15 @@ $routes->group('institution', ['filter' => 'role:institutional_admin'], function
         });
 
         // Grade-override requests of colleges with no dean who may approve them (grades.approve).
-        $routes->get('approvals', 'Institution\ApprovalsController::index', ['filter' => 'permission:grades.approve']);
-        $routes->post('approvals/(:num)/approve', 'Institution\ApprovalsController::approve/$1', ['filter' => 'permission:grades.approve']);
-        $routes->post('approvals/(:num)/reject', 'Institution\ApprovalsController::reject/$1', ['filter' => 'permission:grades.approve']);
+        $routes->get('approvals', 'Approvals\CombinedApprovalsController::legacy/approvals/institution', ['filter' => 'permission:grades.approve@institutional_admin']);
+        $routes->post('approvals/(:num)/approve', 'Institution\ApprovalsController::approve/$1', ['filter' => 'permission:grades.approve@institutional_admin']);
+        $routes->post('approvals/(:num)/reject', 'Institution\ApprovalsController::reject/$1', ['filter' => 'permission:grades.approve@institutional_admin']);
 
         // Sign-off of colleges with no dean who may sign off (grades.signoff); signing off asks for the password.
-        $routes->get('signoff', 'Institution\SignoffController::index', ['filter' => 'permission:grades.signoff']);
-        $routes->post('signoff/program/(:num)/(:num)', 'Institution\SignoffController::signOffProgram/$1/$2', ['filter' => ['permission:grades.signoff', 'reauth']]);
-        $routes->post('signoff/(:num)', 'Institution\SignoffController::signOff/$1', ['filter' => ['permission:grades.signoff', 'reauth']]);
-        $routes->post('signoff/(:num)/reopen', 'Institution\SignoffController::reopen/$1', ['filter' => 'permission:grades.signoff']);
+        $routes->get('signoff', 'Approvals\CombinedApprovalsController::legacy/signoff/institution', ['filter' => 'permission:grades.signoff@institutional_admin']);
+        $routes->post('signoff/program/(:num)/(:num)', 'Institution\SignoffController::signOffProgram/$1/$2', ['filter' => ['permission:grades.signoff@institutional_admin', 'reauth']]);
+        $routes->post('signoff/(:num)', 'Institution\SignoffController::signOff/$1', ['filter' => ['permission:grades.signoff@institutional_admin', 'reauth']]);
+        $routes->post('signoff/(:num)/reopen', 'Institution\SignoffController::reopen/$1', ['filter' => 'permission:grades.signoff@institutional_admin']);
 
         // What the institution's roles may do, on top of the platform's settings (institution.roles;
         // a change also needs the password).

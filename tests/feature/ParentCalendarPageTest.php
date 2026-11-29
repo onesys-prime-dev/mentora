@@ -77,6 +77,23 @@ final class ParentCalendarPageTest extends RouteTestCase
         }
     }
 
+    /**
+     * An old calendar page: it moved to the one Calendar (D28), where the child is a chip (a child's page names
+     * them, so theirs is the one pressed). Follows the 301 as a browser would.
+     *
+     * @return array{int, string}
+     */
+    private function moved(string $uri): array
+    {
+        $response = $this->call('GET', $uri)->response();
+        $query    = str_contains($uri, '/children/') ? '?child=' . $this->child->id : '';
+
+        $this->assertSame(301, $response->getStatusCode(), $uri);
+        $this->assertSame(site_url('calendar') . $query, $response->getHeaderLine('Location'), $uri);
+
+        return $this->open('/calendar' . $query);
+    }
+
     private function eventsUri(int $child): string
     {
         return '/parent/children/' . $child . '/api/calendar/events?from=' . rawurlencode('2026-11-01 00:00:00') . '&to=' . rawurlencode('2026-11-30 23:59:59');
@@ -86,13 +103,14 @@ final class ParentCalendarPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->parent);
 
-        [$status, $body] = $this->open('/parent/children/' . $this->child->id . '/calendar');
+        [$status, $body] = $this->moved('/parent/children/' . $this->child->id . '/calendar');
 
         $this->assertSame(200, $status);
         $this->assertStringContainsString('data-role="parent"', $body);
-        $this->assertStringContainsString('Ann Lee', $body);
-        $this->assertStringContainsString('parent/children/' . $this->child->id . '/api/calendar', $body);
-        $this->assertStringContainsString('parent/dashboard', $body, 'a way back');
+        $this->assertStringContainsString('"label":"Parent: Ann"', html_entity_decode($body, ENT_QUOTES), 'the chip of the child');
+        $this->assertStringContainsString("Ann's deadlines and announcements", html_entity_decode($body, ENT_QUOTES), 'whose calendar it is, on the page');
+        $this->assertStringContainsString('data-events-url="' . site_url('calendar/events') . '"', $body);
+        $this->assertStringContainsString('Back to dashboard', $body, 'a way back');
         $this->assertStringNotContainsString('Reminder', $body, 'reminders are private to the student');
         $this->assertStringNotContainsString('Buy a gift', $body);
     }
@@ -134,7 +152,7 @@ final class ParentCalendarPageTest extends RouteTestCase
         (new ParentPortal())->setInstitutionOn($this->institution, false);
         $this->loggedInAs($this->parent);
 
-        [$status, $body] = $this->open('/parent/children/' . $this->child->id . '/calendar');
+        [$status, $body] = $this->moved('/parent/children/' . $this->child->id . '/calendar');
         [$jsonStatus, $jsonBody] = $this->open($this->eventsUri((int) $this->child->id));
 
         $this->assertSame(200, $status);
@@ -144,21 +162,25 @@ final class ParentCalendarPageTest extends RouteTestCase
         $this->assertStringNotContainsString('Quiz Three', $jsonBody);
     }
 
-    public function testTheCalendarMenuEntryOpensTheFirstChildsCalendar(): void
+    public function testTheOldMenuEntryOpensTheOneCalendarWithTheChildsEvents(): void
     {
         $this->loggedInAs($this->parent);
 
-        $response = $this->call('GET', '/parent/calendar')->response();
+        [$status, $body] = $this->moved('/parent/calendar');
 
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringEndsWith('/parent/children/' . $this->child->id . '/calendar', $response->getHeaderLine('Location'));
+        $this->assertSame(200, $status);
+        $this->assertStringContainsString('"label":"Parent: Ann"', html_entity_decode($body, ENT_QUOTES));
+
+        [, $json] = $this->open('/calendar/events?from=' . rawurlencode('2026-11-01 00:00:00') . '&to=' . rawurlencode('2026-11-30 23:59:59'));
+        $this->assertSame(['Quiz Three'], array_column(json_decode($json, true)['events'], 'title'));
+        $this->assertStringNotContainsString('Buy a gift', $json);
     }
 
     public function testAParentWithNoChildrenGetsTheExplanationInsteadOfARedirect(): void
     {
         $this->loggedInAs(PeopleFactory::person('parent', 'Lone', 'Parent', null, $this->institution));
 
-        [$status, $body] = $this->open('/parent/calendar');
+        [$status, $body] = $this->moved('/parent/calendar');
 
         $this->assertSame(200, $status);
         $this->assertStringContainsString('not linked to a student yet', $body);

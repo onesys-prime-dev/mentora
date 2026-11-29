@@ -25,7 +25,7 @@ final class ChairpersonDashboardPageTest extends RouteTestCase
         $result->assertStatus(200);
         $result->assertSee('Needs Attention');
         $result->assertSee('Program snapshot');
-        $result->assertSee('Monitor Program');
+        $result->assertSee('monitor?tab=program');
     }
 
     public function testEveryTileOfTheQuickAccessStripShowsItsIcon(): void

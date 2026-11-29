@@ -115,7 +115,7 @@ final class GradesBadgeTileTest extends RouteTestCase
 
         // The next page within the minute shows the same count without working it out.
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame([$badge], $this->badges($this->page($teacher, 'instructor/courses'), "//*[@id='app-menu-panel']"));
+        $this->assertSame([$badge], $this->badges($this->page($teacher, 'courses'), "//*[@id='app-menu-panel']"));
         $this->assertCount(1, $this->saved);
     }
 
@@ -179,7 +179,7 @@ final class GradesBadgeTileTest extends RouteTestCase
         $this->withSession();
         \App\Services\Grades\GradesBadge::flush();
 
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/grades'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, 'grades'), $tile));
         \App\Services\Grades\GradesBadge::flush();
         $this->assertSame($badge, $this->badges($this->page($student, 'student/dashboard'), $tile));
 
@@ -188,7 +188,7 @@ final class GradesBadgeTileTest extends RouteTestCase
 
         // Their own look: the page still badges what changed, then the next page has nothing left to count.
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/grades'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, 'grades'), $tile));
         \App\Services\Grades\GradesBadge::flush();
         $this->assertSame([], $this->badges($this->page($student, 'student/dashboard'), $tile));
     }

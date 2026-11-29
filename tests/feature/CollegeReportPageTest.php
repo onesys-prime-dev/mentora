@@ -181,19 +181,21 @@ final class CollegeReportPageTest extends RouteTestCase
 
     public function testTheThreePagesLinkTheirExportWithTheFiltersOnScreen(): void
     {
-        $monitor = $this->page('dean/monitor-college?department=' . $this->departmentA . '&compare=program');
+        $monitor = $this->page('monitor?tab=college&department=' . $this->departmentA . '&compare=program');
 
-        $this->assertMatchesRegularExpression('#data-export="csv" href="[^"]*dean/reports/export/monitor\?[^"]*department=' . $this->departmentA . '[^"]*compare=program#', $monitor);
-        $this->assertMatchesRegularExpression('#data-export="print" href="[^"]*dean/reports/print\?[^"]*department=' . $this->departmentA . '#', $monitor);
+        // components/button writes the href first, then the hook.
+        $this->assertMatchesRegularExpression('#href="[^"]*dean/reports/export/monitor\?[^"]*department=' . $this->departmentA . '[^"]*compare=program"[^>]*data-export="csv"#', $monitor);
+        $this->assertMatchesRegularExpression('#href="[^"]*dean/reports/print\?[^"]*department=' . $this->departmentA . '[^"]*"[^>]*data-export="print"#', $monitor);
         $this->assertStringContainsString('Download CSV', $monitor);
         $this->assertStringContainsString('Print view', $monitor);
 
-        $load = $this->page('dean/teaching-load?department=' . $this->departmentA . '&sort=name');
+        $load = $this->page('teaching-load?tab=college&department=' . $this->departmentA . '&sort=name');
 
-        $this->assertMatchesRegularExpression('#data-export="csv" href="[^"]*dean/reports/export/teaching-load\?[^"]*term=' . $this->term . '#', $load);
-        $this->assertMatchesRegularExpression('#data-export="csv" href="[^"]*export/teaching-load\?[^"]*sort=name#', $load);
+        // components/button here too: the href first, then the hook.
+        $this->assertMatchesRegularExpression('#href="[^"]*dean/reports/export/teaching-load\?[^"]*term=' . $this->term . '[^"]*"[^>]*data-export="csv"#', $load);
+        $this->assertMatchesRegularExpression('#href="[^"]*export/teaching-load\?[^"]*sort=name"[^>]*data-export="csv"#', $load);
 
-        $sign = $this->page('dean/signoff');
+        $sign = $this->page('signoff?tab=college');
 
         $this->assertMatchesRegularExpression('#data-export="csv" href="[^"]*dean/reports/export/signoff\?term=' . $this->term . '#', $sign);
     }

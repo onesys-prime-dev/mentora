@@ -21,7 +21,7 @@ $queue = $data['queue'] ?? [];
  * the page's route asks.
  */
 $seeAll = static fn (string $tab): ?string => $userRole === 'instructor' && (new \App\Services\Auth\RolePermissions())->allows($user, 'courses.view', 'instructor')
-    ? site_url('instructor/grades?tab=' . $tab)
+    ? site_url('grades?tab=my-sections&sub=' . $tab)
     : null;
 $seeAllClass = 'inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-blue-900 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 rounded';
 

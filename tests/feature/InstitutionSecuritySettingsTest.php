@@ -104,13 +104,13 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
 
         $own = PeopleFactory::person('student', 'Ann', 'Own', 'own@ssf.example', $this->institution);
         $this->signIn($own);
-        $mine = $this->step('GET', 'student/courses')->response()->getBody();
+        $mine = $this->step('GET', 'courses')->response()->getBody();
         $this->assertStringContainsString('data-institution-announcement', $mine);
         $this->assertStringContainsString('Enrolment closes Friday.', $mine);
 
         $foreign = PeopleFactory::person('student', 'Zed', 'Other', 'zed@ssf.example', $this->other);
         $this->signIn($foreign);
-        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'courses')->response()->getBody());
     }
 
     public function testItShowsUnderThePlatformsAnnouncement(): void

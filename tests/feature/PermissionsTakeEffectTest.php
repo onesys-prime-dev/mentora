@@ -138,7 +138,7 @@ final class PermissionsTakeEffectTest extends RouteTestCase
         $chair = PeopleFactory::person('chairperson', institutionId: $this->institution);
         $this->loggedInAs($chair);
         $this->withSession();
-        $this->assertStringContainsString('data-dialog-open="follow-up-pick"', (string) $this->step('GET', 'chairperson/follow-ups')->getBody());
+        $this->assertStringContainsString('data-dialog-open="follow-up-pick"', (string) $this->step('GET', 'follow-ups?tab=chairperson')->getBody());
         auth()->logout();
         $this->withSession([]);
 
@@ -146,7 +146,7 @@ final class PermissionsTakeEffectTest extends RouteTestCase
         $this->loggedInAs($chair);
         $this->withSession();
 
-        $this->assertStringNotContainsString('data-dialog-open="follow-up-pick"', (string) $this->step('GET', 'chairperson/follow-ups')->getBody());
+        $this->assertStringNotContainsString('data-dialog-open="follow-up-pick"', (string) $this->step('GET', 'follow-ups?tab=chairperson')->getBody());
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -180,7 +180,7 @@ final class PermissionsTakeEffectTest extends RouteTestCase
 
         $urls = array_column(global_apps('dean'), 'url');
 
-        $this->assertNotContains(site_url('dean/courses'), $urls);
+        $this->assertNotContains(site_url('courses?tab=college'), $urls);
         $this->assertContains(site_url('dean/dashboard'), $urls);
 
         auth()->logout();
@@ -201,7 +201,7 @@ final class PermissionsTakeEffectTest extends RouteTestCase
         $this->assertTrue($this->refused($dean, 'GET', 'dean/courses'));
 
         $this->loggedInAs($dean);
-        $this->assertNotContains(site_url('dean/courses'), array_column(global_apps('dean'), 'url'));
+        $this->assertNotContains(site_url('courses?tab=college'), array_column(global_apps('dean'), 'url'));
     }
 
     public function testNavigationLeavesOutAMonitorThePersonCannotOpen(): void

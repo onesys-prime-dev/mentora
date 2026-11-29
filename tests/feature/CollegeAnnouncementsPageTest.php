@@ -69,6 +69,14 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
         $this->loggedInAs($as);
         $response = $this->call('get', $uri)->response();
 
+        // The role pages moved to the one Announcements page (D31): follow the 301 as a browser would.
+        if (preg_match('#^(student|instructor|chairperson|dean)/announcements#', $uri) === 1) {
+            $this->assertSame(301, $response->getStatusCode(), "{$uri} moved to /announcements");
+            $location = $response->getHeaderLine('Location');
+            $this->assertStringStartsWith(site_url('announcements'), $location);
+            $response = $this->call('get', 'announcements' . substr($location, strlen(site_url('announcements'))))->response();
+        }
+
         $this->assertSame(200, $response->getStatusCode(), $uri);
 
         return html_entity_decode($response->getBody());
@@ -342,7 +350,7 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
 
             $this->assertStringContainsString('data-college-strip', $body, $area);
             $this->assertStringContainsString('Enrolment week', $body, $area);
-            $this->assertStringContainsString("{$area}/announcements", $body, $area);
+            $this->assertStringContainsString(site_url('announcements'), $body, $area . ': the strip links the one Announcements page');
         }
 
         $this->assertStringNotContainsString('data-college-strip', $this->page('student/dashboard', $this->outsider));
@@ -364,7 +372,7 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
     public function testTheAppsMenuLinksAnnouncementsForEachRoleThatHasThem(): void
     {
         foreach ([[$this->dean, 'dean'], [$this->student, 'student'], [$this->teacher, 'instructor'], [$this->chair, 'chairperson']] as [$user, $area]) {
-            $this->assertStringContainsString("{$area}/announcements", $this->page("{$area}/dashboard", $user), $area);
+            $this->assertStringContainsString(site_url('announcements'), $this->page("{$area}/dashboard", $user), $area);
         }
     }
 }
