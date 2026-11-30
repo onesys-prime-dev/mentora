@@ -14,7 +14,7 @@ const gridReady = (page) => expect(page.locator("[data-grades-grid] [data-gradeb
 async function chairpersonOnProgram(browser) {
     const page = await (await browser.newContext()).newPage();
     await submitLoginForm(page, CHAIRPERSON.email, CHAIRPERSON.password);
-    await expect(page).toHaveURL(/\/chairperson\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await page.goto("/grades?tab=program");
     await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle"); // the page script binds the rows once it has loaded

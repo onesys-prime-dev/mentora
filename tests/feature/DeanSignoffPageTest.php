@@ -356,6 +356,6 @@ final class DeanSignoffPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString(site_url('signoff?tab=college'), html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('signoff?tab=college'), html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

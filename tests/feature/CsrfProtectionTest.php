@@ -159,7 +159,7 @@ final class CsrfProtectionTest extends RouteTestCase
 
     public function testTheMenuSignsOutWithAFormNotALink(): void
     {
-        $html = (string) $this->get('student/dashboard')->getBody();
+        $html = (string) $this->get('/')->getBody();
 
         $this->assertMatchesRegularExpression('#<form[^>]+action="[^"]*/logout"[^>]*method="post"#i', $html);
         $this->assertStringNotContainsString('href="' . site_url('/logout') . '"', $html);
@@ -167,7 +167,7 @@ final class CsrfProtectionTest extends RouteTestCase
 
     public function testThePageCarriesTheTokenForScripts(): void
     {
-        $html = (string) $this->get('student/dashboard')->getBody();
+        $html = (string) $this->get('/')->getBody();
 
         $this->assertMatchesRegularExpression('#<meta name="csrf-token" content="[0-9a-f]{32}">#', $html);
     }

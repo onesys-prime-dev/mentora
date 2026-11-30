@@ -26,15 +26,13 @@ class MonitorController extends BaseController
 {
     private const AUDIT_PER_PAGE = 10;
 
-    private const PERMISSIONS = ['college' => 'college.monitor', 'program' => 'program.monitor'];
-
     public function index(): string
     {
         $user        = auth()->user();
         $permissions = new RolePermissions();
         $blocks      = array_values(array_filter(
             PageBlocks::for($user, 'monitor'),
-            static fn (array $block): bool => $permissions->allows($user, self::PERMISSIONS[$block['key']], $block['role'])
+            static fn (array $block): bool => PageBlocks::allows($user, 'monitor', $block['key'], $block['role'])
         ));
 
         $tab    = query_str('tab');

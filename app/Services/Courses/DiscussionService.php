@@ -84,7 +84,12 @@ class DiscussionService
      */
     private function canModerate(User $user, int $offeringId): bool
     {
-        return $this->isInstructorHere($user, $offeringId) && ! \App\Services\Courses\CourseAbilities::viewOnly($user, 'discussions');
+        // Judged by their role in this course: the one its page picked, else their role in it, never their highest one
+        // (a dean who teaches here moderates as its instructor).
+        $context = service('courseContext');
+        $role    = $context->offeringId() === $offeringId ? $context->role() : \App\Services\Auth\ActingRole::forCourse($user, $offeringId);
+
+        return in_array($role, ['instructor', 'chairperson'], true) && ! \App\Services\Courses\CourseAbilities::viewOnly($user, 'discussions', $role);
     }
 
     private function canViewOffering(User $user, int $offeringId): bool
@@ -212,7 +217,7 @@ class DiscussionService
 
         $hasMore = count($rows) > self::PAGE_SIZE;
 
-        $moderates = $isInstructor && ! \App\Services\Courses\CourseAbilities::viewOnly($user, 'discussions');
+        $moderates = $this->canModerate($user, $offeringId);
 
         $threads = array_slice($rows, 0, self::PAGE_SIZE);
         $avatars = (new AvatarData())->forViewer($user, array_map('intval', array_column($threads, 'author_id')));
@@ -240,7 +245,7 @@ class DiscussionService
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $moderates = $isInstructor && ! \App\Services\Courses\CourseAbilities::viewOnly($user, 'discussions');
+        $moderates = $this->canModerate($user, $offeringId);
 
         $replies = $this->replyModel->retrieveForThread($threadId);
         $counts = $this->reactionModel->retrieveCounts($threadId);

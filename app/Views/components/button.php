@@ -17,7 +17,7 @@ $type    = $type ?? 'button';
 $attrs   = $attrs ?? [];
 
 $class = 'inline-flex items-center justify-center rounded-full font-semibold transition pointer-coarse:min-h-11 pointer-coarse:min-w-11 '
-    . 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 '
+    . 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 disabled:opacity-40 disabled:cursor-not-allowed '
     . ($size === 'sm' ? 'px-3 py-1 text-xs ' : 'px-5 py-2 text-sm ')
     . ($variant === 'outline' ? 'border border-brand text-brand hover:bg-brand/10' : 'bg-brand text-white hover:bg-brand-dark');
 

@@ -24,6 +24,34 @@ final class ActingRole
         'institution' => 'institutional_admin',
     ];
 
+    /** The role a home section is drawn as (within()), or null outside one. */
+    private static ?string $section = null;
+
+    /** Whether each user holds the section's role, asked once per section (RolesHeld::holds may read the dean's college). */
+    private static array $sectionHeld = [];
+
+    /**
+     * Runs $draw as one home section's role (D22): the home is one page holding a place per role, so each
+     * section's widgets and their data read the role here instead of the URL's. Only a held role.
+     *
+     * @template T
+     *
+     * @param callable(): T $draw
+     *
+     * @return T
+     */
+    public static function within(string $role, callable $draw): mixed
+    {
+        [$before, $beforeHeld] = [self::$section, self::$sectionHeld];
+        [self::$section, self::$sectionHeld] = [$role, []];
+
+        try {
+            return $draw();
+        } finally {
+            [self::$section, self::$sectionHeld] = [$before, $beforeHeld];
+        }
+    }
+
     /** The role an area belongs to, whether or not anyone holds it (for reading a stored link). */
     public static function roleOfArea(string $segment): ?string
     {
@@ -37,9 +65,13 @@ final class ActingRole
         return $role !== null && RolesHeld::holds($user, $role) ? $role : null;
     }
 
-    /** The URL area's role; outside an area (or one not held) the highest held role. */
+    /** The home section's role while one is drawn; else the URL area's role; outside an area (or one not held) the highest held role. */
     public static function forRequest(User $user, IncomingRequest $request): ?string
     {
+        if (self::$section !== null && (self::$sectionHeld[(int) $user->id] ??= RolesHeld::holds($user, self::$section))) {
+            return self::$section;
+        }
+
         return self::forArea($user, $request->getUri()->getSegment(1)) ?? RolesHeld::highest($user);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Notifications\NotificationService;
 use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserModel;
 use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
 use Tests\Support\PeopleFactory;
@@ -58,6 +59,7 @@ final class RetiredRoutesTest extends RouteTestCase
             'dean'        => DeanFactory::dean($institution, $home['college']),
             'institution' => PeopleFactory::person('institutional_admin', 'Ida', 'Admin', null, $institution),
             'parent'      => $parent,
+            'admin'       => model(UserModel::class)->findById(CourseFactory::user('admin')->id),
         ];
     }
 
@@ -123,6 +125,19 @@ final class RetiredRoutesTest extends RouteTestCase
             ['dean', 'dean/signoff', 'signoff?tab=college'],
             ['instructor', 'instructor/follow-ups', 'follow-ups?tab=instructor'],
             ['dean', 'dean/follow-ups', 'follow-ups?tab=dean'],
+            // The role dashboards (D22): every one is the one home.
+            ['student', 'student/dashboard', '/'],
+            ['student', 'student', '/'],
+            ['instructor', 'instructor/dashboard', '/'],
+            ['instructor', 'instructor', '/'],
+            ['chairperson', 'chairperson/dashboard', '/'],
+            ['chairperson', 'chairperson', '/'],
+            ['dean', 'dean/dashboard', '/'],
+            ['dean', 'dean', '/'],
+            ['parent', 'parent/dashboard', '/'],
+            ['parent', 'parent', '/'],
+            ['institution', 'institution/dashboard', '/'],
+            ['institution', 'institution', '/'],
         ];
 
         $named = [];
@@ -191,6 +206,8 @@ final class RetiredRoutesTest extends RouteTestCase
             ['instructor', 'instructor/follow-ups/999999/reply:POST'],
             ['chairperson', 'chairperson/override-requests/999999/endorse:POST'],
             ['dean', 'dean/announcements/999999/end:POST'],
+            // The system administrator keeps the Administration home (R34).
+            ['admin', 'admin/dashboard'],
         ];
 
         $named = [];
@@ -226,6 +243,8 @@ final class RetiredRoutesTest extends RouteTestCase
             'student, dean monitor'           => ['student', 'dean/monitor-college'],
             'instructor, institution signoff' => ['instructor', 'institution/signoff'],
             'dean, parent grades'             => ['dean', 'parent/grades'],
+            'student, dean dashboard'         => ['student', 'dean/dashboard'],
+            'instructor, institution home'    => ['instructor', 'institution/dashboard'],
         ];
     }
 

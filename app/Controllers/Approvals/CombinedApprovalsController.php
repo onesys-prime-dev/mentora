@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controllers\Approvals;
 
 use App\Controllers\BaseController;
-use App\Services\Auth\RolePermissions;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\DeanCourseSearch;
 use App\Services\Courses\Grades\GradeAuthority;
@@ -28,12 +27,6 @@ use CodeIgniter\Shield\Entities\User;
  */
 class CombinedApprovalsController extends BaseController
 {
-    /** What each tab's old page asked, of the tab's role. Endorsing has no permission of its own: the chair's grade pages' one. */
-    private const PERMISSIONS = [
-        'approvals' => ['college' => 'grades.approve', 'department' => 'courses.view', 'institution' => 'grades.approve'],
-        'signoff'   => ['college' => 'grades.signoff', 'institution' => 'grades.signoff'],
-    ];
-
     public function approvals(): string
     {
         $user = auth()->user();
@@ -112,11 +105,10 @@ class CombinedApprovalsController extends BaseController
     /** @return array{0: list<array<string, string>>, 1: array<string, string>|null} the tabs this person may open, and the open one */
     private function blocks(User $user, string $page): array
     {
-        $permissions = new RolePermissions();
-
+        // What each tab's old page asked, of the tab's role (PageBlocks::PERMISSIONS).
         $blocks = array_values(array_filter(
             PageBlocks::for($user, $page),
-            static fn (array $block): bool => $permissions->allows($user, self::PERMISSIONS[$page][$block['key']], $block['role'])
+            static fn (array $block): bool => PageBlocks::allows($user, $page, $block['key'], $block['role'])
         ));
 
         $tab    = query_str('tab');

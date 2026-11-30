@@ -40,18 +40,24 @@ final class AuthFlowTest extends RouteTestCase
         $this->assertStringEndsWith('/login', $this->location('GET', '/'));
     }
 
-    public function testStudentsLandOnTheStudentDashboard(): void
+    public function testStudentsLandOnTheHomeWithTheirSection(): void
     {
         $this->loggedInAs(CourseFactory::user('student'));
 
-        $this->assertStringEndsWith('/student/dashboard', $this->location('GET', '/'));
+        $response = $this->call('GET', '/')->response();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-section="student"', (string) $response->getBody());
     }
 
-    public function testInstructorsLandOnTheInstructorDashboard(): void
+    public function testInstructorsLandOnTheHomeWithTheirSection(): void
     {
         $this->loggedInAs(CourseFactory::user('instructor'));
 
-        $this->assertStringEndsWith('/instructor/dashboard', $this->location('GET', '/'));
+        $response = $this->call('GET', '/')->response();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-section="instructor"', (string) $response->getBody());
     }
 
     public function testSomeoneWithoutAnyRoleGetsAForbiddenPageNotACrash(): void
@@ -220,7 +226,7 @@ final class AuthFlowTest extends RouteTestCase
 
         $this->assertTrue(auth()->loggedIn(), 'the right password still works after a failed attempt');
         $this->assertStringNotContainsString('/login', $location);
-        $this->assertStringEndsWith('/student/dashboard', $this->location('GET', '/'));
+        $this->assertSame(200, $this->call('GET', '/')->response()->getStatusCode(), 'signed in: the home opens');
     }
 
     /*

@@ -110,7 +110,7 @@ final class AvatarComponentTest extends RouteTestCase
         $user = PeopleFactory::person('student', 'Ana', 'Reyes');
         $this->loggedInAs($user);
 
-        $result = $this->get('student/dashboard');
+        $result = $this->get('/');
         $result->assertStatus(200);
         $html = $result->response()->getBody();
         $x    = $this->dom($html);
@@ -126,7 +126,7 @@ final class AvatarComponentTest extends RouteTestCase
         foreach (['student', 'instructor', 'chairperson'] as $role) {
             $this->loggedInAs(PeopleFactory::person($role, 'Ana', 'Reyes'));
 
-            $x = $this->dom($this->get($role . '/dashboard')->response()->getBody());
+            $x = $this->dom($this->get('/')->response()->getBody());
 
             $this->assertGreaterThan(0, $x->query('//main//*[@data-avatar]//*[@role="img"][.="AR"]')->length, $role);
         }

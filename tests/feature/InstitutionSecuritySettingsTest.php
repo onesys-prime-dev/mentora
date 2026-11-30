@@ -118,7 +118,7 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
         (new \App\Services\Admin\PlatformSettings())->set('announcement', 'Maintenance tonight.');
         (new InstitutionAnnouncement())->save($this->institution, 'Enrolment closes Friday.', '');
 
-        $body = $this->step('GET', 'institution/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $platform = strpos($body, 'Maintenance tonight.');
         $school   = strpos($body, 'Enrolment closes Friday.');
@@ -134,7 +134,7 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
         db_connect()->table('settings')->insert(['class' => \Config\Platform::class, 'key' => 'institutionAnnouncementUntil', 'value' => '2001-01-01', 'type' => 'string', 'context' => 'institution:' . $this->institution, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
         Services::resetSingle('settings');
 
-        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'institution/dashboard')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', '/')->response()->getBody());
         $this->assertStringContainsString('is no longer shown', $this->step('GET', 'institution/settings/announcement')->response()->getBody());
     }
 

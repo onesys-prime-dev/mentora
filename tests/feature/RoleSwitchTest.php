@@ -16,7 +16,7 @@ final class RoleSwitchTest extends RouteTestCase
         $response = $this->post('role/switch', ['role' => 'instructor'])->response();
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertTrue(str_ends_with(json_decode((string) $response->getJSON(), true)['redirect'], '/instructor/dashboard'));
+        $this->assertSame(site_url('/'), json_decode((string) $response->getJSON(), true)['redirect']);
         $this->assertSame('instructor', session('active_role'));
     }
 

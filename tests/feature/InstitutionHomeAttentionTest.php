@@ -47,7 +47,7 @@ final class InstitutionHomeAttentionTest extends RouteTestCase
 
     private function home(): string
     {
-        return $this->step('GET', 'institution/dashboard')->response()->getBody();
+        return $this->step('GET', '/')->response()->getBody();
     }
 
     public function testItListsWhatNeedsAttentionWithWhereToGo(): void

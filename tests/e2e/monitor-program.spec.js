@@ -9,7 +9,7 @@ const CHAIRPERSON = { email: "chairperson1@mentora.test", password: "Chairperson
 
 async function signInAsChairperson(page) {
     await submitLoginForm(page, CHAIRPERSON.email, CHAIRPERSON.password);
-    await expect(page).toHaveURL(/\/chairperson\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 }
 
 test("Monitor Program page loads with the chairperson's own program", async ({ page }) => {

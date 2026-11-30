@@ -53,15 +53,18 @@ class DeanDashboardService
 
         $now        = $now ?? new \DateTimeImmutable();
         $programIds = $this->access->programIds($dean);
-        $rows       = $this->monitor->offeringRowsForPrograms($programIds, new MonitorProgramFilters());
-        $running    = array_values(array_filter($rows, static fn (array $r): bool => $r['offering_status'] === 'active'));
+        // The running sections, narrowed in SQL: a closed term's sections are 'completed' (TermCloseService), so
+        // this grows with what runs now, not with the college's history.
+        $running = \App\Models\Courses\OfferingDetail::inPrograms($programIds)->where('course_offerings.status', 'active')->get()->getResultArray();
 
         $name = db_connect()->table('colleges')->select('name')->where('id', (int) $college['college_id'])->get()->getRow('name');
 
         return [
             'college'           => ['id' => (int) $college['college_id'], 'name' => (string) ($name ?? 'Your college')],
             'snapshot'             => $this->snapshot((int) $college['college_id'], $programIds, $running),
-            'attention'            => DeanAttentionRules::items($this->facts($dean, $running, $now)),
+            'attention'            => DeanAttentionRules::items($facts = $this->facts($dean, $running, $now)),
+            // The at-risk count, so the home's "Needs you" does not work it out a second time (NeedsYou::shared).
+            'at_risk'              => $facts['at_risk'],
             'chairperson_activity' => $this->chairpersonActivity($dean),
             'announcements'        => array_slice((new CollegeAnnouncementService())->listForDean($dean)['rows'], 0, 3),
         ];

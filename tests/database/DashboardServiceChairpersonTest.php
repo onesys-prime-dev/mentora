@@ -329,28 +329,4 @@ final class DashboardServiceChairpersonTest extends DatabaseTestCase
         // silently dropping items past some fixed count.
         $this->assertCount($expected, $this->widgets()['needs-attention']['items']);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Quick access
-    |--------------------------------------------------------------------------
-    */
-
-    public function testQuickAccessAddsNoExtraTilesForAChairperson(): void
-    {
-        // Monitor Program is now carried by global_apps() (see
-        // NavigationHelperTest) like every other role's tiles, not added
-        // here a second time — this hook stays empty until something needs
-        // a tile too one-off for global_apps().
-        $this->assertSame([], $this->widgets()['quick-access']);
-    }
-
-    public function testQuickAccessAddsNothingForAnInstructor(): void
-    {
-        $instructor = CourseFactory::user('instructor');
-
-        $widgets = $this->service->getDashboardWidgets($instructor);
-
-        $this->assertSame([], $widgets['quick-access']);
-    }
 }

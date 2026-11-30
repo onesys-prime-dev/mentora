@@ -95,7 +95,7 @@ final class NotificationRoles
     }
 
     /** The child in a parent link (parent/children/{id}/...); 0 when it names none. */
-    private static function childOf(string $link): int
+    public static function childOf(string $link): int
     {
         return preg_match('#(?:^|/)parent/children/(\d+)#', $link, $m) === 1 ? (int) $m[1] : 0;
     }

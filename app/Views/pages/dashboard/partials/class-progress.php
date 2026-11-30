@@ -43,7 +43,7 @@ $barColor = function (int $completion): string {
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
     <div class="shrink-0 flex items-center justify-between px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">Class Progress</span>
+        <span class="text-xl font-display" data-card-title>Class Progress</span>
         <span class="text-xs text-gray-700">by module</span>
     </div>
 

@@ -122,7 +122,7 @@ final class NavigationHelperTest extends CIUnitTestCase
         $apps = global_apps('parent');
 
         $this->assertSame(['dashboard', 'calendar', 'grades', 'notifications', 'profile'], array_column($apps, 'key'));
-        $this->assertSame(site_url('parent/dashboard'), $apps[0]['url']);
+        $this->assertSame(site_url('/'), $apps[0]['url']);
         $this->assertSame(site_url('calendar'), $apps[1]['url']);
         $this->assertSame(site_url('grades?tab=children'), $apps[2]['url']);
         $this->assertSame(site_url('notifications'), $apps[3]['url']);
@@ -134,7 +134,7 @@ final class NavigationHelperTest extends CIUnitTestCase
         foreach ($apps as $app) {
             $path = trim(str_replace(rtrim(site_url(), '/'), '', strtok($app['url'], '?')), '/');
 
-            $this->assertArrayHasKey($path, $collection->getRoutes('GET'), $app['key']);
+            $this->assertArrayHasKey($path === '' ? '/' : $path, $collection->getRoutes('GET'), $app['key']);
         }
     }
 

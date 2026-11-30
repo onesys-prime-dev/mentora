@@ -15,7 +15,7 @@ const programRow = (page, label) => page.locator(`[data-program-row][data-label=
 async function deanSignedIn(browser) {
     const page = await (await browser.newContext()).newPage();
     await submitLoginForm(page, DEAN.email, DEAN.password);
-    await expect(page).toHaveURL(/\/dean\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await page.waitForLoadState("networkidle"); // the Apps menu opens once the page script has loaded
     return page;
 }

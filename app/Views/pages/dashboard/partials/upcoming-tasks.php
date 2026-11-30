@@ -27,7 +27,7 @@ $urgencyStyles = [
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
     <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">Pending Tasks</span>
+        <span class="text-xl font-display" data-card-title>Pending Tasks</span>
 
         <span class="text-xs text-gray-700">
             <?= count($tasks) ?> pending

@@ -95,7 +95,7 @@ class GradesController extends BaseController
         return match ($active['role']) {
             'student' => $this->student($user, $user, $base, [
                 'area'          => 'student',
-                'backTo'        => site_url('student/dashboard'),
+                'backTo'        => site_url('/'),
                 'courseBase'    => site_url('student/courses'),
                 'breakdownBase' => site_url('student/api/grades/courses'),
                 'reportBase'    => null,
@@ -189,7 +189,7 @@ class GradesController extends BaseController
                     continue;
                 }
 
-                $canProgram = $permissions->allows($user, 'program.monitor', 'chairperson');
+                $canProgram = PageBlocks::allows($user, 'grades', $block['key'], 'chairperson');
 
                 if (! in_array('my-sections', array_column($blocks, 'key'), true) && (! $canProgram || $this->chairTeaches($user))) {
                     // Own work first: after My grades, before any oversight block.
@@ -205,13 +205,7 @@ class GradesController extends BaseController
                 continue;
             }
 
-            $allowed = match ($role) {
-                'dean'   => $permissions->allows($user, 'college.monitor', 'dean'),
-                'parent' => $permissions->allows($user, 'children.view', 'parent') && ($portal ??= $this->portalOn($user)),
-                default  => $permissions->allows($user, 'courses.view', $role),
-            };
-
-            if ($allowed) {
+            if (PageBlocks::allows($user, 'grades', $block['key'], $role) && ($role !== 'parent' || ($portal ??= $this->portalOn($user)))) {
                 $blocks[] = $block;
             }
         }

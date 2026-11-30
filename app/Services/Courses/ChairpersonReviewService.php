@@ -77,7 +77,10 @@ class ChairpersonReviewService
     {
         $filters = new ChairpersonReviewFilters();
 
-        return $this->scoped($dean, $filters, $this->courses($dean, null), 'unreviewed')->countAllResults();
+        // Only the boundary is needed (scoped() reads the keys), so the ids alone, not the labelled course rows.
+        $courses = array_flip(\App\Models\Courses\OfferingDetail::idsInPrograms($this->access->programIds($dean)));
+
+        return $this->scoped($dean, $filters, $courses, 'unreviewed')->countAllResults();
     }
 
     /**

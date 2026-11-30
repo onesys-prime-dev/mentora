@@ -63,32 +63,16 @@ final class DeanDashboardPageTest extends RouteTestCase
     private function page(?User $as = null): string
     {
         $this->loggedInAs($as ?? $this->dean);
-        $response = $this->call('get', 'dean/dashboard')->response();
+        $response = $this->call('get', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
         return html_entity_decode($response->getBody());
     }
 
-    public function testEveryTileOfTheQuickAccessStripShowsItsIcon(): void
-    {
-        $body = $this->page();
-
-        // Every tile of the strip, with the colour its icon was given.
-        preg_match_all('#<span class="flex"><svg[^>]*class="([^"]*)"#', $body, $icons);
-
-        $this->assertGreaterThanOrEqual(8, count($icons[1]), 'one icon for each tile of the strip');
-
-        foreach ($icons[1] as $class) {
-            $this->assertStringContainsString('text-[#0040A6]', $class, 'an icon registered in white would vanish on the white tile');
-            $this->assertStringNotContainsString('text-white', $class);
-        }
-    }
-
     public function testNoIconOnTheDashboardIsDrawnInWhite(): void
     {
-        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The tiles of the
-        // strip, the college's rows and the rows of Needs Attention (this college has an override, a section and
+        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The college's rows and the rows of Needs Attention (this college has an override, a section and
         // a quiet course waiting) all have icons, and the white ones among those registered must have been given a colour.
         $body = $this->page();
 
@@ -96,7 +80,7 @@ final class DeanDashboardPageTest extends RouteTestCase
 
         preg_match_all('#<svg[^>]*class="([^"]*)"#', $main[0], $icons);
 
-        $this->assertGreaterThan(15, count($icons[1]), 'the strip, the snapshot and the attention rows are all drawn');
+        $this->assertGreaterThan(8, count($icons[1]), 'the snapshot and the attention rows are all drawn');
 
         foreach ($icons[1] as $class) {
             $this->assertStringNotContainsString('text-white', $class, 'an icon drawn in white on a light card: ' . $class);
@@ -107,10 +91,11 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $body = $this->page();
 
-        $this->assertStringContainsString('Dean dashboard, College D', $body);
+        $this->assertStringContainsString('data-home-section="dean"', $body);
+        $this->assertStringContainsString('College D', $body);
         $this->assertStringContainsString('Dana Dean', $body);
-        $this->assertStringContainsString('DEAN', $body);
-        $this->assertStringNotContainsString('CHAIRPERSON', $body);
+        $this->assertStringContainsString('data-home-role="dean"', $body);
+        $this->assertStringNotContainsString('data-home-role="chairperson"', $body);
         $this->assertStringContainsString('data-widget="snapshot"', $body);
         $this->assertStringContainsString('Courses running', $body);
         $this->assertStringContainsString('Departments', $body);
@@ -165,7 +150,8 @@ final class DeanDashboardPageTest extends RouteTestCase
         $this->assertStringContainsString('College D', $body);
     }
 
-    public function testQuickAccessCarriesTheDeansTools(): void
+    /** The header launcher (D23) carries the tools the old quick access did. */
+    public function testTheLauncherCarriesTheDeansTools(): void
     {
         $body = $this->page();
 
@@ -197,14 +183,19 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $body = html_entity_decode(view('pages/dean/dashboard', [
-            'title' => 'Dashboard', 'page' => 'dashboard', 'user' => $this->dean, 'overview' => null, 'profile' => ['first_name' => 'Dana', 'last_name' => 'Dean'], 'loadError' => true,
+        // DashboardController gives the dean's section one card with no data when the overview fails.
+        $body = html_entity_decode(view('pages/home/partials/section', [
+            'user' => $this->dean, 'role' => 'dean', 'label' => 'Dean', 'readOnly' => false,
+            'widgets' => [
+                ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => null],
+                ['partial' => 'pages/dashboard/partials/dean/announcements', 'data' => ['posts' => []]],
+            ],
         ]));
 
-        $this->assertStringContainsString('We could not load your college\'s numbers', $body);
+        $this->assertStringContainsString('We could not load this card', $body);
         $this->assertStringContainsString('Try again', $body);
-        $this->assertStringContainsString('data-load-error', $body);
-        $this->assertStringContainsString('Dana Dean', $body, 'the dean\'s card and the quick access are still there');
+        $this->assertStringContainsString('data-widget-error', $body);
+        $this->assertStringContainsString('<!-- college announcements (dean) -->', $body, 'the other cards are still there');
         $this->assertStringNotContainsString('data-widget="needs-attention"', $body);
     }
 
@@ -231,10 +222,11 @@ final class DeanDashboardPageTest extends RouteTestCase
     public function testTheChairpersonsOwnDashboardStillSaysChairperson(): void
     {
         $this->loggedInAs($this->chair);
-        $body = html_entity_decode($this->call('get', 'chairperson/dashboard')->response()->getBody());
+        $body = html_entity_decode($this->call('get', '/')->response()->getBody());
 
-        $this->assertStringContainsString('CHAIRPERSON', $body);
-        $this->assertDoesNotMatchRegularExpression('/>\s*DEAN\s*</', $body);
+        $this->assertStringContainsString('data-home-role="chairperson"', $body);
+        $this->assertStringNotContainsString('data-home-role="dean"', $body);
+        $this->assertStringNotContainsString('data-home-section="dean"', $body);
     }
 
     public function testAReadOnlyInstitutionStillShowsTheDashboard(): void

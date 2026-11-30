@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controllers\Courses;
 
 use App\Controllers\BaseController;
-use App\Services\Auth\RolePermissions;
 use App\Services\Courses\ChairpersonCourseFilters;
 use App\Services\Courses\ChairpersonCourseSearch;
 use App\Services\Courses\CourseService;
@@ -25,13 +24,12 @@ class CombinedCoursesController extends BaseController
 {
     public function index(): string
     {
-        $user        = auth()->user();
-        $permissions = new RolePermissions();
+        $user = auth()->user();
 
         // A block shows only when its role may open courses (what each area's Courses page asked).
         $blocks = array_values(array_filter(
             PageBlocks::for($user, 'courses'),
-            static fn (array $block): bool => $permissions->allows($user, 'courses.view', $block['role'])
+            static fn (array $block): bool => PageBlocks::allows($user, 'courses', $block['key'], $block['role'])
         ));
 
         $tab    = query_str('tab');

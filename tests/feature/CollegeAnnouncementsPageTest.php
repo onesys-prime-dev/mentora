@@ -217,7 +217,7 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
         $this->send("dean/announcements/{$id}/end");
 
         $this->assertStringNotContainsString('Enrolment week', $this->page('student/announcements', $this->student));
-        $this->assertStringNotContainsString('data-college-strip', $this->page('student/dashboard', $this->student));
+        $this->assertStringNotContainsString('data-college-strip', $this->page('/', $this->student));
     }
 
     public function testTheFourLevelsAreAlwaysInOrderPlatformInstitutionCollegeCourses(): void
@@ -346,14 +346,14 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
         $this->announce();
 
         foreach ([[$this->student, 'student'], [$this->teacher, 'instructor'], [$this->chair, 'chairperson']] as [$user, $area]) {
-            $body = $this->page("{$area}/dashboard", $user);
+            $body = $this->page('/', $user);
 
             $this->assertStringContainsString('data-college-strip', $body, $area);
             $this->assertStringContainsString('Enrolment week', $body, $area);
             $this->assertStringContainsString(site_url('announcements'), $body, $area . ': the strip links the one Announcements page');
         }
 
-        $this->assertStringNotContainsString('data-college-strip', $this->page('student/dashboard', $this->outsider));
+        $this->assertStringNotContainsString('data-college-strip', $this->page('/', $this->outsider));
     }
 
     public function testTheStripShowsAtMostTheThreeNewest(): void
@@ -362,7 +362,7 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
             $this->announce(['title' => $title]);
         }
 
-        $body = $this->page('student/dashboard', $this->student);
+        $body = $this->page('/', $this->student);
 
         $this->assertStringContainsString('Four', $body);
         $this->assertStringContainsString('Two', $body);
@@ -372,7 +372,7 @@ final class CollegeAnnouncementsPageTest extends RouteTestCase
     public function testTheAppsMenuLinksAnnouncementsForEachRoleThatHasThem(): void
     {
         foreach ([[$this->dean, 'dean'], [$this->student, 'student'], [$this->teacher, 'instructor'], [$this->chair, 'chairperson']] as [$user, $area]) {
-            $this->assertStringContainsString(site_url('announcements'), $this->page("{$area}/dashboard", $user), $area);
+            $this->assertStringContainsString(site_url('announcements'), $this->page('/', $user), $area);
         }
     }
 }

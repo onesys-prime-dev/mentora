@@ -14,7 +14,7 @@ $courses = $data['courses'] ?? [];
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
     <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">My Courses</span>
+        <span class="text-xl font-display" data-card-title>My Courses</span>
 
         <a
             class="inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline"

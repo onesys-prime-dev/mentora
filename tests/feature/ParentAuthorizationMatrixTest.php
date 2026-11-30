@@ -250,6 +250,14 @@ final class ParentAuthorizationMatrixTest extends RouteTestCase
                 continue;
             }
 
+            if (in_array($pattern, ['parent', 'parent/dashboard'], true)) {
+                // The old parent dashboard is the one home (D22), once the filters let it through.
+                $this->assertSame(301, $status, $pattern);
+                $this->assertSame(200, $this->call('GET', '/')->response()->getStatusCode(), $pattern);
+
+                continue;
+            }
+
             if (in_array($pattern, ['parent/calendar', 'parent/children/(:num)/calendar'], true)) {
                 // Moved for good to the one Calendar (D28), where the child is a chip, once the filters let it through.
                 $this->assertSame(301, $status, $pattern);

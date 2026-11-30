@@ -1,0 +1,593 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Controllers\Dashboard\DashboardController;
+use App\Filters\AccountStateFilter;
+use App\Services\Admin\PermissionMatrix;
+use App\Services\Admin\Impersonation;
+use App\Services\Dashboard\DashboardLayout;
+use App\Services\Dashboard\NeedsYou;
+use CodeIgniter\Config\Services;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserModel;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\CourseFactory;
+use Tests\Support\DeanFactory;
+use Tests\Support\PeopleFactory;
+use Tests\Support\RouteTestCase;
+
+/**
+ * The one home at `/` (D22): a profile card listing every role held, the top role's section beside it, "Needs you"
+ * in the middle and the other role sections highest first; phone tabs "Needs you" + one per role. The old role
+ * dashboards send people here; the system administrator keeps the Administration home.
+ *
+ * @internal
+ */
+final class HomeTest extends RouteTestCase
+{
+    private int $institution;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Services::resetSingle('settings');
+        Services::resetSingle('auditLogger');
+
+        $this->institution = PeopleFactory::institution('HOME', 'active', 'Home University');
+    }
+
+    private function home(User $user): string
+    {
+        $this->loggedInAs($user);
+
+        $response = $this->call('GET', '/')->response();
+
+        $this->assertSame(200, $response->getStatusCode());
+
+        return (string) $response->getBody();
+    }
+
+    private function xpath(string $html): DOMXPath
+    {
+        $doc = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        libxml_clear_errors();
+
+        return new DOMXPath($doc);
+    }
+
+    /** @return list<string> the data-home-section values, in page order */
+    private function sections(string $html): array
+    {
+        $out = [];
+
+        foreach ($this->xpath($html)->query('//*[@data-home-section]') as $node) {
+            $out[] = $node->getAttribute('data-home-section');
+        }
+
+        return $out;
+    }
+
+    private function refetch(User $user): User
+    {
+        return model(UserModel::class)->findById((int) $user->id);
+    }
+
+    public function testSingleRoleSeesOneSection(): void
+    {
+        $body = $this->home(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution));
+
+        $this->assertSame(['student'], $this->sections($body));
+        $this->assertStringContainsString('data-home-needs', $body);
+        $this->assertMatchesRegularExpression('/data-home-roles[^>]*>.*Student/s', $body);
+        // The student's own widgets, drawn as the student.
+        $this->assertStringContainsString('<!-- pending tasks card -->', $body);
+    }
+
+    public function testThreeRolesInRankOrder(): void
+    {
+        $home = DeanFactory::college('HOMEC', $this->institution);
+        $dean = DeanFactory::dean($this->institution, $home['college']);
+        $dean->addGroup('parent');
+        $dean->addGroup('instructor');
+        $dean = $this->refetch($dean);
+
+        $body = $this->home($dean);
+
+        $this->assertSame(['dean', 'instructor', 'parent'], $this->sections($body));
+
+        $roles = [];
+        foreach ($this->xpath($body)->query('//*[@data-home-roles]//*[@data-home-role]') as $node) {
+            $roles[] = $node->getAttribute('data-home-role');
+        }
+        $this->assertSame(['dean', 'instructor', 'parent'], $roles, 'the profile card lists every role, highest first');
+
+        // The dean's section sits in the rail beside the profile; the others in the right column.
+        $x = $this->xpath($body);
+        $this->assertSame(1, $x->query('//*[@data-home-rail]//*[@data-home-section="dean"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-section="instructor"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-section="parent"]')->length);
+
+        // Each section is drawn as its own role: the instructor's links go to the instructor area.
+        $this->assertStringContainsString('<!-- grading queue -->', $body);
+        // A parent linked to nobody sees why, in the parent section.
+        $this->assertSame(1, $x->query('//*[@data-home-section="parent"]//*[@data-home-blocked][contains(., "You are not linked to a student yet")]')->length);
+    }
+
+    public function testPhoneTabsAreNeedsYouThenOnePerRole(): void
+    {
+        $chair = DeanFactory::chair(DeanFactory::department(DeanFactory::college('HOMEP', $this->institution)['college'], 'HP'));
+        $chair->addGroup('instructor');
+        $body = $this->home($this->refetch($chair));
+        $x    = $this->xpath($body);
+
+        $tabs = [];
+        foreach ($x->query('//*[@data-phone-tabs]//*[@data-phone-tab]') as $node) {
+            $tabs[] = $node->getAttribute('data-phone-tab') . ':' . trim($node->textContent);
+        }
+
+        $this->assertSame(['needs:Needs you', 'chairperson:Chairperson', 'instructor:Instructor'], $tabs);
+        $this->assertSame(1, $x->query('//*[@data-home-needs][@data-phone-panel="needs"][@data-phone-active]')->length, 'Needs you shows first on a phone');
+        $this->assertSame(0, $x->query('//*[@data-home-section="instructor"][@data-phone-active]')->length);
+        $this->assertGreaterThan(0, $x->query('//*[@data-phone-panel="instructor"]')->length);
+    }
+
+    public function testNeedsYouListsItsItemsWithRoleChipsAndSeeAll(): void
+    {
+        $items = [];
+        foreach (range(1, 7) as $i) {
+            $items[] = ['tier' => $i <= 2 ? 1 : ($i <= 5 ? 2 : 3), 'role' => 'dean', 'label' => $i === 7 ? 'Parent: Ana' : 'Dean', 'title' => "Item {$i}", 'meta' => "Meta {$i}", 'url' => site_url('approvals'), 'due' => null, 'since' => '', 'tool' => 'approvals', 'count' => 1];
+        }
+
+        $html = view('pages/home/partials/needs-you', ['needs' => ['items' => $items, 'total' => 12]], ['saveData' => false]);
+        $x    = $this->xpath($html);
+
+        $this->assertSame(7, $x->query('//*[@data-needs-item]')->length);
+        $this->assertSame(7, $x->query('//*[@data-needs-item]//*[@data-role="role-chip"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-role="role-chip"][normalize-space(.)="Parent: Ana"]')->length);
+        $this->assertMatchesRegularExpression('/See all \(12\)/', $html);
+        $this->assertSame(1, $x->query('//a[@data-needs-all][contains(@href, "needs-you")]')->length);
+        // Tiers are quiet sub-labels, each once.
+        foreach (['Waiting on you', 'Due this week', 'Heads-up'] as $tier) {
+            $this->assertSame(1, substr_count($html, $tier), $tier);
+        }
+    }
+
+    public function testNeedsYouSaysAllCaughtUpWhenNothingWaits(): void
+    {
+        $body = $this->home(PeopleFactory::person('student', 'Calm', 'One', null, $this->institution));
+
+        $this->assertStringContainsString(esc(NeedsYou::EMPTY), $body);
+        $this->assertStringNotContainsString('data-needs-all', $body);
+    }
+
+    public function testTheFullListPageShowsEveryItem(): void
+    {
+        $parent = PeopleFactory::person('parent', 'Pam', 'Lone', null, $this->institution);
+        $this->loggedInAs($parent);
+
+        $response = $this->call('GET', 'needs-you')->response();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('You are not linked to a student yet', (string) $response->getBody());
+        $this->assertStringContainsString('data-needs-item', (string) $response->getBody());
+    }
+
+    public function testAWidgetThatFailsShowsAnErrorOnlyForThatWidget(): void
+    {
+        $student = PeopleFactory::person('student', 'Err', 'One', null, $this->institution);
+        $this->loggedInAs($student);
+
+        $html = view('pages/home/partials/section', [
+            'user'    => $student,
+            'role'    => 'student',
+            'label'   => 'Student',
+            'widgets' => [
+                ['partial' => 'pages/dashboard/partials/reminders', 'data' => ['reminders' => []]],
+                ['partial' => 'pages/dashboard/partials/my-courses', 'data' => null],
+            ],
+            'readOnly' => false,
+        ], ['saveData' => false]);
+
+        $this->assertSame(1, substr_count($html, 'role="alert"'));
+        $this->assertStringContainsString('<!-- reminders -->', $html);
+    }
+
+    public function testViewAsIsReadOnly(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', 'stu@home.example', $this->institution);
+
+        $this->assertStringContainsString('data-home-edit', $this->home($student), 'the edit button is there for the person');
+
+        $admin = $this->refetch(CourseFactory::user('admin'));
+        $this->loggedInAs($admin);
+        $this->withSession();
+        $_SESSION[AccountStateFilter::SIGNED_IN_AT] = time() - 60;
+        $_SESSION['reauth']                         = ['user' => $admin->id, 'at' => time()];
+        $this->withSession();
+        Services::resetSingle('auth');
+        $this->step('POST', "admin/users/{$student->id}/impersonate", ['reason' => 'Ticket 1']);
+        $this->assertTrue(Impersonation::active());
+
+        Services::resetSingle('auth');
+        $response = $this->step('GET', '/')->response();
+        $body     = (string) $response->getBody();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-readonly', $body);
+        $this->assertStringNotContainsString('data-home-edit', $body);
+        $this->assertStringNotContainsString('aria-label="Add a reminder"', $body);
+    }
+
+    public function testTheSystemAdministratorStillLandsOnTheAdministrationHome(): void
+    {
+        $this->loggedInAs($this->refetch(CourseFactory::user('admin')));
+
+        $response = $this->call('GET', '/')->response();
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertStringEndsWith('admin/dashboard', $response->getHeaderLine('Location'));
+    }
+
+    public function testTheInstitutionalAdministratorSeesTheInstitutionSection(): void
+    {
+        PeopleFactory::person('student', 'Stu', 'One', null, $this->institution);
+
+        $body = $this->home(PeopleFactory::person('institutional_admin', 'Ida', 'Admin', null, $this->institution));
+
+        $this->assertSame(['institutional_admin'], $this->sections($body));
+        $this->assertStringContainsString('Home University', $body);
+        $this->assertStringContainsString('data-section="snapshot"', $body);
+        $this->assertMatchesRegularExpression('/data-role-count="student">1</', $body);
+        $this->assertMatchesRegularExpression('/data-phone-tab="institutional_admin"[^>]*>\s*Institution\s*</', $body);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function oldDashboards(): iterable
+    {
+        foreach (['student', 'instructor', 'chairperson', 'dean', 'parent', 'institution'] as $area) {
+            yield "{$area}/dashboard" => [$area, "{$area}/dashboard"];
+            yield "{$area} area root" => [$area, $area];
+        }
+    }
+
+    #[DataProvider('oldDashboards')]
+    public function testEveryOldDashboardSendsItsRoleHome(string $area, string $uri): void
+    {
+        $role   = $area === 'institution' ? 'institutional_admin' : $area;
+        $person = match ($role) {
+            'dean'        => DeanFactory::dean($this->institution, DeanFactory::college('HOMED', $this->institution)['college']),
+            'chairperson' => DeanFactory::chair(DeanFactory::department(DeanFactory::college('HOMEH', $this->institution)['college'], 'HH')),
+            default       => PeopleFactory::person($role, 'Old', 'Link', null, $this->institution),
+        };
+
+        $this->loggedInAs($person);
+        $response = $this->call('GET', $uri)->response();
+
+        $this->assertSame(301, $response->getStatusCode(), $uri);
+        $this->assertSame(site_url('/'), $response->getHeaderLine('Location'));
+        $this->assertSame(200, $this->call('GET', '/')->response()->getStatusCode());
+    }
+
+    public function testAnOldDashboardStillRefusesSomeoneWithoutTheRole(): void
+    {
+        $this->loggedInAs(PeopleFactory::person('student', 'Not', 'Dean', null, $this->institution));
+
+        $status = $this->call('GET', 'dean/dashboard')->response()->getStatusCode();
+
+        $this->assertNotSame(301, $status);
+        $this->assertNotSame(200, $status);
+    }
+
+    private function parentWithChild(): User
+    {
+        $parent  = PeopleFactory::person('parent', 'Pam', 'Lee', null, $this->institution);
+        $student = PeopleFactory::person('student', 'Ann', 'Lee', null, $this->institution);
+        db_connect()->table('parent_student_links')->insert([
+            'institution_id' => $this->institution, 'parent_user_id' => $parent->id, 'student_user_id' => $student->id, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return $parent;
+    }
+
+    public function testTheParentSectionFollowsChildrenView(): void
+    {
+        $parent = $this->parentWithChild();
+
+        $this->assertStringContainsString('data-home-child=', $this->home($parent), 'with children.view the child is listed');
+
+        // The institution switches following children off for parents, as the old parent dashboard's route asked.
+        db_connect()->table('role_permissions')->insert(['institution_id' => $this->institution, 'role' => 'parent', 'permission' => 'children.view', 'granted' => 0]);
+        PermissionMatrix::flush();
+
+        $body = $this->home($parent);
+        $x    = $this->xpath($body);
+
+        $this->assertSame(1, $x->query('//*[@data-home-section="parent"]//*[@data-home-blocked][contains(., "Following your children is switched off")]')->length);
+        $this->assertStringNotContainsString('data-home-child=', $body);
+        $this->assertStringNotContainsString('Ann Lee', $body);
+    }
+
+    public function testAOneCardHomeLetsNeedsYouTakeTheRightColumn(): void
+    {
+        $x = $this->xpath($this->home($this->parentWithChild()));
+
+        $this->assertSame(0, $x->query('//*[@data-home-others]')->length, 'no empty right column');
+        $this->assertSame(1, $x->query('//*[@data-home-needs][contains(concat(" ", @class, " "), " lg:col-span-9 ")]')->length);
+
+        // With a right column, Needs you keeps its middle width.
+        $x = $this->xpath($this->home(PeopleFactory::person('student', 'Wide', 'One', null, $this->institution)));
+        $this->assertSame(1, $x->query('//*[@data-home-others]')->length);
+        $this->assertSame(1, $x->query('//*[@data-home-needs][contains(concat(" ", @class, " "), " lg:col-span-4 ")]')->length);
+    }
+
+    public function testABlockedRoleNoticeOpensItsSectionOnTheHome(): void
+    {
+        $body = $this->home(PeopleFactory::person('parent', 'Pat', 'Alone', null, $this->institution));
+
+        $this->assertStringContainsString('id="home-section-parent"', $body);
+        $this->assertStringContainsString('href="' . esc(site_url('/') . '#home-section-parent') . '"', $body, 'the notice leads to the explanation, not round to the same page top');
+    }
+
+    public function testAnOverdueDeadlineSaysSo(): void
+    {
+        $item = ['tier' => 2, 'role' => 'student', 'label' => 'Student', 'title' => 'Late quiz', 'meta' => '', 'url' => site_url('courses'), 'due' => date('Y-m-d H:i:s', strtotime('-20 days')), 'since' => '', 'tool' => 'calendar', 'count' => 1];
+
+        $html = view('pages/home/partials/needs-you', ['needs' => ['items' => [$item], 'total' => 1]], ['saveData' => false]);
+
+        $this->assertStringContainsString('Overdue · ' . date('M j', strtotime('-20 days')), $html);
+    }
+
+    public function testTheFullListSendsSomeoneWithoutAHomeRoleHome(): void
+    {
+        $this->loggedInAs($this->refetch(CourseFactory::user('admin')));
+
+        $response = $this->call('GET', 'needs-you')->response();
+
+        $this->assertSame(302, $response->getStatusCode());
+    }
+
+    /** @return list<string> the data-layout-key values, in page order */
+    private function layoutKeys(string $html): array
+    {
+        $out = [];
+
+        foreach ($this->xpath($html)->query('//*[@data-layout-key]') as $node) {
+            $out[] = $node->getAttribute('data-layout-key');
+        }
+
+        return $out;
+    }
+
+    private function editHome(User $user): string
+    {
+        $this->loggedInAs($user);
+        $response = $this->call('GET', '/', ['edit' => '1'])->response();
+        $this->assertSame(200, $response->getStatusCode());
+
+        return (string) $response->getBody();
+    }
+
+    public function testEditModeGivesEveryWidgetButNeedsYouItsButtons(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+
+        $this->assertMatchesRegularExpression('/<a href="[^"]*\?edit=1"[^>]*data-home-edit/', $this->home($student), 'Edit dashboard opens edit mode');
+
+        $body = $this->editHome($student);
+        $x    = $this->xpath($body);
+        $keys = $this->layoutKeys($body);
+
+        // The college strip prints nothing without posts, so it has no card to edit.
+        $this->assertSame(['student:key-metrics', 'student:upcoming-tasks', 'student:my-courses', 'student:announcements', 'student:reminders'], $keys);
+
+        foreach ($keys as $key) {
+            foreach (['Hide', 'Move up', 'Move down'] as $label) {
+                $this->assertSame(1, $x->query("//*[@data-layout-key='{$key}']//button[@form='home-layout'][@name='op'][normalize-space(.)='{$label}']")->length, "{$label} on {$key}");
+            }
+        }
+
+        $this->assertSame(0, $x->query('//*[@data-home-needs]//button[@name="op"]')->length, 'Needs you is pinned');
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:key-metrics']//button[normalize-space(.)='Move up'][@disabled]")->length, 'the first card cannot go up');
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:reminders']//button[normalize-space(.)='Move down'][@disabled]")->length, 'the last card cannot go down');
+        $this->assertSame(1, $x->query('//form[@id="home-layout"][@method="post"]//input[@name="csrf_test_name"]')->length);
+        $this->assertSame(1, $x->query('//button[@form="home-layout"][@name="reset"][normalize-space(.)="Reset to default"]')->length);
+        $this->assertSame(1, $x->query('//a[normalize-space(.)="Done"]')->length);
+    }
+
+    public function testHidingAndMovingAreSavedAndShown(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $this->loggedInAs($student);
+
+        $response = $this->step('POST', 'dashboard/layout', ['op' => 'toggle|student:reminders'])->response();
+        $this->assertSame(303, $response->getStatusCode());
+        $this->assertStringEndsWith('?edit=1&tab=student', $response->getHeaderLine('Location'));
+
+        $this->step('POST', 'dashboard/layout', ['op' => 'up|student:my-courses']);
+
+        $this->assertStringNotContainsString('<!-- reminders -->', $this->home($student), 'a hidden card is not on the home');
+
+        $body = $this->editHome($student);
+        $this->assertSame(['student:key-metrics', 'student:my-courses', 'student:upcoming-tasks', 'student:announcements', 'student:reminders'], $this->layoutKeys($body));
+        $x = $this->xpath($body);
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:reminders'][@data-layout-hidden]//button[normalize-space(.)='Show']")->length, 'edit mode lists it with Show');
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:reminders']//*[@data-status-badge][normalize-space(.)='Hidden']")->length);
+
+        $this->step('POST', 'dashboard/layout', ['reset' => '1']);
+        $this->assertSame(0, db_connect()->table('dashboard_layouts')->where('user_id', $student->id)->countAllResults());
+    }
+
+    public function testAChangeComesBackOnThePhoneTabOfItsCard(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $this->loggedInAs($student);
+
+        $response = $this->step('POST', 'dashboard/layout', ['op' => 'down|student:my-courses'])->response();
+        $this->assertSame(303, $response->getStatusCode());
+        $this->assertStringEndsWith('?edit=1&tab=student', $response->getHeaderLine('Location'));
+
+        $response = $this->call('GET', '/', ['edit' => '1', 'tab' => 'student'])->response();
+        $x        = $this->xpath((string) $response->getBody());
+
+        $this->assertSame(1, $x->query('//*[@data-phone-tab="student"][@aria-selected="true"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-tab="needs"][@aria-selected="false"]')->length);
+        $this->assertSame(0, $x->query('//*[@data-phone-panel="needs"][@data-phone-active]')->length);
+        $this->assertSame(1, $x->query('//*[@data-home-section="student"][@data-phone-active]')->length);
+    }
+
+    public function testATabThePersonDoesNotHaveOpensOnNeedsYou(): void
+    {
+        $this->loggedInAs(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution));
+
+        $x = $this->xpath((string) $this->call('GET', '/', ['tab' => 'dean'])->response()->getBody());
+
+        $this->assertSame(1, $x->query('//*[@data-phone-tab="needs"][@aria-selected="true"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"][@data-phone-active]')->length);
+    }
+
+    public function testAMalformedChangeIsRefused(): void
+    {
+        $this->loggedInAs(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution));
+
+        $this->assertSame(422, $this->step('POST', 'dashboard/layout', ['op' => ['toggle|student:reminders']])->response()->getStatusCode());
+        $this->assertSame(422, $this->step('POST', 'dashboard/layout', [])->response()->getStatusCode());
+    }
+
+    /** The edit catalogue names the same cards the home draws (DashboardController::WIDGETS; the tools are in the launcher). */
+    public function testTheCatalogueMatchesTheHomesCards(): void
+    {
+        foreach (DashboardController::WIDGETS as $role => $widgets) {
+            $names = array_map(static fn (string $partial): string => basename($partial), array_keys($widgets));
+
+            $this->assertSame($names, DashboardLayout::WIDGETS[$role], $role);
+        }
+
+        $chair = DeanFactory::chair(DeanFactory::department(DeanFactory::college('HOMEK', $this->institution)['college'], 'HK'));
+        $chair->addGroup('instructor');
+        $chair = $this->refetch($chair);
+
+        $keys = $this->layoutKeys($this->editHome($chair));
+        sort($keys);
+        $all = DashboardLayout::catalogue($chair);
+        sort($all);
+        $this->assertSame($all, $keys, 'every card in the catalogue is drawn with its edit buttons');
+    }
+
+    /** The dean's, the institution's and the parent's cards are built by hand in the controller: the same guard. */
+    public function testTheCatalogueMatchesTheHandBuiltCards(): void
+    {
+        $home   = DeanFactory::college('HOMED', $this->institution);
+        $person = DeanFactory::dean($this->institution, $home['college']);
+        $person->addGroup('institutional_admin', 'parent');
+        $child = PeopleFactory::person('student', 'Kid', 'Lee', null, $this->institution);
+        db_connect()->table('parent_student_links')->insert(['institution_id' => $this->institution, 'parent_user_id' => $person->id, 'student_user_id' => $child->id, 'created_at' => date('Y-m-d H:i:s')]);
+        $person = $this->refetch($person);
+
+        $keys = $this->layoutKeys($this->editHome($person));
+        sort($keys);
+        $all = DashboardLayout::catalogue($person);
+        sort($all);
+        $this->assertSame(['dean', 'institutional_admin', 'parent'], array_values(array_unique(array_map(static fn (string $k): string => strstr($k, ':', true), $all))));
+        $this->assertSame($all, $keys, 'every card in the catalogue is drawn with its edit buttons');
+    }
+
+    public function testEditButtonsNameTheCardsOwnTitle(): void
+    {
+        $x = $this->xpath($this->editHome(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution)));
+
+        // The title the card shows ("Pending Tasks"), not one made from its key ("Upcoming tasks").
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:upcoming-tasks']//button[@aria-label='Hide: Pending Tasks (Student)']")->length);
+        $this->assertSame(0, $x->query("//*[@aria-label='Hide: Upcoming tasks (Student)']")->length);
+        // A card with no title of its own keeps the name from its key.
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:key-metrics']//button[@aria-label='Hide: Key metrics (Student)']")->length);
+    }
+
+    public function testOneRoleWithItsFirstCardHiddenKeepsTheCollegeStripOutOfTheRail(): void
+    {
+        $home     = DeanFactory::college('HOMES', $this->institution);
+        $offering = DeanFactory::offering(DeanFactory::program(DeanFactory::department($home['college'], 'HS'), 'HS'), DeanFactory::term($this->institution), 'HS101');
+        $student  = PeopleFactory::person('student', 'Stu', 'Strip', null, $this->institution);
+        CourseFactory::enroll($offering, $student);
+        db_connect()->table('college_announcements')->insert([
+            'institution_id' => $this->institution, 'college_id' => $home['college'], 'created_by' => $student->id, 'scope_type' => 'college', 'scope_id' => $home['college'],
+            'audience' => 'everyone', 'title' => 'Enrolment week', 'message' => 'See the registrar.', 'status' => 'active', 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        DashboardLayout::save($student, DashboardLayout::catalogue($student), ['student:key-metrics']);
+
+        $x = $this->xpath($this->home($student));
+
+        $this->assertSame(0, $x->query('//*[@data-home-rail]//*[@data-college-strip]')->length, 'not squeezed into the narrow rail');
+        $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-college-strip]')->length);
+        $this->assertSame(1, $x->query('//*[@data-home-rail]//*[@data-home-section="student"]')->length, 'the next card leads the rail');
+    }
+
+    public function testResetWithoutScriptsComesBackOnTheSameTab(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $this->loggedInAs($student);
+        $x = $this->xpath((string) $this->call('GET', '/', ['edit' => '1', 'tab' => 'student'])->response()->getBody());
+
+        $this->assertSame('student', $x->query('//form[@id="home-layout"]//input[@name="tab"]')->item(0)?->getAttribute('value'));
+
+        $response = $this->step('POST', 'dashboard/layout', ['reset' => '1', 'tab' => 'student'])->response();
+        $this->assertSame(303, $response->getStatusCode());
+        $this->assertStringEndsWith('?edit=1&tab=student', $response->getHeaderLine('Location'));
+
+        // A tab that is not one of the person's roles is not passed on.
+        $response = $this->step('POST', 'dashboard/layout', ['reset' => '1', 'tab' => 'dean'])->response();
+        $this->assertStringEndsWith('?edit=1', $response->getHeaderLine('Location'));
+    }
+
+    public function testAnUnknownWidgetIsRefused(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $this->loggedInAs($student);
+
+        $response = $this->step('POST', 'dashboard/layout', ['op' => 'toggle|dean:college-snapshot'])->response();
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame(0, db_connect()->table('dashboard_layouts')->countAllResults());
+    }
+
+    public function testARoleWithEveryCardHiddenLeavesNoEmptySection(): void
+    {
+        $person = PeopleFactory::person('instructor', 'Ina', 'Both', null, $this->institution);
+        $person->addGroup('student');
+        $person = $this->refetch($person);
+
+        $students =array_values(array_filter(DashboardLayout::catalogue($person), static fn (string $k): bool => str_starts_with($k, 'student:')));
+        DashboardLayout::save($person, DashboardLayout::catalogue($person), $students);
+
+        $body = $this->home($person);
+        $this->assertSame(['instructor'], $this->sections($body));
+        $this->assertStringNotContainsString('data-phone-tab="student"', $body);
+    }
+
+    public function testNothingIsChangedOrEditableDuringViewAs(): void
+    {
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', 'stu2@home.example', $this->institution);
+
+        $admin = $this->refetch(CourseFactory::user('admin'));
+        $this->loggedInAs($admin);
+        $this->withSession();
+        $_SESSION[AccountStateFilter::SIGNED_IN_AT] = time() - 60;
+        $_SESSION['reauth']                         = ['user' => $admin->id, 'at' => time()];
+        $this->withSession();
+        Services::resetSingle('auth');
+        $this->step('POST', "admin/users/{$student->id}/impersonate", ['reason' => 'Ticket 1']);
+        $this->assertTrue(Impersonation::active());
+
+        Services::resetSingle('auth');
+        $body = (string) $this->step('GET', '/', ['edit' => '1'])->response()->getBody();
+        $this->assertSame([], $this->layoutKeys($body), 'no edit mode while viewing as');
+
+        Services::resetSingle('auth');
+        $response = $this->step('POST', 'dashboard/layout', ['op' => 'toggle|student:reminders'])->response();
+        $this->assertNotSame(303, $response->getStatusCode());
+        $this->assertSame(0, db_connect()->table('dashboard_layouts')->countAllResults());
+    }
+}

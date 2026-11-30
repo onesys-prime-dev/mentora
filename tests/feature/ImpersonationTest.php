@@ -214,7 +214,7 @@ final class ImpersonationTest extends RouteTestCase
     {
         $this->viewAs($this->student);
 
-        $response = $this->go('GET', 'student/dashboard');
+        $response = $this->go('GET', '/');
         $body     = $response->response()->getBody();
 
         $this->assertSame(200, $response->response()->getStatusCode());
@@ -264,7 +264,7 @@ final class ImpersonationTest extends RouteTestCase
         $before = db_connect()->table('user_profiles')->where('user_id', $both->id)->get()->getRowArray();
 
         $this->viewAs($both);
-        $this->go('GET', 'chairperson/dashboard');
+        $this->go('GET', '/');
 
         $this->assertSame($before, db_connect()->table('user_profiles')->where('user_id', $both->id)->get()->getRowArray(), 'nothing is saved for them');
     }
@@ -276,7 +276,10 @@ final class ImpersonationTest extends RouteTestCase
 
         $this->viewAs($both);
 
-        $this->assertStringEndsWith('chairperson/dashboard', $this->go('GET', '/')->response()->getHeaderLine('Location'));
+        $body = (string) $this->go('GET', '/')->response()->getBody();
+
+        // The one home, the target's highest role first.
+        $this->assertLessThan(strpos($body, 'data-home-section="instructor"'), strpos($body, 'data-home-section="chairperson"'));
     }
 
     public function testStopViewAsLeavesNoRoleKeys(): void
@@ -335,7 +338,7 @@ final class ImpersonationTest extends RouteTestCase
         $_SESSION['impersonation']['expires_at'] = time() - 1;
         $this->withSession();
 
-        $response = $this->go('GET', 'student/dashboard');
+        $response = $this->go('GET', '/');
 
         $this->assertStringEndsWith("admin/users/{$this->student->id}", $response->response()->getHeaderLine('Location'));
         $this->assertSame((int) $this->admin->id, $this->signedInId());
@@ -371,7 +374,7 @@ final class ImpersonationTest extends RouteTestCase
         $this->viewAs($this->student);
         (new AccountControl())->deactivate((int) $this->student->id);
 
-        $response = $this->go('GET', 'student/dashboard');
+        $response = $this->go('GET', '/');
 
         $this->assertStringEndsWith("admin/users/{$this->student->id}", $response->response()->getHeaderLine('Location'));
         $this->assertSame((int) $this->admin->id, $this->signedInId());
@@ -382,7 +385,7 @@ final class ImpersonationTest extends RouteTestCase
         $this->viewAs($this->student);
         (new AccountControl())->deactivate((int) $this->admin->id);
 
-        $response = $this->go('GET', 'student/dashboard');
+        $response = $this->go('GET', '/');
 
         $this->assertFalse(Impersonation::active());
         $this->assertStringEndsWith('login', $response->response()->getHeaderLine('Location'));

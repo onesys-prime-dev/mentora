@@ -83,7 +83,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
         $this->assertStringContainsString('<details', $block);
     }
 
-    public function testAnInstitutionAdminHasNoAppsInThePhoneBlock(): void
+    public function testAnInstitutionAdminHasTheLauncherInThePhoneBlockToo(): void
     {
         $institution = PeopleFactory::institution('HPL', 'active', 'Header Phone College');
         $admin       = PeopleFactory::person('institutional_admin', 'Ada', 'Admin', 'ada@hpl.example', $institution);
@@ -91,10 +91,10 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
         $body  = $this->page('institution/people', $admin);
         $block = $this->phoneBlock($body);
 
+        // Beside the side menu: a person who also holds another role reaches it from any institution page (D23).
         $this->assertStringContainsString('data-theme-toggle', $block);
-        $this->assertStringNotContainsString('<details', $block);
-        $this->assertStringNotContainsString('aria-label="More: messages, apps, account"', $body);
-        $this->assertStringNotContainsString('aria-label="More: apps, account"', $body);
+        $this->assertStringContainsString('<details', $block);
+        $this->assertStringContainsString('data-app-tile="administration"', $block);
     }
 
     public function testWithMessagesOffThereIsNoDotAndNoMessagesRow(): void

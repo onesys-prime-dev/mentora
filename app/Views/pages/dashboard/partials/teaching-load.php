@@ -31,7 +31,7 @@ $sections = $data['sections'] ?? [
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
     <div class="shrink-0 flex items-center justify-between px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">Teaching Load</span>
+        <span class="text-xl font-display" data-card-title>Teaching Load</span>
 
         <a
             class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs text-blue-800 font-medium hover:underline"

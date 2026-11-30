@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controllers\TeachingLoad;
 
 use App\Controllers\BaseController;
-use App\Services\Auth\RolePermissions;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\DeanCourseSearch;
 use App\Services\Courses\MonitorProgramService;
@@ -25,12 +24,6 @@ use CodeIgniter\Shield\Entities\User;
  */
 class TeachingLoadController extends BaseController
 {
-    /**
-     * What each tab asks of its role. The dean's page never had a permission of its own (role:dean only), so it
-     * still has none; the chairperson's is their other oversight read, program.monitor (Monitor's Program tab).
-     */
-    private const PERMISSIONS = ['college' => null, 'department' => 'program.monitor'];
-
     public function index(): string
     {
         $user = auth()->user();
@@ -202,10 +195,9 @@ class TeachingLoadController extends BaseController
      */
     private function blocks(User $user): array
     {
-        $permissions = new RolePermissions();
-        $blocks      = array_values(array_filter(
+        $blocks = array_values(array_filter(
             PageBlocks::for($user, 'teachingload'),
-            static fn (array $block): bool => self::PERMISSIONS[$block['key']] === null || $permissions->allows($user, self::PERMISSIONS[$block['key']], $block['role'])
+            static fn (array $block): bool => PageBlocks::allows($user, 'teachingload', $block['key'], $block['role'])
         ));
 
         $tab = query_str('tab');

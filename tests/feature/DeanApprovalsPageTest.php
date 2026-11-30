@@ -341,6 +341,6 @@ final class DeanApprovalsPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString(site_url('approvals?tab=college'), html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('approvals?tab=college'), html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

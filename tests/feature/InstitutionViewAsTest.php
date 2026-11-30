@@ -197,7 +197,7 @@ final class InstitutionViewAsTest extends RouteTestCase
     {
         $this->viewAs($this->student);
 
-        $page = $this->go('GET', 'student/dashboard');
+        $page = $this->go('GET', '/');
 
         $this->assertSame(200, $page->response()->getStatusCode());
         $this->assertStringContainsString('data-impersonation-banner', $page->response()->getBody());
@@ -258,7 +258,7 @@ final class InstitutionViewAsTest extends RouteTestCase
         $_SESSION['impersonation']['expires_at'] = time() - 1;
         $this->withSession();
 
-        $response = $this->go('GET', 'student/dashboard');
+        $response = $this->go('GET', '/');
 
         $this->assertStringContainsString('institution/people', $response->response()->getHeaderLine('Location'));
         $this->assertSame((int) $this->admin->id, $this->signedInId());

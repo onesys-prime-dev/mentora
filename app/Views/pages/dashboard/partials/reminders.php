@@ -11,8 +11,10 @@ $reminders = $data['reminders'] ?? [];
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
     <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">Reminders</span>
+        <span class="text-xl font-display" data-card-title>Reminders</span>
 
+        <?php // Viewing as someone (D9) changes nothing, so there is nothing to add. ?>
+        <?php if (! ($readOnly ?? false)): ?>
         <button
             type="button"
             class="w-7 h-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 flex justify-center items-center rounded-full bg-white/40 border border-black/5 shadow-sm cursor-pointer transition hover:bg-white/70"
@@ -22,6 +24,7 @@ $reminders = $data['reminders'] ?? [];
                 <path d="M12 5v14M5 12h14" />
             </svg>
         </button>
+        <?php endif; ?>
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4">

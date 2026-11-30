@@ -33,7 +33,7 @@
  * @var bool                       $loadError
  * @var bool|null                  $noCollege a dean no college is assigned to (the blocked state)
  * @var bool|null                  $noPermission a parent who may not follow their children (the blocked state)
- * @var string|null                $backTo   the way back; the area's dashboard when not given (not $backUrl, which page-head would also draw)
+ * @var string|null                $backTo   the way back; the home when not given (not $backUrl, which page-head would also draw)
  */
 
 $blocks    = $blocks ?? [];
@@ -101,7 +101,7 @@ $subLabels = [
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => $backTo ?? site_url($area === null ? '/' : $area . '/dashboard'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => $backTo ?? site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 

@@ -114,7 +114,7 @@ final class DashboardServiceTest extends DatabaseTestCase
     public function testAStudentGetsTheStudentWidgets(): void
     {
         $this->assertSame(
-            ['profile-card', 'key-metrics', 'upcoming-tasks', 'my-courses', 'announcements', 'reminders', 'quick-access'],
+            ['key-metrics', 'upcoming-tasks', 'my-courses', 'announcements', 'reminders'],
             array_keys($this->widgets($this->student))
         );
     }
@@ -122,7 +122,7 @@ final class DashboardServiceTest extends DatabaseTestCase
     public function testAnInstructorGetsTheInstructorWidgets(): void
     {
         $this->assertSame(
-            ['profile-card', 'grading-queue', 'at-risk-students', 'teaching-load', 'class-progress', 'content-status', 'quick-access'],
+            ['grading-queue', 'at-risk-students', 'teaching-load', 'class-progress', 'content-status'],
             array_keys($this->widgets($this->teacher))
         );
     }
@@ -137,16 +137,8 @@ final class DashboardServiceTest extends DatabaseTestCase
         $both->addGroup('instructor');
         $keys = array_keys($this->widgets($both));
 
-        $this->assertCount(12, $keys, '7 student + 7 instructor − the 2 they share');
-        $this->assertSame(1, count(array_keys($keys, 'profile-card', true)));
-    }
-
-    public function testTheProfileCardIsTheUsersProfile(): void
-    {
-        $card = $this->widget($this->student, 'profile-card');
-
-        $this->assertSame('Sam', $card['first_name']);
-        $this->assertSame('Student', $card['last_name']);
+        $this->assertCount(10, $keys, '5 student + 5 instructor, none shared');
+        $this->assertSame(count($keys), count(array_unique($keys)));
     }
 
     /*

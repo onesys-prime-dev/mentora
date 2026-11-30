@@ -6,11 +6,11 @@ $entries = $data['entries'] ?? [];
 ?>
 
 <!-- audit highlights (chairperson) -->
-<div class="flex flex-col bg-white rounded-3xl shadow-md ring-1 ring-black/5 overflow-clip h-full max-lg:max-h-96">
+<div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96">
 
-    <div class="flex items-center gap-2.5 px-5 py-4 border-b border-[#F1F3F8] bg-[#F8FAFF]">
+    <div class="flex items-center gap-2.5 px-5 py-4 bg-black/10">
         <?= icon('check', 'w-[17px] h-[17px] text-[#0040A6]') ?>
-        <span class="text-[15px] font-bold text-[#0A0F1E]">Your Recent Actions</span>
+        <span class="text-[15px] font-bold text-[#0A0F1E]" data-card-title>Your Recent Actions</span>
     </div>
 
     <?php if ($entries === []): ?>

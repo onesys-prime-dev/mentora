@@ -16,10 +16,10 @@ $rows = [
 ?>
 
 <!-- college snapshot (dean) -->
-<div class="flex flex-col bg-white rounded-3xl shadow-sm overflow-clip" data-widget="snapshot">
+<div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full min-h-0" data-widget="snapshot">
 
-    <div class="px-5 py-4 border-b border-[#F1F3F8]">
-        <span class="block text-[11px] font-bold uppercase tracking-wide text-[#6B7488]">Your college</span>
+    <div class="px-5 py-4 bg-black/10">
+        <span class="block text-[11px] font-bold uppercase tracking-wide text-[#6B7488]" data-card-title>Your college</span>
         <span class="block text-[15px] font-bold text-[#0A0F1E]"><?= esc($data['name']) ?></span>
     </div>
 

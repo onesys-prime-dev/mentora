@@ -117,7 +117,7 @@ final class InstitutionParentPortalSettingsTest extends RouteTestCase
         $this->withHeaders(['Accept' => 'text/html']);
         $this->signIn($parent);
 
-        $body = $this->step('GET', 'parent/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $this->assertStringContainsString('parent portal is switched off', $body);
         $this->assertStringNotContainsString('Ann Lee', $body);

@@ -103,6 +103,24 @@ final class PageBlocksTest extends DatabaseTestCase
         $this->assertSame([], PageBlocks::for($this->userWith(['student']), 'nope'));
     }
 
+    public function testEachTabNamesThePermissionItsPageAsks(): void
+    {
+        $this->assertSame('college.monitor', PageBlocks::permissionFor('monitor', 'college'));
+        $this->assertSame('program.monitor', PageBlocks::permissionFor('monitor', 'program'));
+        $this->assertSame('grades.approve', PageBlocks::permissionFor('approvals', 'college'));
+        $this->assertSame('courses.view', PageBlocks::permissionFor('approvals', 'department'));
+        $this->assertSame('grades.signoff', PageBlocks::permissionFor('signoff', 'institution'));
+        $this->assertSame('courses.view', PageBlocks::permissionFor('grades', 'my-sections'));
+        $this->assertSame('children.view', PageBlocks::permissionFor('grades', 'child-12'), 'every child tab asks what the children block asks');
+        $this->assertSame('courses.view', PageBlocks::permissionFor('courses', 'enrolled'));
+        $this->assertNull(PageBlocks::permissionFor('teachingload', 'college'), "the dean's Teaching load never had one");
+
+        $dean = $this->userWith(['dean']);
+        $this->assertTrue(PageBlocks::allows($dean, 'teachingload', 'college', 'dean'), 'no permission means allowed');
+        $this->assertTrue(PageBlocks::allows($dean, 'monitor', 'college', 'dean'));
+        $this->assertFalse(PageBlocks::allows($dean, 'monitor', 'program', 'dean'), 'asked of the role passed, which does not have it');
+    }
+
     public function testDecidingRolesOnly(): void
     {
         $user = $this->userWith(['chairperson', 'institutional_admin']);

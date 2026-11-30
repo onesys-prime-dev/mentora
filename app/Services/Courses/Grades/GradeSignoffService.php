@@ -277,8 +277,23 @@ class GradeSignoffService
      */
     public function counts(User $dean, ?int $termId = null): array
     {
-        $none       = ['term' => null, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0];
-        $programIds = (new DeanAccessService())->programIds($dean);
+        $counts = $this->countsFor((new DeanAccessService())->programIds($dean), $termId);
+        unset($counts['ready_since']);
+
+        return $counts;
+    }
+
+    /**
+     * counts() for a set of programs: the dean's college, or what an administrator signs off (adminProgramIds).
+     * `ready_since` is when the longest-waiting ready section was finalized.
+     *
+     * @param list<int> $programIds
+     *
+     * @return array{term: ?int, ready: int, blocked: int, signed_off: int, ready_since: ?string}
+     */
+    public function countsFor(array $programIds, ?int $termId = null): array
+    {
+        $none       = ['term' => null, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0, 'ready_since' => null];
         $terms      = (new MonitorProgramService())->termsForPrograms($programIds);
 
         $known  = array_map(static fn (array $t): int => (int) $t['id'], $terms);
@@ -288,7 +303,7 @@ class GradeSignoffService
             return $none;
         }
 
-        $ids = array_map('intval', array_column(OfferingDetail::inPrograms($programIds)->where('academic_terms.id', $termId)->get()->getResultArray(), 'offering_id'));
+        $ids = OfferingDetail::idsInPrograms($programIds, null, $termId);
 
         if ($ids === []) {
             return ['term' => $termId] + $none;
@@ -296,18 +311,23 @@ class GradeSignoffService
 
         $db     = db_connect();
         $signed = array_flip(array_map('intval', array_column($db->table('grade_signoffs')->select('offering_id')->whereIn('offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'offering_id')));
-        $final  = array_flip(array_map('intval', array_column($db->table('grade_finalizations')->select('course_offering_id')->whereIn('course_offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'course_offering_id')));
+        $final  = array_column($db->table('grade_finalizations')->select('course_offering_id, finalized_at')->whereIn('course_offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'finalized_at', 'course_offering_id');
         $open   = array_flip(array_map('intval', array_column($db->table('grade_override_requests')->select('offering_id')->whereIn('offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'offering_id')));
 
-        $counts = ['term' => $termId, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0];
+        $counts = ['term' => $termId, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0, 'ready_since' => null];
 
         foreach ($ids as $id) {
             if (isset($signed[$id])) {
                 $counts['signed_off']++;
-            } elseif (! isset($final[$id]) || isset($open[$id])) {
+            } elseif (! array_key_exists($id, $final) || isset($open[$id])) {
                 $counts['blocked']++;
             } else {
                 $counts['ready']++;
+
+                // A missing finalized_at (NULL, or the zero date non-strict MySQL stores for it) has no age.
+                if ((string) $final[$id] > '0000-00-00 00:00:00') {
+                    $counts['ready_since'] = min($counts['ready_since'] ?? $final[$id], $final[$id]);
+                }
             }
         }
 

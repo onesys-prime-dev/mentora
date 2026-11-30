@@ -353,9 +353,9 @@ final class OverrideRequestFlowTest extends RouteTestCase
     public function testOnlyTheChairpersonHasTheOverrideRequestsTile(): void
     {
         $this->loggedInAs($this->chair);
-        $this->assertStringContainsString(site_url('approvals?tab=department'), html_entity_decode($this->call('get', 'chairperson/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('approvals?tab=department'), html_entity_decode($this->call('get', '/')->response()->getBody()));
 
         $this->loggedInAs($this->teacher);
-        $this->assertStringNotContainsString('approvals?tab=department', html_entity_decode($this->call('get', 'instructor/dashboard')->response()->getBody()));
+        $this->assertStringNotContainsString('approvals?tab=department', html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

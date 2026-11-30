@@ -76,9 +76,9 @@ final class SideMenuLayoutTest extends RouteTestCase
 
     public function testTheInstitutionAdminGetsTheRailTheButtonAndTheTileMenu(): void
     {
-        $html = $this->person('institutional_admin', '/institution/dashboard');
+        $html = $this->person('institutional_admin', '/');
 
-        $this->assertTheThreeTiers($html, 'data-institution-menu', site_url('institution/dashboard'));
+        $this->assertTheThreeTiers($html, 'data-institution-menu', site_url('/'));
     }
 
     public function testThePlatformAdminGetsTheRailTheButtonAndTheTileMenu(): void
@@ -102,7 +102,7 @@ final class SideMenuLayoutTest extends RouteTestCase
 
     public function testBothNavsStayPutAndTheMenuDialogNamesTheRole(): void
     {
-        $institution = $this->person('institutional_admin', '/institution/dashboard');
+        $institution = $this->person('institutional_admin', '/');
         $this->assertTheNavStaysPut($institution, 'data-institution-menu');
         $this->assertMatchesRegularExpression('/id="nav-menu-title"[^>]*>Institution admin</', $institution);
 
@@ -124,7 +124,7 @@ final class SideMenuLayoutTest extends RouteTestCase
 
     public function testAStudentHasNoMenuButtonAndNoTileMenu(): void
     {
-        $html = $this->person('student', '/student/dashboard');
+        $html = $this->person('student', '/');
 
         $this->assertStringNotContainsString('id="nav-menu"', $html);
         $this->assertStringNotContainsString('data-dialog-open="nav-menu"', $html);

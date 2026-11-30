@@ -198,6 +198,6 @@ final class ChairpersonReviewPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString('dean/chairperson-review', html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString('dean/chairperson-review', html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

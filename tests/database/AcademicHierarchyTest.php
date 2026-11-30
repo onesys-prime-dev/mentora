@@ -183,7 +183,8 @@ final class AcademicHierarchyTest extends DatabaseTestCase
         $offering = CourseFactory::offering();
         $home = (new ProgramModel())->withHierarchy($this->programOf($offering));
 
-        $render = static fn (array $data): string => view('pages/dashboard/partials/profile-card', ['user' => $instructor, 'data' => $data]);
+        // The home's profile card (D22) carries the line the old dashboard card did.
+        $render = static fn (array $data): string => view('pages/home/partials/identity', ['user' => $instructor, 'profile' => $data, 'roles' => ['instructor']]);
 
         $taught = $render((new UserProfileModel())->retrieveUserProfile($instructor) + ['first_name' => 'Pat']);
         $this->assertStringNotContainsString('Department of Information Technology', $taught, 'no placeholder department');

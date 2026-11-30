@@ -174,8 +174,8 @@ final class ProfilePageTest extends RouteTestCase
             $user = PeopleFactory::person($role, 'Menu', ucfirst($role), null, $this->institution);
             $body = $this->body($user);
 
-            $this->assertMatchesRegularExpression('#href="[^"]*/profile"[^>]*>(?:(?!</a>).)*My Profile#s', $body, $role);
-            $this->assertMatchesRegularExpression('#aria-disabled="true"(?:(?!</nav>).)*Help &amp; Support(?:(?!</nav>).)*Coming soon#s', $body, $role);
+            $this->assertMatchesRegularExpression('#href="[^"]*/profile"[^>]*>(?:(?!</a>).)*My profile#s', $body, $role);
+            $this->assertMatchesRegularExpression('#aria-disabled="true"(?:(?!</nav>).)*Help(?:(?!</nav>).)*Coming soon#s', $body, $role);
         }
     }
 

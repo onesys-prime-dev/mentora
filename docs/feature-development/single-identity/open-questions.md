@@ -52,3 +52,19 @@
   - (a) `/monitor` now opens on the current term (before: all terms), so trends show.
   - (b) The combined pages show an empty or blocked state to a signed-in user without the role (before: the role routes answered 403).
   Keep these, or change them?
+- **Phase 4 launcher (D23) deviations, Task 4.4:**
+  - Messages is not a tile in the launcher, because it keeps its own header button with the unread badge. Should D23 be amended, or should a Messages tile be added?
+  - Announcements sits in Everyday, so students and instructors can still reach it without a "Your tools" group.
+  - Chairperson review is a tool.
+  - The group headings show only when a person has both groups.
+  - A tile with a count reads the count before its label ("2 waiting on you Approvals"), as the Grades badge does.
+  - There is no Reports tile yet. It arrives with the Reports screen in Task 5.3.
+  Keep these choices?
+- **Phase 4 home and child-page choices:**
+  - R33: a child alert leaves "Needs you" once it is read.
+  - R34: the system admin keeps the Administration home. "See all" opens `/needs-you`.
+  - Edit dashboard saves one layout per person, covering all their roles (`dashboard_layouts`: the order plus the hidden cards). Cards move only within their own role's section, Reset needs no confirmation, and the college announcements strip cannot be edited.
+  - A dean with no college who also holds another role sees no dean section and no "not assigned to a college" notice. A dean with no other role still sees the notice.
+  - A parent linked to no child who opens a child's page sees a "not linked" message (before: 404). It shows no child data and looks the same for any id. A linked parent who opens another child's page still gets 404.
+  - The child picker on the parent pages is gone. Each child is reached from the home.
+- **Phase 4 behaviour change (bug fix), discussion moderation:** pinning, locking and deleting others' posts used to be judged by the person's highest role when the page set no course role. A dean who teaches a course could not moderate its discussion. It is now judged by the role the course page picked, or else the person's role in that course. No one gains moderation on a course they do not teach.

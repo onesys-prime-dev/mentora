@@ -222,7 +222,7 @@ final class CombinedTeachingLoadTest extends RouteTestCase
 
     public function testTheAppsMenuLinksBothRolesHere(): void
     {
-        $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page($this->dean, 'dean/dashboard'));
-        $this->assertStringContainsString(site_url('teaching-load?tab=department'), $this->page($this->chair, 'chairperson/dashboard'));
+        $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page($this->dean, '/'));
+        $this->assertStringContainsString(site_url('teaching-load?tab=department'), $this->page($this->chair, '/'));
     }
 }

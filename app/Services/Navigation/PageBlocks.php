@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Navigation;
 
+use App\Services\Auth\RolePermissions;
 use App\Services\Auth\RolesHeld;
 use App\Services\Parents\ParentAccessService;
 use App\Services\Users\UserFilters;
@@ -72,6 +73,22 @@ final class PageBlocks
         ],
     ];
 
+    /**
+     * What each tab asks of its role, per page (what its old page's route asked); null = nothing beyond holding
+     * the role. Pages left out ask nothing per tab. The controllers and "Needs you" read it here, so a link
+     * on home never points at a tab its page would hide.
+     */
+    private const PERMISSIONS = [
+        'courses'      => ['teaching' => 'courses.view', 'enrolled' => 'courses.view', 'college' => 'courses.view', 'department' => 'courses.view'],
+        'grades'       => ['my-grades' => 'courses.view', 'my-sections' => 'courses.view', 'children' => 'children.view', 'college' => 'college.monitor', 'program' => 'program.monitor'],
+        // Endorsing has no permission of its own: the chair's grade pages' one.
+        'approvals'    => ['college' => 'grades.approve', 'department' => 'courses.view', 'institution' => 'grades.approve'],
+        'signoff'      => ['college' => 'grades.signoff', 'institution' => 'grades.signoff'],
+        'monitor'      => ['college' => 'college.monitor', 'program' => 'program.monitor'],
+        // The dean's page never had a permission of its own (role:dean only); the chairperson's is program.monitor.
+        'teachingload' => ['college' => null, 'department' => 'program.monitor'],
+    ];
+
     private const SLUGS = [
         'courses' => 'courses', 'grades' => 'grades', 'approvals' => 'approvals',
         'signoff' => 'signoff', 'followups' => 'follow-ups', 'teachingload' => 'teaching-load',
@@ -113,6 +130,20 @@ final class PageBlocks
         }
 
         return null;
+    }
+
+    /** The permission a tab asks of its role; a child tab (`child-12`) asks what the children block asks. */
+    public static function permissionFor(string $page, string $key): ?string
+    {
+        return self::PERMISSIONS[$page][str_starts_with($key, 'child-') ? 'children' : $key] ?? null;
+    }
+
+    /** May this person open this tab as this role: what the tab's page checks. */
+    public static function allows(User $user, string $page, string $key, string $role): bool
+    {
+        $permission = self::permissionFor($page, $key);
+
+        return $permission === null || (new RolePermissions())->allows($user, $permission, $role);
     }
 
     /** @return array{key:string,label:string,role:string,url:string} */

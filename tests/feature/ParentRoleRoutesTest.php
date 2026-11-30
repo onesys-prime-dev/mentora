@@ -62,14 +62,14 @@ final class ParentRoleRoutesTest extends RouteTestCase
         db_connect()->table('feature_flag_overrides')->insert(['flag_key' => 'parent.portal', 'institution_id' => null, 'is_global' => 1, 'enabled' => 0]);
     }
 
-    public function testASignedInParentIsSentToTheParentDashboard(): void
+    public function testASignedInParentLandsOnTheHomeWithTheParentSection(): void
     {
         $this->loggedInAs($this->parent());
 
         $response = $this->call('GET', '/')->response();
 
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringEndsWith('/parent/dashboard', $response->getHeaderLine('Location'));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-section="parent"', (string) $response->getBody());
     }
 
     public function testAParentSeesTheirLinkedChildren(): void
@@ -79,14 +79,14 @@ final class ParentRoleRoutesTest extends RouteTestCase
         $this->linkChild($parent, 'Ben');
         $this->loggedInAs($parent);
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('Ann Lee', $response->getBody());
         $this->assertStringContainsString('Ben Lee', $response->getBody());
     }
 
-    public function testTheParentRootOpensTheSamePage(): void
+    public function testTheParentRootSendsThemHomeToo(): void
     {
         $parent = $this->parent();
         $this->linkChild($parent, 'Ann');
@@ -94,15 +94,16 @@ final class ParentRoleRoutesTest extends RouteTestCase
 
         $response = $this->call('GET', '/parent')->response();
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertStringContainsString('Ann Lee', $response->getBody());
+        $this->assertSame(301, $response->getStatusCode());
+        $this->assertSame(site_url('/'), $response->getHeaderLine('Location'));
+        $this->assertStringContainsString('Ann Lee', (string) $this->call('GET', '/')->response()->getBody());
     }
 
     public function testAParentWithNoChildrenSeesAnExplanation(): void
     {
         $this->loggedInAs($this->parent());
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not linked to a student yet', $response->getBody());
@@ -114,7 +115,7 @@ final class ParentRoleRoutesTest extends RouteTestCase
         $this->linkChild($other, 'Zed');
         $this->loggedInAs($this->parent());
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertStringNotContainsString('Zed Lee', $response->getBody());
         $this->assertStringContainsString('not linked to a student yet', $response->getBody());
@@ -127,7 +128,7 @@ final class ParentRoleRoutesTest extends RouteTestCase
         $this->portalOffGlobally();
         $this->loggedInAs($parent);
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('parent portal is switched off', $response->getBody());
@@ -141,7 +142,7 @@ final class ParentRoleRoutesTest extends RouteTestCase
         (new ParentPortal())->setInstitutionOn($this->institution, false);
         $this->loggedInAs($parent);
 
-        $response = $this->call('GET', '/parent')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertStringContainsString('parent portal is switched off', $response->getBody());
         $this->assertStringNotContainsString('Ann Lee', $response->getBody());
@@ -174,7 +175,9 @@ final class ParentRoleRoutesTest extends RouteTestCase
         $person->addGroup('instructor');
         $this->loggedInAs($person);
 
-        $this->assertSame(200, $this->call('GET', '/parent/dashboard')->response()->getStatusCode());
+        // Let in by the parent area's filter (301 to the one home, not a refusal).
+        $this->assertSame(301, $this->call('GET', '/parent/dashboard')->response()->getStatusCode());
+        $this->assertStringContainsString('data-home-section="parent"', (string) $this->call('GET', '/')->response()->getBody());
     }
 
     public function testAParentCannotChangeAnything(): void
@@ -203,7 +206,7 @@ final class ParentRoleRoutesTest extends RouteTestCase
         db_connect()->table('institutions')->where('id', $this->institution)->update(['status' => 'past']);
         $this->loggedInAs($parent);
 
-        $response = $this->call('GET', '/parent/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
     }

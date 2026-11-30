@@ -8,24 +8,12 @@ use CodeIgniter\Shield\Entities\User;
 | Global navigation
 |--------------------------------------------------------------------------
 |
-| The header's app menu and the dashboard's Quick Access draw from the same
-| list, so the two never drift apart. Only pages outside a single course
-| belong here — course pages (modules, assessments, ...) live in the course
-| sidebar instead.
+| The header's Apps launcher (launcher_groups(), every role held) and each
+| role's tile list (global_apps(): the institution side menu, the system
+| administrator). Only pages outside a single course belong here — course
+| pages (modules, assessments, ...) live in the course sidebar instead.
 |
 */
-
-if (! function_exists('role_home')) {
-
-    /**
-     * The first address segment of a role's own area (`student` -> "student",
-     * `institutional_admin` -> "institution"): where its dashboard lives.
-     */
-    function role_home(string $role): string
-    {
-        return $role === 'institutional_admin' ? 'institution' : $role;
-    }
-}
 
 if (! function_exists('messages_unread_count')) {
 
@@ -96,7 +84,7 @@ if (! function_exists('global_apps')) {
         // their tools are the institution's. Tiles without a url are built in later branches.
         if ($role === 'institutional_admin') {
             return [
-                ['key' => 'dashboard',   'label' => 'Home',        'icon' => 'apps',     'url' => site_url('institution/dashboard')],
+                ['key' => 'dashboard',   'label' => 'Home',        'icon' => 'apps',     'url' => site_url('/')],
                 ['key' => 'academics',   'label' => 'Structure',   'icon' => 'hat',      'url' => site_url('institution/structure')],
                 ['key' => 'courses',     'label' => 'Courses',     'icon' => 'resources', 'url' => site_url('institution/courses')],
                 ['key' => 'terms',       'label' => 'Terms',       'icon' => 'calendar', 'url' => site_url('institution/terms')],
@@ -119,7 +107,7 @@ if (! function_exists('global_apps')) {
         // The dean's tools arrive one branch at a time; until then only the landing page exists.
         if ($role === 'dean') {
             $dean = [
-                ['key' => 'dashboard', 'label' => 'Home', 'icon' => 'apps', 'url' => site_url('dean/dashboard')],
+                ['key' => 'dashboard', 'label' => 'Home', 'icon' => 'apps', 'url' => site_url('/')],
                 ['key' => 'courses', 'label' => 'Courses', 'icon' => 'hat', 'url' => \App\Services\Navigation\PageBlocks::urlFor('courses', 'dean')],
                 ['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => \App\Services\Navigation\PageBlocks::urlFor('grades', 'dean')],
                 ['key' => 'approvals', 'label' => 'Approvals', 'icon' => 'tasks', 'url' => \App\Services\Navigation\PageBlocks::urlFor('approvals', 'dean')],
@@ -155,7 +143,7 @@ if (! function_exists('global_apps')) {
         // list, and their own profile.
         if ($role === 'parent') {
             return grades_badge_on([
-                ['key' => 'dashboard', 'label' => 'Home', 'icon' => 'apps', 'url' => site_url('parent/dashboard')],
+                ['key' => 'dashboard', 'label' => 'Home', 'icon' => 'apps', 'url' => site_url('/')],
                 ['key' => 'calendar', 'label' => 'Calendar', 'icon' => 'calendar', 'url' => site_url('calendar')],
                 ['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => \App\Services\Navigation\PageBlocks::urlFor('grades', 'parent')],
                 ['key' => 'notifications', 'label' => 'Notifications', 'icon' => 'bell', 'url' => site_url('notifications')],
@@ -224,6 +212,115 @@ if (! function_exists('global_apps')) {
         }
 
         return grades_badge_on($apps, $role);
+    }
+}
+
+if (! function_exists('launcher_groups')) {
+
+    /**
+     * The header's Apps launcher (D23): "Everyday" then "Your tools", over every role the person holds. Each tile
+     * opens the first block of its combined page this person may open (PageBlocks::allows, what the page checks),
+     * so no tile leads to a refusal. Tools carry the count of what waits there, from "Needs you" (worked out once
+     * per request); the Grades tile keeps its own GradesBadge count. The system administrator keeps their
+     * Administration tiles (R34).
+     *
+     * @return array{everyday: list<array<string, mixed>>, tools: list<array<string, mixed>>}
+     */
+    function launcher_groups(User $user): array
+    {
+        $held = \App\Services\Auth\RolesHeld::for($user);
+
+        if ($held === []) {
+            return ['everyday' => $user->inGroup('admin') ? global_apps('admin') : [], 'tools' => []];
+        }
+
+        $blocks = \App\Services\Navigation\PageBlocks::class;
+        $holds  = static fn (string ...$roles): bool => array_intersect($roles, $held) !== [];
+
+        // Every block of a page this person may open.
+        $open = static fn (string $page): array => array_values(array_filter(
+            $blocks::for($user, $page),
+            static fn (array $b): bool => $blocks::allows($user, $page, $b['key'], $b['role'])
+        ));
+
+        $tile = static function (string $key, string $label, string $icon, string $page) use ($open): ?array {
+            $first = $open($page)[0] ?? null;
+
+            return $first === null ? null : ['key' => $key, 'label' => $label, 'icon' => $icon, 'url' => $first['url'], 'role' => $first['role']];
+        };
+
+        $grades = $tile('grades', 'Grades', 'grades', 'grades');
+
+        $messages = null;
+
+        foreach ($held as $role) {
+            if (($messages = messages_tile($role)) !== null) {
+                break;
+            }
+        }
+
+        $everyday = array_values(array_filter([
+            ['key' => 'dashboard', 'label' => 'Home', 'icon' => 'home', 'url' => site_url('/')],
+            $tile('courses', 'Courses', 'hat', 'courses'),
+            $grades === null ? null : grades_badge_on([$grades], $grades['role'])[0],
+            $holds('instructor', 'student', 'chairperson', 'parent') ? ['key' => 'calendar', 'label' => 'Calendar', 'icon' => 'calendar', 'url' => site_url('calendar')] : null,
+            $holds('instructor', 'student', 'chairperson') ? ['key' => 'schedule', 'label' => 'Schedule', 'icon' => 'clock', 'url' => site_url('schedule')] : null,
+            // The dean's college posting asks college.announce of the dean role (as the old tile did).
+            $holds('instructor', 'student', 'chairperson') || ($holds('dean') && (new \App\Services\Auth\RolePermissions())->allows($user, 'college.announce', 'dean'))
+                ? ['key' => 'announcements', 'label' => 'Announcements', 'icon' => 'announcement', 'url' => site_url('announcements')] : null,
+            $messages,
+        ]));
+
+        $tools = array_values(array_filter([
+            $tile('approvals', 'Approvals', 'tasks', 'approvals'),
+            $tile('signoff', 'Sign-off', 'check', 'signoff'),
+            $tile('monitor', 'Monitor', 'score', 'monitor'),
+            $tile('teaching-load', 'Teaching load', 'modules', 'teachingload'),
+            // A received follow-up can be answered without followups.manage, so the page asks nothing more.
+            $tile('follow-ups', 'Follow-ups', 'inbox', 'followups'),
+            // Only with a college: without one the page says "no college assigned".
+            $holds('dean') && (new \App\Services\Courses\DeanAccessService())->collegeFor($user) !== null ? ['key' => 'chairperson-review', 'label' => 'Chairperson review', 'icon' => 'tasks', 'url' => site_url('dean/chairperson-review')] : null,
+        ]));
+
+        // One tile per linked child (D23), opening that child's dashboard (D30); the grades child tabs ask what the parent area asks.
+        foreach ($open('grades') as $block) {
+            if (str_starts_with($block['key'], 'child-')) {
+                $tools[] = ['key' => $block['key'], 'label' => $block['label'], 'icon' => 'user', 'url' => site_url('parent/children/' . substr($block['key'], 6))];
+            }
+        }
+
+        // The setup tools sit behind one tile (D8), opening the first setup page the administrator may open.
+        if ($holds('institutional_admin')) {
+            $permissions = new \App\Services\Auth\RolePermissions();
+            $setup       = ['structure' => 'structure.manage', 'people' => 'people.view', 'terms' => 'terms.manage', 'offerings' => 'offerings.manage', 'reports' => 'reports.view', 'settings' => 'institution.settings', 'export' => null];
+
+            foreach ($setup as $path => $permission) {
+                if ($permission === null || $permissions->allows($user, $permission, 'institutional_admin')) {
+                    $tools[] = ['key' => 'administration', 'label' => 'Administration', 'icon' => 'settings', 'url' => site_url('institution/' . $path)];
+
+                    break;
+                }
+            }
+        }
+
+        if ($tools !== []) {
+            // A menu must not take the page down: no counts when "Needs you" cannot be worked out.
+            try {
+                $counts = \App\Services\Dashboard\NeedsYou::cachedCounts($user);
+            } catch (\Throwable $e) {
+                log_message('error', 'Launcher counts failed: ' . $e->getMessage());
+                $counts = [];
+            }
+
+            foreach ($tools as $i => $app) {
+                if (($counts[$app['key']] ?? 0) > 0) {
+                    $tools[$i]['badge']       = $counts[$app['key']];
+                    $tools[$i]['badge_label'] = $counts[$app['key']] . ' waiting on you';
+                }
+            }
+        }
+
+        return ['everyday' => $everyday, 'tools' => $tools];
     }
 }
 

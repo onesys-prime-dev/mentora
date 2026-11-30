@@ -28,11 +28,13 @@ final class CourseAbilities
     /** True when this part of the course is to be shown without its controls. */
     public static function viewOnly(?User $user, string $area, ?string $asRole = null): bool
     {
-        if ($user === null || CourseViewer::isReadOnlyViewer($user)) {
+        if ($user === null || CourseViewer::isReadOnlyViewer($user, $asRole)) {
             return true;
         }
 
         // Judged by the role the course (or URL area) gives them, so an institution's change to one of two roles holds.
+        // Without $asRole this is presentational (which controls a course page draws; CoursePermissionFilter refuses the
+        // change itself): a check that allows or refuses an action passes ActingRole::forCourse() as $asRole.
         return ! (new RolePermissions())->allows($user, self::PERMISSIONS[$area], $asRole ?? \App\Services\Auth\ActingRole::current($user));
     }
 

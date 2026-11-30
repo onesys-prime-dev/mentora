@@ -2,8 +2,8 @@
 /**
  * Same data as the shared program-snapshot partial
  * (DashboardService::getProgramSnapshotData()), restyled as compact stat
- * rows instead of three separate tiles — see profile-card.php's note on
- * why this lives under chairperson/ rather than forking the shared one.
+ * rows instead of three separate tiles. It lives under chairperson/ so the
+ * chairperson's card can change without forking the shared one.
  */
 $metrics = [
     ['label' => 'Courses',     'value' => (int) ($data['courses'] ?? 0),     'icon' => 'hat',     'tint' => 'bg-[#E8EEFC]', 'color' => 'text-[#0040A6]'],
@@ -13,9 +13,9 @@ $metrics = [
 ?>
 
 <!-- program snapshot (chairperson) -->
-<div class="flex flex-col gap-3 bg-white rounded-3xl p-5 shadow-md ring-1 ring-black/5 border-t-4 border-t-brand">
+<div class="flex flex-col gap-3 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-5 h-full min-h-0">
 
-    <span class="text-xs font-bold uppercase tracking-wide text-[#4A5468]">Program snapshot</span>
+    <span class="text-xs font-bold uppercase tracking-wide text-[#4A5468]" data-card-title>Program snapshot</span>
 
     <div class="flex flex-col">
 

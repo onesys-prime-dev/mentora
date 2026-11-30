@@ -134,4 +134,39 @@ final class OfferingDetail
 
         return $programIds === [] ? $builder->where('1 = 0', null, false) : $builder->whereIn('programs.id', $programIds);
     }
+
+    /**
+     * Just the ids of inPrograms()' offerings (the same joins, so the same set), without the shared shape's
+     * per-row subqueries: for a caller that only counts. The caller narrows by status or term.
+     *
+     * @param list<int> $programIds
+     *
+     * @return list<int>
+     */
+    public static function idsInPrograms(array $programIds, ?string $status = null, ?int $termId = null): array
+    {
+        $programIds = array_values(array_unique(array_filter(array_map('intval', $programIds))));
+
+        if ($programIds === []) {
+            return [];
+        }
+
+        $builder = db_connect()->table('course_offerings')->select('course_offerings.id')
+            ->join('courses', 'courses.id = course_offerings.course_id')
+            ->join('programs', 'programs.id = courses.program_id')
+            ->join('departments', 'departments.id = programs.department_id')
+            ->join('colleges', 'colleges.id = departments.college_id')
+            ->join('academic_terms', 'academic_terms.id = course_offerings.term_id AND academic_terms.institution_id = colleges.institution_id')
+            ->whereIn('programs.id', $programIds);
+
+        if ($status !== null) {
+            $builder->where('course_offerings.status', $status);
+        }
+
+        if ($termId !== null) {
+            $builder->where('course_offerings.term_id', $termId);
+        }
+
+        return array_map('intval', array_column($builder->get()->getResultArray(), 'id'));
+    }
 }

@@ -3,7 +3,10 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Auth\RedirectController::index');
+// The one home for every mix of roles (D22); the system administrator's is admin/dashboard.
+$routes->get('/', 'Dashboard\DashboardController::index');
+$routes->get('needs-you', 'Dashboard\DashboardController::needsYou', ['filter' => ['session', 'readonly']]);
+$routes->post('dashboard/layout', 'Dashboard\DashboardController::saveLayout', ['filter' => 'session']);
 $routes->post('role/switch', 'Auth\RedirectController::switchRole');
 
 // Shield's routes, except its GET logout: signing out is a button (POST), so a link or an image can't sign anyone out.
@@ -116,8 +119,9 @@ $routes->get('schedule', 'Schedule\ScheduleController::index', ['filter' => ['se
 $routes->group('student', ['filter' => ['role:student', 'readonly']], function ($routes) {
     // Moved to the one Announcements page (D31); this keeps old links and bookmarks working.
     $routes->get('announcements', 'Announcements\AnnouncementsController::legacy');
-    $routes->get('/', 'Dashboard\DashboardController::index');
-    $routes->get('dashboard', 'Dashboard\DashboardController::index');
+    // The old dashboard is the one home (D22); the group's filter still refuses first.
+    $routes->get('/', 'Dashboard\DashboardController::legacy');
+    $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
 
     // The student's profile moved to /profile.
     $routes->get('profile', 'Profiles\ProfileController::legacy');
@@ -219,8 +223,9 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
     $routes->get('follow-ups', 'FollowUps\FollowUpsController::legacy/instructor'); // moved to the one Follow-ups page (D31)
     $routes->post('follow-ups/(:num)/reply', 'FollowUps\FollowUpsController::reply/$1');
     $routes->post('follow-ups/(:num)/done', 'FollowUps\FollowUpsController::done/$1');
-    $routes->get('/', 'Dashboard\DashboardController::index');
-    $routes->get('dashboard', 'Dashboard\DashboardController::index');
+    // The old dashboard is the one home (D22); the group's filter still refuses first.
+    $routes->get('/', 'Dashboard\DashboardController::legacy');
+    $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
 
     // The list moved to /courses (D25); this keeps old links and bookmarks working.
     $routes->get('courses', 'Courses\CombinedCoursesController::legacy/teaching', ['filter' => 'permission:courses.view']);
@@ -490,8 +495,9 @@ $routes->group('instructor', ['filter' => ['role:instructor', 'readonly']], func
 // The dean oversees one college. Every route in this group is read-only
 // oversight; role:dean also checks the dean's active assignment (the rule lives in RolesHeld).
 $routes->group('dean', ['filter' => ['role:dean', 'readonly']], function ($routes) {
-    $routes->get('/', 'Dean\DeanDashboardController::index');
-    $routes->get('dashboard', 'Dean\DeanDashboardController::index');
+    // The old dashboard is the one home (D22); the group's filter still refuses first.
+    $routes->get('/', 'Dashboard\DashboardController::legacy');
+    $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
     // The list moved to /courses (D25); this keeps old links and bookmarks working.
     $routes->get('courses', 'Courses\CombinedCoursesController::legacy/college', ['filter' => 'permission:courses.view@dean']);
 
@@ -595,10 +601,12 @@ $routes->group('dean', ['filter' => ['role:dean', 'readonly']], function ($route
 // routes only, so there is nothing a parent can change. Their children and the
 // portal's on/off state are decided in ParentDashboardController.
 $routes->group('parent', ['filter' => ['role:parent', 'readonly', 'permission:children.view']], function ($routes) {
-    $routes->get('/', 'Parents\ParentDashboardController::index');
-    $routes->get('dashboard', 'Parents\ParentDashboardController::index');
+    // The old dashboard is the one home (D22); the group's filter still refuses first.
+    $routes->get('/', 'Dashboard\DashboardController::legacy');
+    $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
     // One child's dashboard; `parentchild` answers 404 for anyone the parent is not linked to.
-    $routes->get('children/(:num)', 'Parents\ParentDashboardController::child/$1', ['filter' => 'parentchild']);
+    // parentchild:dashboard: the controller shows a parent linked to nobody its "not linked" state before reading a child.
+    $routes->get('children/(:num)', 'Parents\ParentDashboardController::child/$1', ['filter' => 'parentchild:dashboard']);
     // The parent's old own page moved for good to /profile, and its two forms to Settings (D23): a post
     // from a page still open is sent to the card in Settings without acting.
     $routes->get('profile', 'Profiles\ProfileController::legacy');
@@ -709,7 +717,8 @@ $routes->get('messages/(:num)', 'Messaging\MessagesPageController::index/$1', ['
 $routes->group('chairperson', ['filter' => ['role:chairperson', 'readonly']], function ($routes) {
     // Moved to the one Announcements page (D31); this keeps old links and bookmarks working.
     $routes->get('announcements', 'Announcements\AnnouncementsController::legacy');
-    $routes->get('/', 'Dashboard\DashboardController::index');
+    // The old dashboard is the one home (D22); the group's filter still refuses first.
+    $routes->get('/', 'Dashboard\DashboardController::legacy');
 
     // Grade-override requests of the departments they chair: endorse, or send back with a comment.
 
@@ -724,7 +733,7 @@ $routes->group('chairperson', ['filter' => ['role:chairperson', 'readonly']], fu
     $routes->get('override-requests', 'Approvals\CombinedApprovalsController::legacy/approvals/department', ['filter' => 'permission:courses.view@chairperson']);
     $routes->post('override-requests/(:num)/endorse', 'Chairperson\OverrideRequestsController::endorse/$1', ['filter' => 'permission:courses.view@chairperson']);
     $routes->post('override-requests/(:num)/send-back', 'Chairperson\OverrideRequestsController::sendBack/$1', ['filter' => 'permission:courses.view@chairperson']);
-    $routes->get('dashboard', 'Dashboard\DashboardController::index');
+    $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
 
     $routes->get('calendar', 'Calendar\CalendarController::legacy/calendar'); // moved to the one Calendar (D28)
 
@@ -1033,8 +1042,9 @@ $routes->group('institution', ['filter' => 'role:institutional_admin'], function
     $routes->post('view-as/(:num)', 'Institution\ViewAsController::start/$1', ['filter' => ['permission:institution.impersonate', 'reauth']]);
 
     $routes->group('', ['filter' => 'readonly'], function ($routes) {
-        $routes->get('/', 'Institution\HomeController::index');
-        $routes->get('dashboard', 'Institution\HomeController::index');
+        // The old dashboard is the one home (D22); the group's filter still refuses first.
+        $routes->get('/', 'Dashboard\DashboardController::legacy');
+        $routes->get('dashboard', 'Dashboard\DashboardController::legacy');
 
         // Academic structure: colleges, departments, programs (structure.manage).
         $routes->group('structure', ['filter' => 'permission:structure.manage'], function ($routes) {

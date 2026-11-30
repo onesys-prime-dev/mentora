@@ -5,32 +5,42 @@ import { expect, test } from "@playwright/test";
 import { openTab, signInAs } from "./support/course.js";
 import { accounts, submitLoginForm } from "./support/sign-in.js";
 
-/** The ids of the children in the dashboard's switcher, by name. */
+/** From the home (D22), opens the first child's dashboard. */
+async function openFirstChild(page) {
+    await page.locator("[data-home-child]").first().click();
+    await expect(page).toHaveURL(/\/parent\/children\/\d+$/);
+}
+
+/** The ids of the children listed on the home, by name. */
 async function childIds(page) {
-    const options = await page.locator("[data-child-switcher] option").evaluateAll((all) =>
-        all.map((o) => ({ name: o.textContent.trim(), id: Number(o.value.match(/children\/(\d+)/)[1]) })),
+    const options = await page.locator("[data-home-child]").evaluateAll((all) =>
+        all.map((a) => ({ name: a.querySelector(".font-bold").textContent.trim(), id: Number(a.dataset.homeChild) })),
     );
 
     return Object.fromEntries(options.map((o) => [o.name.split(" ")[0], o.id]));
 }
 
-test("TC-PRT-01 A parent lands on the dashboard and can switch between their children", async ({ page }) => {
+test("TC-PRT-01 A parent lands on the home and opens each child's own dashboard", async ({ page }) => {
     await signInAs(page, accounts.parent, "parent");
+    await expect(page.locator("[data-home-child]")).toHaveCount(2);
+    const ids = await childIds(page);
+    await openFirstChild(page);
 
-    await expect(page.getByRole("heading", { name: "Courses this term" })).toBeVisible();
-    const switcher = page.locator("[data-child-switcher]");
-    await expect(switcher.locator("option")).toHaveCount(2);
+    // A glass dashboard per child (D30): no switcher, a way back to the home.
+    await expect(page.getByRole("heading", { name: "Courses", exact: true })).toBeVisible();
+    await expect(page.locator("[data-child-card]")).toBeVisible();
+    await expect(page.locator("[data-child-switcher]")).toHaveCount(0);
     await expect(page.getByText("Introduction to Computing").first()).toBeVisible();
 
-    const ids = await childIds(page);
-    await page.waitForLoadState("networkidle"); // the page script makes the switcher navigate once it has loaded
-    await switcher.selectOption({ label: await switcher.locator("option").last().innerText() });
-    await expect(page).toHaveURL(new RegExp(`/parent/children/(${ids.Juan}|${ids.Michael})$`));
+    await page.getByRole("link", { name: "Back to home" }).click();
+    await page.locator(`[data-home-child="${ids.Michael}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/parent/children/${ids.Michael}$`));
 });
 
 test("TC-PRT-02 A child's course opens read-only with exactly four tabs", async ({ page }) => {
     await signInAs(page, accounts.parent, "parent");
-    await page.locator("[data-parent-course] a").first().click();
+    await openFirstChild(page);
+    await page.locator("a[data-parent-course]").first().click();
 
     await expect(page).toHaveURL(/\/parent\/children\/\d+\/courses\/\d+\//);
     const tabs = page.getByRole("tab");
@@ -107,12 +117,13 @@ test("TC-PRT-06 A parent chooses which child they are emailed about in Settings,
 test("TC-PRT-07 A parent with no linked student gets an explanation, not an error", async ({ page }) => {
     await signInAs(page, accounts.parentUnlinked, "parent");
 
-    await expect(page.getByText("You are not linked to a student yet")).toBeVisible();
+    // Said in the parent section (and once more in Needs you).
+    await expect(page.locator('[data-home-section="parent"]').getByText("You are not linked to a student yet")).toBeVisible();
 });
 
 test("TC-PRT-08 Other roles cannot open the parent area", async ({ page }) => {
     await submitLoginForm(page, accounts.student.email, accounts.student.password);
-    await expect(page).toHaveURL(/\/student\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 
     await page.goto("/parent/dashboard");
     await expect(page).not.toHaveURL(/\/parent\//);

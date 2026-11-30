@@ -9,7 +9,7 @@ const accountMenu = (page) => page.getByRole("button", { name: "Account menu" })
 test("TC-PRF-01 An instructor opens My Profile from the account menu", async ({ page }) => {
     await signInAs(page, accounts.instructor, "instructor");
     await accountMenu(page).click();
-    await page.getByRole("link", { name: "My Profile" }).click();
+    await page.getByRole("link", { name: "My profile" }).click();
 
     await expect(page).toHaveURL(/\/profile$/);
     const band = page.locator("[data-profile-band]");
@@ -68,14 +68,14 @@ test("TC-PRF-04 \"As a student sees it\" hides Official details and the edit pen
     await expect(page.locator("[data-profile-official]")).toBeVisible();
 });
 
-test("TC-PRF-05 Help & Support in the account menu is disabled", async ({ page }) => {
+test("TC-PRF-05 Help in the account menu is disabled", async ({ page }) => {
     await signInAs(page, accounts.instructor, "instructor");
     await accountMenu(page).click();
 
-    const help = page.locator('nav[aria-label="Account"] [aria-disabled="true"]', { hasText: "Help & Support" });
+    const help = page.locator('nav[aria-label="Account"] [aria-disabled="true"]', { hasText: "Help" });
     await expect(help).toBeVisible();
     await expect(help).toContainText("Coming soon");
-    await expect(page.getByRole("link", { name: "Help & Support" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Help/ })).toHaveCount(0);
 });
 
 // Review screenshots for a human to look at; not baselines (test-results/ is gitignored).

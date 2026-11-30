@@ -27,12 +27,12 @@ $href = static function (array $item) use ($userRole): string {
 ?>
 
 <!-- needs attention (chairperson) -->
-<div class="flex flex-col bg-white rounded-3xl shadow-md ring-1 ring-black/5 overflow-clip h-full max-lg:max-h-96">
+<div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96">
 
-    <div class="flex items-center justify-between px-6 py-4 border-b border-[#F1F3F8] bg-[#FFFBF2]">
+    <div class="flex items-center justify-between px-6 py-4 bg-black/10">
         <div class="flex items-center gap-2.5">
             <?= icon('attention', 'w-[18px] h-[18px] text-[#A63A18]') ?>
-            <span class="text-base font-bold text-[#0A0F1E]">Needs Attention</span>
+            <span class="text-base font-bold text-[#0A0F1E]" data-card-title>Needs Attention</span>
         </div>
 
         <?php if ($items !== []): ?>

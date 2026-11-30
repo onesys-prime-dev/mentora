@@ -17,7 +17,10 @@ use CodeIgniter\HTTP\ResponseInterface;
  * (`.../courses/{offering}/...`), the child must be enrolled in it. Anything
  * else (another parent's child, an unlinked student, a course the child is not
  * in, an id that does not exist) is a 404 before a controller runs, which does
- * not confirm the student or the course exists.
+ * not confirm the student or the course exists. One exception: a parent linked
+ * to nobody reaches the child dashboard itself, which shows them a blocked
+ * "not linked" state and reads no child. Only a route that asks for it
+ * (`parentchild:dashboard`) makes that exception, never an address shape.
  *
  * Applied as `parentchild`; the route group's `role:parent` filter has
  * already decided the area.
@@ -37,7 +40,18 @@ class ParentChildFilter implements FilterInterface
         $user   = auth()->user();
         $access = new ParentAccessService();
 
-        if ($user === null || ! $access->canViewChild($user, (int) $id)) {
+        if ($user === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if (! $access->canViewChild($user, (int) $id)) {
+            // A parent linked to nobody gets the dashboard's "not linked" blocked state (the controller reads no
+            // child before that check), the same page whatever the id. Every other route, and any parent with a
+            // child, is still a 404.
+            if (in_array('dashboard', (array) $arguments, true) && $access->children($user) === []) {
+                return null;
+            }
+
             throw PageNotFoundException::forPageNotFound();
         }
 

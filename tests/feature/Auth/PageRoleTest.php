@@ -29,12 +29,17 @@ final class PageRoleTest extends RouteTestCase
         return model(\CodeIgniter\Shield\Models\UserModel::class)->findById($chair->id);
     }
 
-    public function testLandingIsHighestHeldRoleDashboard(): void
+    public function testLandingIsTheHomeWithTheHighestHeldRoleFirst(): void
     {
         $this->loggedInAs($this->chairAndInstructor());
         $this->withSession(['active_role' => 'instructor']);
 
-        $this->get('/')->assertRedirectTo(site_url('/chairperson/dashboard'));
+        $result = $this->get('/');
+        $result->assertStatus(200);
+        $body = (string) $result->response()->getBody();
+
+        // The saved role picks nothing: the chairperson section (highest) comes before the instructor's.
+        $this->assertLessThan(strpos($body, 'data-home-section="instructor"'), strpos($body, 'data-home-section="chairperson"'));
     }
 
     public function testSystemAdminOnlyLandsOnAdminDashboard(): void
@@ -50,7 +55,7 @@ final class PageRoleTest extends RouteTestCase
         $this->loggedInAs($this->chairAndInstructor());
         $this->withSession(['active_role' => 'instructor']);
 
-        $result = $this->get('/chairperson/dashboard');
+        $result = $this->get('/');
         $result->assertStatus(200);
 
         $this->assertMatchesRegularExpression('/data-role="chairperson"[^>]*aria-current="true"/s', $result->response()->getBody());
@@ -63,8 +68,8 @@ final class PageRoleTest extends RouteTestCase
         $this->loggedInAs(model(\CodeIgniter\Shield\Models\UserModel::class)->findById($user->id));
         $this->withSession(['active_role' => 'instructor']);
 
-        $this->assertStringContainsString('data-pinned-panel', $this->get('/institution/dashboard')->response()->getBody());
-        $this->assertStringNotContainsString('data-pinned-panel', $this->get('/instructor/dashboard')->response()->getBody());
+        $this->assertStringContainsString('data-pinned-panel', $this->get('/institution/structure')->response()->getBody());
+        $this->assertStringNotContainsString('data-pinned-panel', $this->get('/')->response()->getBody());
     }
 
     /** Groups ordered [student, instructor]: the URL area, not the first group, picks the course links and the page JS role. */

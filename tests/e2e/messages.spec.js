@@ -54,7 +54,9 @@ test.afterAll(() => {
 
 /** Opens Introduction to Computing (IT101) for the parent and goes to the "From the instructor" tab. */
 async function openInstructorTab(page) {
-    await page.goto("/parent/dashboard");
+    // The home lists the children (D22); a child's dashboard lists their courses.
+    await page.goto("/");
+    await page.locator("[data-home-child]").first().click();
     await page.getByRole("link", { name: "Introduction to Computing" }).first().click();
     await expect(page).toHaveURL(/\/parent\/children\/\d+\/courses\/\d+\//);
     // The tabs' script loads after the page does, and a click before it is lost: click again until the feed opens.

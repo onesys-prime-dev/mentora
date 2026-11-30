@@ -20,29 +20,12 @@ final class ChairpersonDashboardPageTest extends RouteTestCase
     {
         $this->loggedInAs(CourseFactory::user('chairperson'));
 
-        $result = $this->get('chairperson/dashboard');
+        $result = $this->get('/');
 
         $result->assertStatus(200);
         $result->assertSee('Needs Attention');
         $result->assertSee('Program snapshot');
         $result->assertSee('monitor?tab=program');
-    }
-
-    public function testEveryTileOfTheQuickAccessStripShowsItsIcon(): void
-    {
-        $this->loggedInAs(CourseFactory::user('chairperson'));
-
-        $body = html_entity_decode($this->get('chairperson/dashboard')->response()->getBody());
-
-        // Every tile of the strip, with the colour its icon was given.
-        preg_match_all('#<span class="flex"><svg[^>]*class="([^"]*)"#', $body, $icons);
-
-        $this->assertGreaterThanOrEqual(4, count($icons[1]), 'one icon for each tile of the strip');
-
-        foreach ($icons[1] as $class) {
-            $this->assertStringContainsString('text-[#0040A6]', $class, 'an icon registered in white would vanish on the white tile');
-            $this->assertStringNotContainsString('text-white', $class);
-        }
     }
 
     public function testNoRowOfNeedsAttentionIsDrawnInWhite(): void
@@ -84,7 +67,7 @@ final class ChairpersonDashboardPageTest extends RouteTestCase
 
         $this->loggedInAs($chair);
 
-        $result = $this->get('chairperson/dashboard');
+        $result = $this->get('/');
 
         $result->assertStatus(200);
         $result->assertSee('Needs Attention');
@@ -111,7 +94,7 @@ final class ChairpersonDashboardPageTest extends RouteTestCase
         }
 
         $this->loggedInAs($chair);
-        $body = $this->get('chairperson/dashboard')->response()->getBody();
+        $body = $this->get('/')->response()->getBody();
 
         // The workload is an official view: the legal name beside an avatar that opens the card.
         $this->assertMatchesRegularExpression('#data-person-avatar="' . $seen->id . '".*?data-workload-name>Juan Dela Cruz<#s', $body);

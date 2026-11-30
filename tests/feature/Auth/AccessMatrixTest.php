@@ -62,8 +62,9 @@ final class AccessMatrixTest extends RouteTestCase
             $response = $this->get($uri);
 
             if (in_array($area, $reached, true)) {
-                // An area's old Courses list now sends its person on to their tab of /courses (D25).
-                $response->assertStatus(str_ends_with($uri, '/courses') ? 301 : 200, "{$uri} should open for " . implode('+', $roles));
+                // An area's old Courses list sends its person on to their tab of /courses (D25), its old dashboard to
+                // the one home (D22): the filter let them in.
+                $response->assertStatus(str_ends_with($uri, '/courses') || str_ends_with($uri, '/dashboard') ? 301 : 200, "{$uri} should open for " . implode('+', $roles));
             } else {
                 $response->assertStatus(302, "{$uri} should turn away " . implode('+', $roles));
             }

@@ -114,7 +114,7 @@ final class SettingsPasswordTest extends RouteTestCase
 
         $body = (string) $this->call('GET', 'profile')->response()->getBody();
 
-        $this->assertMatchesRegularExpression('#<a[^>]+href="[^"]*/settings"[^>]*>(?:(?!</a>).)*Settings#s', $body);
+        $this->assertMatchesRegularExpression('#<a[^>]+href="[^"]*/settings"[^>]*>(?:(?!</a>).)*Account settings#s', $body);
     }
 
     public function testAChangeKeepsThisBrowserAndSignsOutTheOther(): void

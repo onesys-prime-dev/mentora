@@ -27,11 +27,11 @@ const DEAN = { email: "dean1@mentora.test", password: "Dean123!" };
 const DEAN_WHO_TEACHES = { email: "dean2@mentora.test", password: "Dean123!" };
 const CHAIRPERSON = { email: "chairperson1@mentora.test", password: "Chairperson123!" };
 
-/** A fresh browser, signed in, on the dashboard of `home` (the first address segment of the role). */
-async function signedIn(browser, account, home = "dean") {
+/** A fresh browser, signed in, on the one home (D22). */
+async function signedIn(browser, account) {
     const page = await (await browser.newContext()).newPage();
     await submitLoginForm(page, account.email, account.password);
-    await expect(page).toHaveURL(new RegExp(`/${home}/dashboard$`));
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 
     return page;
 }
@@ -56,7 +56,7 @@ async function openDialog(trigger, dialog) {
 }
 
 const profileMenuButton = (page) => page.locator("#profile-menu-button");
-const profileRole = (page) => page.locator("[data-profile-role]");
+const profileRole = (page) => page.locator("[data-profile-roles]");
 const roleSwitchButton = (page, role) => page.locator(`[data-role-switch-button][data-role="${role}"]`);
 
 async function openProfileMenu(page) {
@@ -71,21 +71,24 @@ async function deanCourseAddress(page, code, section) {
     return page.locator("a", { hasText: `${code} · ${section}` }).first().getAttribute("href");
 }
 
-test("TC-DEAN-01 A dean signs in and lands on the college dashboard", async ({ browser }, testInfo) => {
+test("TC-DEAN-01 A dean signs in and lands on the home with the college section", async ({ browser }, testInfo) => {
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
 
     // The college in numbers, and the one place that says what needs attention.
-    await expect(page.getByRole("heading", { name: /^Dean dashboard, / })).toHaveCount(1);
+    await expect(page.locator("[data-home-section]").first()).toHaveAttribute("data-home-section", "dean");
     await expect(page.locator('[data-widget="snapshot"]')).toContainText("Your college");
     await expect(page.locator('[data-widget="needs-attention"]')).toContainText("Needs Attention");
 
-    // Every tool a dean has is one click from here.
-    for (const tool of ["Courses", "Approvals", "Sign-off", "Follow-ups", "Announcements", "Teaching load", "Chairperson review", "Monitor"]) {
-        await expect(page.getByRole("link", { name: tool, exact: true }).first(), `the ${tool} tile`).toBeVisible();
+    // Every tool a dean has is in the Apps launcher (D23): Everyday, then Your tools.
+    await page.locator("#app-menu-button").click();
+    for (const tool of ["courses", "approvals", "signoff", "follow-ups", "announcements", "teaching-load", "chairperson-review", "monitor"]) {
+        await expect(page.locator(`#app-menu-panel [data-app-tile="${tool}"]`), `the ${tool} tile`).toBeVisible();
     }
+    await expect(page.locator('#app-menu-panel nav[aria-label="Your tools"]')).toBeVisible();
+    await page.keyboard.press("Escape");
 
     await openProfileMenu(page);
-    await expect(profileRole(page)).toHaveText("Dean");
+    await expect(profileRole(page)).toHaveText("Dean · Instructor");
 
     await shot(page, testInfo, "dean-dashboard");
 });
@@ -99,15 +102,15 @@ test("TC-DEAN-02 A dean who also teaches reaches each area by URL and the app fo
     // First sign-in of a dean who also teaches opens as the dean, the highest role held.
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
     await openProfileMenu(page);
-    await expect(profileRole(page)).toHaveText("Dean");
-    await page.goto("/instructor/dashboard");
-    await expect(page).toHaveURL(/\/instructor\/dashboard$/);
-    await openProfileMenu(page);
-    await expect(profileRole(page)).toHaveText("Instructor");
+    await expect(profileRole(page)).toHaveText("Dean · Instructor");
+    // The one home holds both: the dean's section first, then the instructor's.
+    await expect(page.locator('[data-home-section="instructor"]')).toHaveCount(1);
 
-    // The dean's area is just as reachable by URL.
+    // Both old dashboards let them in and lead to the same home.
+    await page.goto("/instructor/dashboard");
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await page.goto("/dean/dashboard");
-    await expect(page).toHaveURL(/\/dean\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await page.goto("/approvals?tab=college");
     await expect(page.getByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
 });
@@ -218,7 +221,7 @@ test("TC-DEAN-04 An override is a request: the chairperson endorses it, the dean
     await shot(dean, testInfo, "approvals-empty-before-endorsement");
 
     // 3. The chairperson of the department endorses both.
-    const chair = await signedIn(browser, CHAIRPERSON, "chairperson");
+    const chair = await signedIn(browser, CHAIRPERSON);
     await chair.goto("/approvals?tab=department");
     await expect(listRow(chair, "Pedro Reyes")).toBeVisible();
 
@@ -482,12 +485,14 @@ test("TC-DEAN-08 Nothing outside the dean's college can be reached", async ({ br
 
     // And another role's area is not theirs at all.
     await outside.goto("/instructor/dashboard");
-    await expect(outside).toHaveURL(/\/dean\/dashboard$/);
+    await expect(outside).toHaveURL(/\/(index\.php)?$/);
+    await expect(outside.locator('[data-home-section="instructor"]')).toHaveCount(0);
 });
 
 // Every screen of the dean's area, by address and by the heading it opens with.
 const DEAN_SCREENS = [
-    ["/dean/dashboard", /Dean dashboard/],
+    // The one home opens with the term (or "No active term").
+    ["/", /A\.Y|No active term/],
     ["/courses?tab=college", /Courses/],
     ["/approvals?tab=college", /Approvals/],
     ["/signoff?tab=college", /sign-off/i],
@@ -517,12 +522,15 @@ const overflowOf = (page) => page.evaluate(() => globalThis.document.documentEle
 test("TC-DEAN-09 The dean's screens work with the keyboard alone", async ({ browser }) => {
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
 
-    // From the top of the dashboard, Tab reaches the Approvals tile, and Enter opens it.
+    // The Apps launcher opens from the keyboard, Tab reaches its Approvals tile, and Enter opens it.
+    await page.locator("#app-menu-button").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#app-menu-panel")).toBeVisible();
     let reached = false;
 
-    for (let press = 0; press < 40 && !reached; press++) {
+    for (let press = 0; press < 30 && !reached; press++) {
         await page.keyboard.press("Tab");
-        reached = await page.evaluate(() => globalThis.document.activeElement?.tagName === "A" && globalThis.document.activeElement.textContent.trim() === "Approvals");
+        reached = await page.evaluate(() => globalThis.document.activeElement?.getAttribute("data-app-tile") === "approvals");
     }
 
     expect(reached, "Tab reaches the Approvals tile").toBe(true);
@@ -605,8 +613,8 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
         await shot(empty, testInfo, `empty-${slug(path)}`);
     }
 
-    // The dashboard of a dean with nothing waiting says so, and still passes the check.
-    await empty.goto("/dean/dashboard");
+    // The home of a dean with nothing waiting says so, and still passes the check.
+    await empty.goto("/");
     await expect(empty.locator("[data-attention-empty]")).toBeVisible();
     expect(await seriousProblems(empty), "empty dashboard").toEqual([]);
     await shot(empty, testInfo, "empty-dashboard");

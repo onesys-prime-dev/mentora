@@ -9,24 +9,23 @@ use Tests\Support\GradeFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * Below lg the student dashboard is split into Today / Courses / Updates phone tabs
- * (components/phone-tabs); from lg up the grid is unchanged. The instructor tabs are in InstructorDashboardTabsTest.
+ * The student's part of the one home (D22). Below lg the home is split into phone tabs "Needs you" + "Student"
+ * (components/phone-tabs); every student widget sits in the Student panel. Multi-role tabs are in HomeTest.
  *
  * @internal
  */
 final class StudentDashboardTabsTest extends RouteTestCase
 {
-    /** Each student widget, found by what it always prints (card headings are the text-xl spans), and its tab. */
+    /** Each student widget, found by what it always prints (card headings are the text-xl spans). */
     private const HEADING = '//main//span[contains(concat(" ",@class," ")," text-xl ")][normalize-space()="%s"]';
 
     private const WIDGETS = [
-        'key-metrics'    => ['today', '//main//span[normalize-space()="Courses Enrolled"]'],
-        'upcoming-tasks' => ['today', 'Pending Tasks'],
-        'reminders'      => ['today', 'Reminders'],
-        'profile-card'   => ['courses', '//main//*[@data-avatar]'],
-        'my-courses'     => ['courses', 'My Courses'],
-        'quick-access'   => ['courses', 'Quick Access'],
-        'announcements'  => ['updates', 'Announcements'],
+        'key-metrics'    => '//main//span[normalize-space()="Courses Enrolled"]',
+        'upcoming-tasks' => 'Pending Tasks',
+        'reminders'      => 'Reminders',
+        'profile-card'   => '//main//*[@data-home-profile]',
+        'my-courses'     => 'My Courses',
+        'announcements'  => 'Announcements',
     ];
 
     protected function setUp(): void
@@ -46,7 +45,7 @@ final class StudentDashboardTabsTest extends RouteTestCase
         return new DOMXPath($doc);
     }
 
-    private function dashboard(User $as, string $path): DOMXPath
+    private function dashboard(User $as, string $path = '/'): DOMXPath
     {
         $this->loggedInAs($as);
 
@@ -56,70 +55,70 @@ final class StudentDashboardTabsTest extends RouteTestCase
         return $this->xpath($result->response()->getBody());
     }
 
-    private function overdueQuiz(int $offering, User $by): void
+    private function quiz(int $offering, User $by, string $title, string $due): void
     {
         $id = CourseFactory::assessment($offering, $by, CourseFactory::module($offering));
 
         db_connect()->table('assessments')->where('id', $id)->update([
-            'title' => 'Missed', 'status' => 'Published',
+            'title' => $title, 'status' => 'Published',
             'available_from' => date('Y-m-d H:i:s', strtotime('-30 days')),
-            'due_date' => date('Y-m-d H:i:s', strtotime('-2 days')),
+            'due_date' => date('Y-m-d H:i:s', strtotime($due)),
         ]);
     }
 
-    /** The tab keys in order, and which carry a dot. */
-    private function assertTabs(DOMXPath $x, bool $todayDot): void
+    /** The tab keys in order, and whether "Needs you" carries a dot. */
+    private function assertTabs(DOMXPath $x, bool $needsDot): void
     {
         $tabs = $x->query('//*[@data-phone-tabs]//button[@role="tab"]');
-        $this->assertSame(3, $tabs->length);
-        $this->assertSame(['today', 'courses', 'updates'], array_map(static fn ($t) => $t->getAttribute('data-phone-tab'), iterator_to_array($tabs)));
-        $this->assertSame(['Today', 'Courses', 'Updates'], array_map(static fn ($t) => trim(explode('(', $t->textContent)[0]), iterator_to_array($tabs)));
+        $this->assertSame(['needs', 'student'], array_map(static fn ($t) => $t->getAttribute('data-phone-tab'), iterator_to_array($tabs)));
+        $this->assertSame(['Needs you', 'Student'], array_map(static fn ($t) => trim(explode('(', $t->textContent)[0]), iterator_to_array($tabs)));
         $this->assertSame('true', $tabs->item(0)->getAttribute('aria-selected'));
 
-        $this->assertSame($todayDot ? 1 : 0, $x->query('//button[@data-phone-tab="today"]//*[@data-phone-tab-dot]')->length);
-        $this->assertSame(0, $x->query('//button[@data-phone-tab!="today"]//*[@data-phone-tab-dot]')->length, 'no widget says what is unseen, so Updates has no dot');
+        $this->assertSame($needsDot ? 1 : 0, $x->query('//button[@data-phone-tab="needs"]//*[@data-phone-tab-dot]')->length);
+        $this->assertSame(0, $x->query('//button[@data-phone-tab="student"]//*[@data-phone-tab-dot]')->length);
     }
 
     private function assertEveryWidgetInItsPanel(DOMXPath $x): void
     {
-        foreach (self::WIDGETS as $slug => [$tab, $marker]) {
+        foreach (self::WIDGETS as $slug => $marker) {
             $marker = str_starts_with($marker, '/') ? $marker : sprintf(self::HEADING, $marker);
-            $this->assertSame(1, $x->query('//*[@data-phone-panel="' . $tab . '"]' . substr($marker, strlen('//main')))->length, "{$slug} sits in the {$tab} panel");
+            $this->assertSame(1, $x->query('//*[@data-phone-panel="student"]' . substr($marker, strlen('//main')))->length, "{$slug} sits in the Student panel");
             $this->assertSame(1, $x->query($marker)->length, "{$slug} is printed once");
         }
 
-        // Only the first tab's panels start active (app.css hides the rest below lg).
-        $this->assertSame(3, $x->query('//*[@data-phone-panel="today"][@data-phone-active]')->length);
-        $this->assertSame(0, $x->query('//*[@data-phone-panel][not(@data-phone-panel="today")][@data-phone-active]')->length);
+        // Only "Needs you" starts active (app.css hides the rest below lg).
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"][@data-phone-active]')->length);
+        $this->assertSame(0, $x->query('//*[@data-phone-panel][not(@data-phone-panel="needs")][@data-phone-active]')->length);
     }
 
-    public function testTheStudentDashboardSplitsIntoTodayCoursesAndUpdates(): void
+    public function testTheStudentsHomeIsNeedsYouAndTheStudentTab(): void
     {
         $student = CourseFactory::user('student');
         $teacher = CourseFactory::user('instructor');
         $offering = CourseFactory::offering();
         CourseFactory::enroll($offering, $student);
         CourseFactory::assignInstructor($offering, $teacher);
-        $this->overdueQuiz($offering, $teacher);
+        $this->quiz($offering, $teacher, 'Missed', '-2 days');
+        $this->quiz($offering, $teacher, 'Soon', '+1 day');
 
-        $x = $this->dashboard($student, 'student/dashboard');
+        $x = $this->dashboard($student);
 
-        $this->assertTabs($x, todayDot: true);
+        $this->assertTabs($x, needsDot: true);
         $this->assertEveryWidgetInItsPanel($x);
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="today"]//*[@data-task-row][contains(.,"Missed")]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="student"]//*[@data-task-row][contains(.,"Missed")]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"]//*[@data-needs-item][contains(.,"Soon")]')->length, 'a deadline this week waits in Needs you');
     }
 
     public function testAStudentWithNoTasksCoursesOrTermStillGetsTheTabsAndEachEmptyState(): void
     {
-        $x = $this->dashboard(CourseFactory::user('student'), 'student/dashboard');
+        $x = $this->dashboard(CourseFactory::user('student'));
 
-        $this->assertTabs($x, todayDot: false);
+        $this->assertTabs($x, needsDot: false);
         $this->assertEveryWidgetInItsPanel($x);
 
         $copy = [
-            'today'   => ['Nothing pending right now', "You're all caught up", 'All caught up'],
-            'courses' => ['No courses yet'],
-            'updates' => ['No announcements'],
+            'needs'   => ["You're all caught up"],
+            'student' => ['Nothing pending right now', "You're all caught up", 'All caught up', 'No courses yet', 'No announcements'],
         ];
 
         foreach ($copy as $tab => $lines) {
@@ -128,14 +127,13 @@ final class StudentDashboardTabsTest extends RouteTestCase
             }
         }
 
-        // No dean posts: the college strip prints nothing, and leaves no empty Updates panel behind.
+        // No dean posts: the college strip prints nothing and takes no room.
         $this->assertSame(0, $x->query('//*[@data-college-strip]')->length);
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="updates"]')->length);
     }
 
-    public function testTheChairpersonDashboardHasItsOwnTabsWithTheCollegeStripInUpdates(): void
+    public function testTheChairpersonsHomeHasItsOwnTabWithTheCollegeStripInIt(): void
     {
-        // The chairperson must not inherit the student's tabs; its own are in ChairpersonDashboardTabsTest.
+        // The chairperson must not inherit the student's tab; its own is in ChairpersonDashboardTabsTest.
         $home  = DeanFactory::college('A');
         $dean  = DeanFactory::dean($home['institution'], $home['college']);
         $chair = DeanFactory::chair(DeanFactory::department($home['college'], 'A'), 'Maria');
@@ -145,11 +143,11 @@ final class StudentDashboardTabsTest extends RouteTestCase
             ->call('post', 'dean/announcements', ['scope' => 'college', 'audience' => 'everyone', 'title' => 'Enrolment week', 'message' => 'Please see the registrar.'])
             ->assertStatus(200);
 
-        $x = $this->dashboard($chair, 'chairperson/dashboard');
+        $x = $this->dashboard($chair);
 
         $this->assertSame(1, $x->query('//*[@data-college-strip]')->length, 'the dean post reaches the chairperson');
-        $this->assertSame(0, $x->query('//*[@data-phone-tab="today"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="updates"]//*[@data-college-strip]')->length);
+        $this->assertSame(0, $x->query('//*[@data-phone-tab="student"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="chairperson"]//*[@data-college-strip]')->length);
     }
 
     public function testAnnouncementsCapAtFiveBelowLgWithViewAllToTheAnnouncementsPage(): void
@@ -179,7 +177,7 @@ final class StudentDashboardTabsTest extends RouteTestCase
         CourseFactory::members($offering, [$student, $author]);
         db_connect()->table('announcements')->insert(['offering_id' => $offering, 'author_id' => $author->id, 'subject' => 'Blank', 'message' => '{}', 'created_at' => date('Y-m-d H:i:s')]);
 
-        $rows = $this->dashboard($student, 'student/dashboard')->query('//a[@data-announcement-row]');
+        $rows = $this->dashboard($student)->query('//a[@data-announcement-row]');
 
         $this->assertSame(1, $rows->length);
         $this->assertStringContainsString('Instructor', $rows->item(0)->textContent, 'never an empty byline');
@@ -201,7 +199,7 @@ final class StudentDashboardTabsTest extends RouteTestCase
             db_connect()->table('announcements')->insert(['offering_id' => $offering, 'author_id' => $author->id, 'subject' => 'Post ' . $i, 'message' => '{}', 'created_at' => date('Y-m-d H:i:s', time() - 60 * $i)]);
         }
 
-        $x = $this->dashboard($student, 'student/dashboard');
+        $x = $this->dashboard($student);
 
         $rows = $x->query('//a[@data-announcement-row]');
         $this->assertSame(2, $rows->length);

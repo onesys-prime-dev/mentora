@@ -325,7 +325,7 @@ final class InstitutionPeopleTest extends RouteTestCase
 
     public function testThePeopleTileOnTheHomeLeadsHere(): void
     {
-        $dashboard = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $dashboard = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/people"[^>]*data-app-tile="people"/s', $dashboard));
     }

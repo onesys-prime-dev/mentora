@@ -181,11 +181,11 @@ final class PermissionsTakeEffectTest extends RouteTestCase
         $urls = array_column(global_apps('dean'), 'url');
 
         $this->assertNotContains(site_url('courses?tab=college'), $urls);
-        $this->assertContains(site_url('dean/dashboard'), $urls);
+        $this->assertContains(site_url('/'), $urls);
 
         auth()->logout();
         $this->withSession([]);
-        $this->assertFalse($this->refused($dean, 'GET', 'dean/dashboard'), 'the dashboard still opens');
+        $this->assertFalse($this->refused($dean, 'GET', '/'), 'the home still opens');
     }
 
     public function testADeanWhoAlsoTeachesLosesTheDeansCoursesWithTheDeansPermission(): void

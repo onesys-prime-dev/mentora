@@ -180,7 +180,7 @@ final class SecuritySettingsTest extends RouteTestCase
         $_SESSION[AccountStateFilter::LAST_SEEN_AT] = time() - 31 * 60;
         $this->withSession();
 
-        $response = $this->step('GET', 'student/dashboard');
+        $response = $this->step('GET', '/');
 
         $this->assertStringEndsWith('login', $response->response()->getHeaderLine('Location'));
         $this->assertFalse(auth()->loggedIn());
@@ -199,7 +199,7 @@ final class SecuritySettingsTest extends RouteTestCase
         $_SESSION[AccountStateFilter::LAST_SEEN_AT] = time() - 29 * 60;
         $this->withSession();
 
-        $this->assertNotSame(302, $this->step('GET', 'student/dashboard')->response()->getStatusCode());
+        $this->assertNotSame(302, $this->step('GET', '/')->response()->getStatusCode());
         $this->assertGreaterThan(time() - 5, (int) $_SESSION[AccountStateFilter::LAST_SEEN_AT]);
     }
 }

@@ -56,7 +56,8 @@ final class CourseGridContainerTest extends CIUnitTestCase
             'offering_id' => 1, 'course_code' => 'IT1', 'section_code' => 'A', 'course_title' => 'Networks', 'instructor_name' => '', 'term_name' => 'T',
             'graded' => false, 'tag' => 'On track', 'enrollment_status' => 'enrolled', 'percentage' => null, 'band' => null, 'is_final' => false,
         ];
-        $card = view('pages/parent/partials/course-card', ['course' => $course, 'past' => false, 'childId' => 2], ['saveData' => false]);
+        // The child dashboard uses the shared course card in standing mode (D30); the parent's own card is retired.
+        $card = view('pages/courses/partials/course-card', ['course' => $course, 'mode' => 'standing', 'href' => '/c'], ['saveData' => false]);
         $this->assertStringContainsString('min-w-0', $card);
         $this->assertStringContainsString('break-words', $card);
 

@@ -297,9 +297,9 @@ final class FollowUpsPageTest extends RouteTestCase
     public function testTheAppsMenuHasTheTileForEachRole(): void
     {
         // Each role's tile opens its tab of the one Follow-ups page (D31).
-        $this->assertStringContainsString(site_url('follow-ups?tab=dean'), html_entity_decode($this->page($this->dean, 'dean/dashboard')));
-        $this->assertStringContainsString(site_url('follow-ups?tab=chairperson'), html_entity_decode($this->page($this->chair, 'chairperson/dashboard')));
-        $this->assertStringContainsString(site_url('follow-ups?tab=instructor'), html_entity_decode($this->page($this->teacher, 'instructor/dashboard')));
+        $this->assertStringContainsString(site_url('follow-ups?tab=dean'), html_entity_decode($this->page($this->dean, '/')));
+        $this->assertStringContainsString(site_url('follow-ups?tab=chairperson'), html_entity_decode($this->page($this->chair, '/')));
+        $this->assertStringContainsString(site_url('follow-ups?tab=instructor'), html_entity_decode($this->page($this->teacher, '/')));
     }
 
     public function testTheSignOffAndMonitorPagesLinkAnAttentionItemToANewFollowUp(): void

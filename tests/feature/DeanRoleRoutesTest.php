@@ -44,8 +44,9 @@ final class DeanRoleRoutesTest extends RouteTestCase
 
         $response = $this->call('GET', '/')->response();
 
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringEndsWith('/dean/dashboard', $response->getHeaderLine('Location'));
+        // The one home (D22), with the dean's section.
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-section="dean"', (string) $response->getBody());
     }
 
     public function testADeanSeesTheirCollegeOnTheDashboard(): void
@@ -54,7 +55,7 @@ final class DeanRoleRoutesTest extends RouteTestCase
         $dean->removeGroup('instructor');
         $this->loggedInAs($dean);
 
-        $response = $this->call('GET', '/dean/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('College of Computing', $response->getBody());
@@ -65,7 +66,7 @@ final class DeanRoleRoutesTest extends RouteTestCase
         $dean = CourseFactory::user('dean');
         $this->loggedInAs($dean);
 
-        $response = $this->call('GET', '/dean/dashboard')->response();
+        $response = $this->call('GET', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
@@ -76,8 +77,12 @@ final class DeanRoleRoutesTest extends RouteTestCase
     {
         $this->loggedInAs($this->assignedDean());
 
-        $this->assertSame(200, $this->call('GET', '/dean/dashboard')->response()->getStatusCode());
-        $this->assertSame(200, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
+        // Both old dashboards let them in (301 to the one home, not a refusal) and the home holds both sections.
+        $this->assertSame(301, $this->call('GET', '/dean/dashboard')->response()->getStatusCode());
+        $this->assertSame(301, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
+        $body = (string) $this->call('GET', '/')->response()->getBody();
+        $this->assertStringContainsString('data-home-section="dean"', $body);
+        $this->assertStringContainsString('data-home-section="instructor"', $body);
     }
 
     public function testDeanWithoutCollegeRefusedAtDeanButTeaches(): void
@@ -89,7 +94,7 @@ final class DeanRoleRoutesTest extends RouteTestCase
         $atDean = $this->call('GET', '/dean/dashboard')->response();
         $this->assertSame(302, $atDean->getStatusCode());
         $this->assertStringNotContainsString('/dean/dashboard', $atDean->getHeaderLine('Location'));
-        $this->assertSame(200, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
+        $this->assertSame(301, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
     }
 
     public function testAnInstructorCannotSwitchToDean(): void

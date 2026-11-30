@@ -187,7 +187,7 @@ class ChairAssignmentService
         if ($current !== null) {
             $this->audit('structure.chairperson_revoked', $actor, $institutionId, (int) $current['id'], ['department_id' => $departmentId, 'chairperson_user_id' => (int) $current['chairperson_user_id']], ['status' => 'revoked', 'replaced_by' => $userId]);
 
-            (new NotificationService())->send((int) $current['chairperson_user_id'], 'chairperson', 'Chairperson assignment ended', "{$candidate['name']} now chairs {$department['name']}, so your assignment there has ended.", false, "chair-replaced:{$current['id']}:" . date('YmdHis'), $institutionId, site_url('chairperson/dashboard'));
+            (new NotificationService())->send((int) $current['chairperson_user_id'], 'chairperson', 'Chairperson assignment ended', "{$candidate['name']} now chairs {$department['name']}, so your assignment there has ended.", false, "chair-replaced:{$current['id']}:" . date('YmdHis'), $institutionId, site_url('/'));
         }
 
         $this->audit('structure.chairperson_assigned', $actor, $institutionId, $id, null, ['department_id' => $departmentId, 'chairperson_user_id' => $userId]);

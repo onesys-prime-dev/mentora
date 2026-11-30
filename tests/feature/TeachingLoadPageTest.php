@@ -221,6 +221,6 @@ final class TeachingLoadPageTest extends RouteTestCase
 
     public function testTheAppsMenuHasTheTile(): void
     {
-        $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page('dean/dashboard'));
+        $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page('/'));
     }
 }
