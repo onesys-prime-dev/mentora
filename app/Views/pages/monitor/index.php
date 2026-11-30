@@ -38,7 +38,7 @@ $description = match (true) {
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <?php if ($tabKey === null || $blocked !== null): ?>
 

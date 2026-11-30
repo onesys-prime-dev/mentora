@@ -116,6 +116,30 @@ final class ParentCoursePageTest extends RouteTestCase
         $this->assertStringContainsString('parent/children/' . $this->child->id, $body, 'a way back to the child\'s dashboard');
     }
 
+    public function testTheCourseHeadIsTheCourseWithTheSharedBackLinkToTheChildsDashboard(): void
+    {
+        $offering = $this->course($this->child);
+        $this->loggedInAs($this->parent);
+
+        $x = $this->dom($this->open($this->uri($offering))[1]);
+
+        $this->assertSame(1, $x->query('//h1')->length);
+        $this->assertSame($this->title($offering), trim($x->query('//h1')->item(0)->textContent));
+        $this->assertSame(site_url('parent/children/' . $this->child->id), $x->query('//*[@data-back-link]/a')->item(0)?->getAttribute('href'));
+
+        // Each tab opens under the shared course-page header (an <h2>: the banner owns the <h1>).
+        $html = json_decode($this->open('/parent/children/' . $this->child->id . '/api/courses/' . $offering . '/overview')[1], true)['html'];
+        $this->assertSame(1, $this->dom($html)->query('//*[@data-page-header]//h2')->length);
+    }
+
+    private function dom(string $html): DOMXPath
+    {
+        $doc = new DOMDocument();
+        @$doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+
+        return new DOMXPath($doc);
+    }
+
     public function testEachOfTheFourTabsHasItsOwnAddress(): void
     {
         $offering = $this->course($this->child);

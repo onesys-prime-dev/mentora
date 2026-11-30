@@ -13,7 +13,7 @@ use Tests\Support\RouteTestCase;
 
 /**
  * The Apps launcher (D23): "Everyday" (Home, Courses, Grades, Calendar, Schedule, Messages) then "Your tools"
- * (Approvals, Sign-off, Monitor, Teaching load, Follow-ups, one tile per child, Administration), with counts from
+ * (Approvals, Sign-off, Monitor, Teaching load, Follow-ups, Chairperson review, Reports, one tile per child, Administration), with counts from
  * "Needs you". Each tile passes the check its page makes; a person with only everyday tiles has no tools group.
  * The account menu (D24): the name, every role held in RoleRank order, My profile, Account settings, Help
  * (disabled, "Coming soon") and Sign out.
@@ -130,13 +130,14 @@ final class LauncherTest extends RouteTestCase
         $keys = $this->keys($dean);
 
         $this->assertSame(['dashboard', 'courses', 'grades', 'calendar', 'schedule', 'announcements'], $keys['everyday']);
-        $this->assertSame(['approvals', 'signoff', 'monitor', 'teaching-load', 'follow-ups', 'chairperson-review', 'child-' . $child->id, 'administration'], $keys['tools']);
+        $this->assertSame(['approvals', 'signoff', 'monitor', 'teaching-load', 'follow-ups', 'chairperson-review', 'reports', 'child-' . $child->id, 'administration'], $keys['tools']);
 
         $tools = array_column(launcher_groups($dean)['tools'], null, 'key');
         $this->assertSame('Ana', $tools['child-' . $child->id]['label']);
         $this->assertSame(site_url('parent/children/' . $child->id), $tools['child-' . $child->id]['url']);
         $this->assertSame(site_url('approvals?tab=college'), $tools['approvals']['url'], 'the first block the person holds');
         $this->assertStringContainsString('/institution/', (string) $tools['administration']['url']);
+        $this->assertSame(site_url('monitor?tab=college'), $tools['reports']['url'], 'the higher role\'s reports (dean before institutional_admin): never institution reports for a dean who is also an admin');
     }
 
     public function testToolsCarryTheCountsOfNeedsYou(): void
@@ -173,6 +174,43 @@ final class LauncherTest extends RouteTestCase
         $dean = PeopleFactory::person('dean', 'Una', 'Assigned', null, $this->institution);
 
         $this->assertNotContains('chairperson-review', $this->keys($dean)['tools'], 'it would open "no college assigned"');
+    }
+
+    public function testTheReportsTileGoesToTheReportsThePersonCanOpen(): void
+    {
+        $dean  = DeanFactory::dean($this->institution, $this->college, 'Rhea');
+        $tools = array_column(launcher_groups($this->signedIn($dean))['tools'], null, 'key');
+        $this->assertSame(site_url('monitor?tab=college'), $tools['reports']['url'], 'Monitor\'s college tab holds the CSVs and the print view');
+
+        $admin = PeopleFactory::person('institutional_admin', 'Ria', 'Admin', null, $this->institution);
+        $tools = array_column(launcher_groups($this->signedIn($admin))['tools'], null, 'key');
+        $this->assertSame(site_url('institution/reports'), $tools['reports']['url']);
+
+        $this->assertNotContains('reports', $this->keys(CourseFactory::user('student'))['tools']);
+        $this->assertNotContains('reports', $this->keys(CourseFactory::user('instructor'))['tools']);
+        $this->assertNotContains('reports', $this->keys(PeopleFactory::person('dean', 'Una', 'Assigned', null, $this->institution))['tools'], 'no college: nothing to report');
+    }
+
+    public function testTheReportsTileGoesWithThePermissionItsPageAsks(): void
+    {
+        $admin = PeopleFactory::person('institutional_admin', 'Rex', 'Admin', null, $this->institution);
+        $dean  = DeanFactory::dean($this->institution, $this->college, 'Dov');
+
+        db_connect()->table('role_permissions')->insertBatch([
+            ['institution_id' => $this->institution, 'role' => 'institutional_admin', 'permission' => 'reports.view', 'granted' => 0],
+            ['institution_id' => $this->institution, 'role' => 'dean', 'permission' => 'college.monitor', 'granted' => 0],
+        ]);
+        PermissionMatrix::flush();
+
+        $this->assertNotContains('reports', $this->keys($admin)['tools']);
+        $this->assertNotContains('reports', $this->keys(model(UserModel::class)->findById($dean->id))['tools']);
+    }
+
+    private function signedIn(User $user): User
+    {
+        $this->signIn($user);
+
+        return $user;
     }
 
     public function testTheRolesLineListsOnlyTheRolesHeld(): void

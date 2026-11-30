@@ -87,7 +87,7 @@ $panel = match (true) {
 
         <?php if ($variant === 'fullscreen'): ?>
             <div data-dialog-header class="grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 border-b border-black/10 pb-3 sm:flex sm:items-start sm:justify-between sm:gap-4 sm:border-0 sm:pb-0">
-                <button type="button" data-dialog-close class="flex min-h-11 items-center justify-self-start rounded text-sm font-semibold text-brand transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:order-last sm:justify-center sm:p-1 sm:pointer-fine:min-h-0 pointer-coarse:min-w-11 sm:text-[#A9A9A9] sm:hover:text-[#646464]">
+                <button type="button" data-dialog-close class="flex min-h-11 items-center justify-self-start rounded text-sm font-semibold text-brand transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:order-last sm:justify-center sm:p-1 sm:pointer-fine:min-h-0 pointer-coarse:min-w-11 sm:text-neutral sm:hover:text-brand">
                     <span class="sm:hidden">Cancel</span>
                     <span class="sr-only max-sm:hidden">Close</span>
                     <svg xmlns="http://www.w3.org/2000/svg" class="hidden h-5 w-5 sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -105,7 +105,7 @@ $panel = match (true) {
             <div <?= $variant === 'sheet' ? 'data-dialog-header ' : '' ?>class="flex items-start justify-between gap-4">
                 <h2 id="<?= esc($id) ?>-title" data-dialog-title <?= $titleAttrs ?> class="text-lg font-bold text-brand"><?= esc($title) ?></h2>
 
-                <button type="button" data-dialog-close class="flex items-center justify-center rounded p-1 text-[#A9A9A9] transition hover:text-[#646464] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="Close">
+                <button type="button" data-dialog-close class="flex items-center justify-center rounded p-1 text-neutral transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -113,7 +113,7 @@ $panel = match (true) {
             </div>
         <?php endif; ?>
 
-        <div data-dialog-body <?= $pinActions ? 'data-dialog-pin-actions ' : '' ?>class="@container flex flex-col gap-4 text-sm text-[#3D3D3D]"><?= $body ?></div>
+        <div data-dialog-body <?= $pinActions ? 'data-dialog-pin-actions ' : '' ?>class="@container flex flex-col gap-4 text-sm text-gray-700"><?= $body ?></div>
 
         <?php if ($footer !== ''): ?>
             <div data-dialog-footer class="<?= $topAction ? 'hidden sm:flex' : 'flex' ?> flex-wrap items-center justify-end gap-3<?= $stickyFooter ? ' border-black/10 bg-white max-sm:sticky max-sm:bottom-0 sm:sticky sm:bottom-0 max-sm:-mx-6 max-sm:mt-auto max-sm:border-t max-sm:px-6 max-sm:pt-4 max-sm:pb-safe-4 sm:-mx-6 sm:border-t sm:px-6 sm:pt-4 max-sm:[&_[data-dialog-close]]:hidden' : '' ?>"><?= $footer ?></div>

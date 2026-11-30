@@ -798,7 +798,7 @@ final class GradingSchemeServiceTest extends DatabaseTestCase
         $this->assertStringContainsString('data-roster-no-match', $html);
         $this->assertStringContainsString('data-grade="75"', $html);
         $this->assertMatchesRegularExpression('/data-tag="On(&#x20;| )track"/', $html);
-        $this->assertStringContainsString('bg-[#E8F5EC]', $html, 'the standing is the shared status badge');
+        $this->assertStringContainsString('bg-success-tint', $html, 'the standing is the shared status badge');
         $this->assertStringContainsString('75%', $html);
     }
 

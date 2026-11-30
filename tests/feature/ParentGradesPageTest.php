@@ -364,7 +364,7 @@ final class ParentGradesPageTest extends RouteTestCase
         $this->assertSame(site_url("student/courses/{$offering}/" . $this->slugOf($offering)), $x->query('//*[@data-grades-row]//h3//a')->item(0)->getAttribute('href'));
         $this->assertSame(0, $x->query('//a[@data-report-link]')->length, 'the student page has no report link');
         $this->assertSame(0, $x->query('//*[@data-child-switcher]')->length);
-        $this->assertSame(site_url('/'), $x->query('//a[contains(., "Back to dashboard")]')->item(0)?->getAttribute('href'));
+        $this->assertSame(site_url('/'), $x->query('//a[contains(., "Back to home")]')->item(0)?->getAttribute('href'));
         $this->assertSame(0, $x->query('//*[@data-page-panel]//a[normalize-space()="Back"]')->length);
         $result->assertSee('Your grades in every course, as they stand now.');
         $this->assertStringNotContainsString('parent/children', (string) $result->getBody());

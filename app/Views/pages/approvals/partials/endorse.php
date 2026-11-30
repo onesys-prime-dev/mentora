@@ -50,7 +50,7 @@ foreach ($requests as $r) {
     $actions = '';
 
     if ($waitsForMe($r)) {
-        $actions = '<button type="button" data-dialog-open="send-back-' . (int) $r['id'] . '" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Send back…</button> '
+        $actions = '<button type="button" data-dialog-open="send-back-' . (int) $r['id'] . '" class="rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 pointer-coarse:min-h-11">Send back…</button> '
             . '<button type="button" data-dialog-open="endorse-' . (int) $r['id'] . '" class="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">' . ($isOwn($r) ? 'Endorse as self-reviewed' : 'Endorse') . '</button>';
     }
 
@@ -74,7 +74,7 @@ foreach ($requests as $r) {
     <?php foreach (['pending' => 'Waiting for you', 'all' => 'All requests'] as $mode => $label): ?>
         <a href="<?= esc($base . '?' . http_build_query($tab + ($mode === 'all' ? ['view' => 'all'] : []))) ?>"
            <?= $view === $mode ? 'aria-current="true"' : '' ?>
-           class="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 <?= $view === $mode ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-[#E3E6EE] bg-white text-neutral hover:border-brand/40 hover:text-brand-dark' ?>">
+           class="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 <?= $view === $mode ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-neutral hover:border-brand/40 hover:text-brand-dark' ?>">
             <?= esc($label) ?>
         </a>
     <?php endforeach; ?>
@@ -112,7 +112,7 @@ foreach ($requests as $r) {
 
 <?php
 $buttons = static fn (string $label): string => '<div class="flex flex-wrap items-center justify-end gap-3">'
-    . '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>'
+    . '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>'
     . '<button type="submit" data-dialog-label class="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">' . esc($label) . '</button></div>';
 
 $field = static fn (array $f): string => view('components/form-field', $f, ['saveData' => false]);
@@ -130,14 +130,14 @@ $field = static fn (array $f): string => view('components/form-field', $f, ['sav
     $endorseBody = '<form method="post" action="' . esc(site_url("chairperson/override-requests/{$id}/endorse"), 'attr') . '" data-dialog-form class="flex flex-col gap-4">' . csrf_field()
         . ($own ? '<div data-self-review-banner>' . view('components/alert', ['tone' => 'warning', 'text' => 'You raised this request. Endorsing it is recorded as self-reviewed and shown to ' . $next . '.'], ['saveData' => false]) . '</div>' : '')
         . $flags($r, false)
-        . '<p class="text-sm text-[#3D3D3D]">' . $summary . ' Endorsing sends it on to ' . esc($next) . ' to decide. The grade does not change yet.</p>'
+        . '<p class="text-sm text-gray-700">' . $summary . ' Endorsing sends it on to ' . esc($next) . ' to decide. The grade does not change yet.</p>'
         . $field(['name' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'maxlength' => 2000, 'help' => 'Optional. The requester and ' . ($toDean($r) ? 'the dean' : 'the administrator') . ' can read it.'])
-        . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>' . $buttons($own ? 'Endorse as self-reviewed' : 'Endorse') . '</form>';
+        . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>' . $buttons($own ? 'Endorse as self-reviewed' : 'Endorse') . '</form>';
 
     $sendBackBody = '<form method="post" action="' . esc(site_url("chairperson/override-requests/{$id}/send-back"), 'attr') . '" data-dialog-form class="flex flex-col gap-4">' . csrf_field()
-        . '<p class="text-sm text-[#3D3D3D]">' . $summary . ' The requester will see your comment and can edit the request and send it again, or withdraw it.</p>'
+        . '<p class="text-sm text-gray-700">' . $summary . ' The requester will see your comment and can edit the request and send it again, or withdraw it.</p>'
         . $field(['name' => 'comment', 'label' => 'What needs to change', 'type' => 'textarea', 'required' => true, 'maxlength' => 2000])
-        . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>' . $buttons('Send back') . '</form>';
+        . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>' . $buttons('Send back') . '</form>';
     ?>
     <?= view('components/dialog', ['id' => "endorse-{$id}", 'title' => 'Endorse this request', 'body' => $endorseBody], ['saveData' => false]) ?>
     <?= view('components/dialog', ['id' => "send-back-{$id}", 'title' => 'Send this request back', 'body' => $sendBackBody], ['saveData' => false]) ?>

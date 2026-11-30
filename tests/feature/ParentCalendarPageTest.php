@@ -110,7 +110,7 @@ final class ParentCalendarPageTest extends RouteTestCase
         $this->assertStringContainsString('"label":"Parent: Ann"', html_entity_decode($body, ENT_QUOTES), 'the chip of the child');
         $this->assertStringContainsString("Ann's deadlines and announcements", html_entity_decode($body, ENT_QUOTES), 'whose calendar it is, on the page');
         $this->assertStringContainsString('data-events-url="' . site_url('calendar/events') . '"', $body);
-        $this->assertStringContainsString('Back to dashboard', $body, 'a way back');
+        $this->assertStringContainsString('Back to home', $body, 'a way back');
         $this->assertStringNotContainsString('Reminder', $body, 'reminders are private to the student');
         $this->assertStringNotContainsString('Buy a gift', $body);
     }

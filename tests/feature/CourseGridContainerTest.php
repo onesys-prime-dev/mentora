@@ -16,6 +16,9 @@ final class CourseGridContainerTest extends CIUnitTestCase
     {
         parent::setUp();
 
+        // The shared renderer keeps data saved by earlier tests' pages (e.g. 'active'); start from none, as a request does.
+        \CodeIgniter\Config\Services::resetSingle('renderer');
+
         helper(['form', 'url', 'icon', 'grade']);
     }
 

@@ -13,9 +13,9 @@ $reauthBody = '<form method="post" action="' . esc(site_url($reauthAction)) . '"
     . csrf_field()
     . '<p>This needs your password again. It stays confirmed for a few minutes.</p>'
     . view('components/form-field', ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'required' => true, 'attrs' => 'autocomplete="current-password" autofocus'], ['saveData' => false])
-    . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>'
+    . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
     . '<div class="flex flex-wrap items-center justify-end gap-3">'
-    . '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>'
+    . '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>'
     . '<button type="submit" class="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">Confirm</button>'
     . '</div></form>';
 ?>

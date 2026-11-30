@@ -49,7 +49,7 @@ $legend = array_values(array_filter([
 <div class="flex flex-col lg:h-full lg:min-h-0">
 
     <?php // The way back stays on the background, above the panel, as on the other combined pages. ?>
-    <?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+    <?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
     <div
         id="calendar-app"
@@ -127,12 +127,12 @@ $legend = array_values(array_filter([
 
                 <!-- legend: a Key dropdown below md -->
                 <details data-menu class="relative md:hidden">
-                    <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-[#A9A9A9]/50 px-4 py-2 text-sm font-semibold text-[#646464] pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+                    <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-[#A9A9A9]/50 px-4 py-2 text-sm font-semibold text-neutral pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
                         Key <span aria-hidden="true">&#9662;</span>
                     </summary>
                     <div class="absolute left-0 top-full z-20 mt-2 flex w-48 flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg">
                         <?php foreach ($legend as $item): ?>
-                            <span class="flex items-center gap-2 text-sm text-[#646464]">
+                            <span class="flex items-center gap-2 text-sm text-neutral">
                                 <span class="h-2 w-2 rounded-full <?= $item['dot'] ?>"></span>
                                 <?= esc($item['label']) ?>
                             </span>
@@ -142,7 +142,7 @@ $legend = array_values(array_filter([
 
                 <div class="hidden md:flex items-center gap-4">
                     <?php foreach ($legend as $item): ?>
-                        <span class="flex items-center gap-1.5 text-xs text-[#646464]">
+                        <span class="flex items-center gap-1.5 text-xs text-neutral">
                             <span class="h-2 w-2 rounded-full <?= $item['dot'] ?>"></span>
                             <?= esc($item['label']) ?>
                         </span>

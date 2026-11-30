@@ -47,7 +47,7 @@ $touch   = 'pointer-coarse:min-h-11 pointer-coarse:min-w-11';
         'icon'        => 'apps',
         'description' => 'Every shared interface component, in every state. Build screens from these; do not invent new ones.',
         'backUrl'     => site_url('/'),
-        'backLabel'   => 'Back',
+        'backLabel'   => 'Back to home',
         'actions'     => '<button type="button" class="' . $primary . '">Primary action</button><button type="button" class="' . $second . '">Secondary</button>',
     ], ['saveData' => false]) ?>
 

@@ -3,7 +3,9 @@
  * People who already hold both sides of a section (D17-D19), for the administrator to resolve by hand.
  *
  * @var list<array{user_id: int, name: string, email: string, offering_id: int, section: string, term: string, conflict: string}> $conflicts
+ * @var bool $loadError
  */
+$loadError = $loadError ?? false;
 $rows = [];
 
 foreach ($conflicts as $i => $c) {
@@ -11,7 +13,7 @@ foreach ($conflicts as $i => $c) {
         'id'    => $i,
         'label' => $c['name'],
         'cells' => [
-            'name'     => ['html' => esc($c['name']) . ($c['email'] === '' ? '' : '<span class="block text-xs text-[#646464]">' . esc($c['email']) . '</span>')],
+            'name'     => ['html' => esc($c['name']) . ($c['email'] === '' ? '' : '<span class="block text-xs text-neutral">' . esc($c['email']) . '</span>')],
             'section'  => ['html' => '<a class="font-semibold text-brand hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" href="' . esc(site_url('institution/reports/offerings/' . $c['offering_id'])) . '">' . esc($c['section']) . '</a>'],
             'term'     => $c['term'],
             'conflict' => ['html' => view('components/status-badge', ['label' => $c['conflict'], 'tone' => 'warning'], ['saveData' => false])],
@@ -36,6 +38,16 @@ foreach ($conflicts as $i => $c) {
         'description' => 'People enrolled in a section they also teach, chair or lead. Nothing is changed automatically: resolve each one in Enrolments or Offerings.',
     ], ['saveData' => false]) ?>
 
+    <?php if ($loadError): ?>
+
+        <?= view('components/error-state', [
+            'title'    => 'We could not load the role conflicts',
+            'text'     => 'Something went wrong on our side. Nothing has been changed.',
+            'retryUrl' => site_url('institution/reports/role-conflicts'),
+        ], ['saveData' => false]) ?>
+
+    <?php else: ?>
+
     <div class="flex flex-col gap-3" data-panel-scroll="inner" data-report-role-conflicts>
 
         <?= view('components/data-table', [
@@ -54,6 +66,8 @@ foreach ($conflicts as $i => $c) {
         ], ['saveData' => false]) ?>
 
     </div>
+
+    <?php endif; ?>
 
 </div>
 

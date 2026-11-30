@@ -38,14 +38,16 @@ $boxLabels = ['received' => $area === 'instructor' ? 'Sent to you' : 'From the d
 $link = static fn (string $toBox, string $toStatus): string => $base . '?' . http_build_query(['tab' => $area, 'box' => $toBox, 'status' => $toStatus]);
 
 $pill = static fn (bool $on): string => 'inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 '
-    . ($on ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-[#E3E6EE] bg-white text-neutral hover:border-brand/40 hover:text-brand-dark');
+    . ($on ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-neutral hover:border-brand/40 hover:text-brand-dark');
 
 $when = static fn (?string $at): string => $at === null || $at === '' ? '—' : date('M j, Y', strtotime($at));
 
 $field = static fn (array $f): string => view('components/form-field', $f, ['saveData' => false]);
 
-$primary = 'rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 focus-visible:ring-offset-2 inline-flex items-center pointer-coarse:min-h-11';
-$ghost   = 'rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11';
+// The one pill button, as markup for the dialog bodies built below; attrs add data-* or form.
+$btn = static fn (string $label, array $attrs = [], string $type = 'button', string $variant = 'primary'): string => view('components/button', ['label' => $label, 'type' => $type, 'variant' => $variant, 'attrs' => $attrs], ['saveData' => false]);
+// The grey ghost Cancel that confirm, reauth and the approvals dialogs use.
+$cancel = '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>';
 
 $rows = [];
 
@@ -63,13 +65,13 @@ foreach ($list['rows'] as $r) {
     $rows[] = [
         'id'      => $id,
         'cells'   => [
-            'subject' => ['html' => '<span class="font-semibold text-[#1A1C1E]">' . esc($r['title']) . '</span><span class="block text-xs text-neutral">' . esc($r['label'])
+            'subject' => ['html' => '<span class="font-semibold text-gray-900">' . esc($r['title']) . '</span><span class="block text-xs text-neutral">' . esc($r['label'])
                 . ($r['student_name'] ? ' · ' . (($r['student_avatar'] ?? null) !== null ? '<span class="mr-1 inline-flex align-middle">' . view('components/avatar', $r['student_avatar'] + ['size' => 'xs', 'decorative' => true], ['saveData' => false]) . '</span>' : '') . esc($r['student_name']) : '') . '</span>'],
             'with'    => ['html' => esc($with ?: '—') . '<span class="block text-xs text-neutral">' . esc($withRole) . '</span>'],
             'due'     => ['html' => esc($when($r['due_on'])) . ($r['due_date'] === null ? '<span class="block text-xs text-neutral">no date set</span>' : '')],
             'status'  => ['html' => $status . ($r['passed_to'] ? '<span class="mt-1 block text-xs text-neutral">Passed to ' . esc($r['passed_to']['name']) . ($r['passed_to']['status'] === 'done' ? ' (done)' : '') . '</span>' : '')],
         ],
-        'actions' => '<button type="button" data-dialog-open="thread-' . $id . '" class="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11">Open</button>',
+        'actions' => view('components/button', ['label' => 'Open', 'size' => 'sm', 'attrs' => ['data-dialog-open' => 'thread-' . $id]], ['saveData' => false]),
     ];
 }
 
@@ -83,7 +85,7 @@ $columns = [
 $actions = '';
 
 if ($canSend && ! $loadError) {
-    $actions = '<button type="button" data-dialog-open="follow-up-pick" class="' . esc($primary, 'attr') . '">New follow-up</button>';
+    $actions = $btn('New follow-up', ['data-dialog-open' => 'follow-up-pick']);
 }
 
 $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
@@ -96,7 +98,7 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 
@@ -185,7 +187,7 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
             $thread = '';
 
             foreach ($r['replies'] as $reply) {
-                $thread .= '<li class="rounded-xl bg-gray-50 px-3 py-2 text-sm"><span class="font-semibold text-[#1A1C1E]">' . esc($reply['name'] ?: 'Someone') . '</span> <span class="text-xs text-neutral">' . esc(date('M j, g:i a', strtotime($reply['created_at']))) . '</span><p class="mt-0.5 whitespace-pre-line text-[#3D3D3D]">' . esc($reply['body']) . '</p></li>';
+                $thread .= '<li class="rounded-xl bg-gray-50 px-3 py-2 text-sm"><span class="font-semibold text-gray-900">' . esc($reply['name'] ?: 'Someone') . '</span> <span class="text-xs text-neutral">' . esc(date('M j, g:i a', strtotime($reply['created_at']))) . '</span><p class="mt-0.5 whitespace-pre-line text-gray-700">' . esc($reply['body']) . '</p></li>';
             }
 
             $body = '<div class="flex flex-col gap-4">'
@@ -196,15 +198,15 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
                 . '<dt class="text-neutral">Kind</dt><dd>' . esc(FollowUpRules::REASONS[$r['reason']] ?? 'Something else') . '</dd>'
                 . '<dt class="text-neutral">Due</dt><dd>' . esc($when($r['due_on'])) . ($r['overdue'] ? ' <strong class="text-danger">(overdue)</strong>' : '') . '</dd>'
                 . '</dl>'
-                . '<p class="whitespace-pre-line rounded-xl bg-gray-50 px-3 py-2 text-sm text-[#3D3D3D]">' . esc($r['message']) . '</p>'
-                . ($r['passed_to'] ? '<p class="rounded-xl bg-[#E0E5F2] px-3 py-2 text-xs font-medium text-brand-dark">Passed on to ' . esc($r['passed_to']['name']) . ($r['passed_to']['status'] === 'done' ? ', who has finished it.' : '. It closes when they are done.') . '</p>' : '')
+                . '<p class="whitespace-pre-line rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-700">' . esc($r['message']) . '</p>'
+                . ($r['passed_to'] ? '<p class="rounded-xl bg-brand-tint px-3 py-2 text-xs font-medium text-brand-dark">Passed on to ' . esc($r['passed_to']['name']) . ($r['passed_to']['status'] === 'done' ? ', who has finished it.' : '. It closes when they are done.') . '</p>' : '')
                 . ($thread !== '' ? '<ul class="flex flex-col gap-2" aria-label="Replies">' . $thread . '</ul>' : '');
 
             if ($isOpen) {
                 $body .= '<form id="thread-' . $id . '-reply" method="post" action="' . esc(site_url("{$area}/follow-ups/{$id}/reply"), 'attr') . '" data-dialog-form class="flex flex-col gap-3 border-t border-gray-100 pt-4">' . csrf_field()
                     . $field(['name' => 'body', 'label' => 'Reply', 'type' => 'textarea', 'maxlength' => 2000])
                     . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
-                    . '<div class="flex justify-end max-sm:hidden"><button type="submit" data-dialog-label class="' . esc($primary, 'attr') . '">Send reply</button></div></form>';
+                    . '<div class="flex justify-end max-sm:hidden">' . $btn('Send reply', ['data-dialog-label' => true], 'submit') . '</div></form>';
 
                 if ($canSend && ! empty($passTo[$id])) {
                     $choices = ['' => 'Choose an instructor'];
@@ -217,13 +219,13 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
                         . $field(['name' => 'instructor_id', 'label' => 'Pass on to an instructor', 'type' => 'select', 'options' => $choices, 'help' => 'The dean still sees it, and it closes when the instructor is done.'])
                         . $field(['name' => 'note', 'label' => 'Add a note (optional)', 'type' => 'textarea', 'maxlength' => 1000])
                         . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
-                        . '<div class="flex justify-end"><button type="submit" data-dialog-label class="' . esc($ghost, 'attr') . '">Pass on</button></div></form>';
+                        . '<div class="flex justify-end">' . $btn('Pass on', ['data-dialog-label' => true], 'submit', 'outline') . '</div></form>';
                 }
 
                 $body .= '<form id="thread-' . $id . '-done" method="post" action="' . esc(site_url("{$area}/follow-ups/{$id}/done"), 'attr') . '" data-dialog-form class="flex flex-col gap-2 border-t border-gray-100 pt-4">' . csrf_field()
-                    . '<p class="text-sm text-[#3D3D3D]">' . esc($sent ? 'Mark this done if you no longer need an answer. ' : 'Mark this done when you have dealt with it. ') . esc($r['sender_name'] ?: 'The sender') . ' is told.</p>'
+                    . '<p class="text-sm text-gray-700">' . esc($sent ? 'Mark this done if you no longer need an answer. ' : 'Mark this done when you have dealt with it. ') . esc($r['sender_name'] ?: 'The sender') . ' is told.</p>'
                     . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
-                    . '<div class="flex justify-end max-sm:hidden"><button type="submit" data-dialog-label class="' . esc($ghost, 'attr') . '">Mark as done</button></div></form>';
+                    . '<div class="flex justify-end max-sm:hidden">' . $btn('Mark as done', ['data-dialog-label' => true], 'submit', 'outline') . '</div></form>';
             }
 
             $body .= '</div>';
@@ -231,8 +233,8 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
             if ($isOpen) {
                 // Several forms, so no one row can be pinned: on a phone Mark as done and Send reply share one bar pinned to the bottom (app.css).
                 $body .= '<div data-dialog-actions class="flex items-center justify-end gap-3 sm:hidden">'
-                    . '<button type="submit" form="thread-' . $id . '-done" class="' . esc($ghost, 'attr') . '">Mark as done</button>'
-                    . '<button type="submit" form="thread-' . $id . '-reply" class="' . esc($primary, 'attr') . '">Send reply</button></div>';
+                    . $btn('Mark as done', ['form' => "thread-{$id}-done"], 'submit', 'outline')
+                    . $btn('Send reply', ['form' => "thread-{$id}-reply"], 'submit') . '</div>';
             }
             ?>
             <?= view('components/dialog', ['id' => "thread-{$id}", 'title' => $r['title'], 'body' => $body, 'size' => 'lg'], ['saveData' => false]) ?>
@@ -252,7 +254,7 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
                 . '<input type="hidden" name="box" value="' . esc($box, 'attr') . '">'
                 . $field(['name' => 'offering', 'label' => 'Course', 'type' => 'select', 'options' => $courseChoices, 'required' => true, 'help' => 'Then you choose whom to ask: the instructors of the course' . ($area === 'dean' ? ' and the chairperson of its department.' : '.')])
                 . '<input type="hidden" name="reason" value="other">'
-                . '<div class="flex justify-end gap-3"><button type="button" data-dialog-close class="' . esc($ghost, 'attr') . '">Cancel</button><button type="submit" class="' . esc($primary, 'attr') . '">Continue</button></div></form>';
+                . '<div class="flex justify-end gap-3">' . $cancel . $btn('Continue', [], 'submit') . '</div></form>';
             ?>
             <?= view('components/dialog', ['id' => 'follow-up-pick', 'title' => 'New follow-up', 'body' => $pick, 'size' => 'sm', 'variant' => 'default'], ['saveData' => false]) ?>
 
@@ -269,14 +271,14 @@ $statuses = ['open' => 'Open', 'overdue' => 'Overdue', 'done' => 'Done'];
                 $new = '<form method="post" action="' . esc(site_url($area . '/follow-ups'), 'attr') . '" data-dialog-form class="flex flex-col gap-3">' . csrf_field()
                     . '<input type="hidden" name="offering_id" value="' . (int) $prefill['offering'] . '">'
                     . '<input type="hidden" name="student_id" value="' . (int) $prefill['student'] . '">'
-                    . '<p class="text-sm text-[#3D3D3D]">About <strong>' . esc($prefill['label']) . '</strong>' . ($prefill['student_name'] !== '' ? ' and ' . esc($prefill['student_name']) : '') . '.</p>'
+                    . '<p class="text-sm text-gray-700">About <strong>' . esc($prefill['label']) . '</strong>' . ($prefill['student_name'] !== '' ? ' and ' . esc($prefill['student_name']) : '') . '.</p>'
                     . $field(['name' => 'recipient_id', 'label' => 'Ask', 'type' => 'select', 'options' => $people, 'required' => true])
                     . $field(['name' => 'reason', 'label' => 'What is it about', 'type' => 'select', 'options' => $reasons, 'value' => $prefill['reason']])
                     . $field(['name' => 'title', 'label' => 'Subject', 'value' => $prefill['title'], 'maxlength' => 200, 'required' => true])
                     . $field(['name' => 'message', 'label' => 'What are you asking', 'type' => 'textarea', 'maxlength' => 2000, 'required' => true])
                     . $field(['name' => 'due_date', 'label' => 'Due date (optional)', 'type' => 'date', 'help' => 'Without one it counts as overdue after ' . FollowUpRules::DEFAULT_DUE_DAYS . ' days.'])
                     . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
-                    . '<div class="flex justify-end gap-3"><button type="button" data-dialog-close class="' . esc($ghost, 'attr') . '">Cancel</button><button type="submit" data-dialog-label class="' . esc($primary, 'attr') . '">Send follow-up</button></div></form>';
+                    . '<div class="flex justify-end gap-3">' . $cancel . $btn('Send follow-up', ['data-dialog-label' => true], 'submit') . '</div></form>';
                 ?>
                 <?= view('components/dialog', ['id' => 'follow-up-new', 'title' => 'New follow-up', 'body' => $new, 'size' => 'lg', 'autoOpen' => true], ['saveData' => false]) ?>
             <?php endif; ?>

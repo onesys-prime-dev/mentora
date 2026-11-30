@@ -81,7 +81,7 @@ test("TC-DEAN-01 A dean signs in and lands on the home with the college section"
 
     // Every tool a dean has is in the Apps launcher (D23): Everyday, then Your tools.
     await page.locator("#app-menu-button").click();
-    for (const tool of ["courses", "approvals", "signoff", "follow-ups", "announcements", "teaching-load", "chairperson-review", "monitor"]) {
+    for (const tool of ["courses", "approvals", "signoff", "follow-ups", "announcements", "teaching-load", "chairperson-review", "monitor", "reports"]) {
         await expect(page.locator(`#app-menu-panel [data-app-tile="${tool}"]`), `the ${tool} tile`).toBeVisible();
     }
     await expect(page.locator('#app-menu-panel nav[aria-label="Your tools"]')).toBeVisible();

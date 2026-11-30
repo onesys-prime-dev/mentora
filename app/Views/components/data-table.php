@@ -157,7 +157,7 @@ foreach ($rows as $row) {
 
 $span = count($columns) + ($selectable ? 1 : 0) + ($hasActions ? 1 : 0);
 
-$th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[#646464]';
+$th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral';
 
 // A pinned heading row needs a solid background, or the rows show through it. Below lg the window
 // scrolls, so it parks under the app header. From lg the wrapper is the scroller (as on main) and it
@@ -279,14 +279,14 @@ $wrap = $fill
                                 $cell  = $row['cells'][$column['key']] ?? '';
                                 $role  = $roleOf[$column['key']] ?? null;
                                 $phone = match (true) {
-                                    ! $phoneRows        => ' max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:text-xs max-md:before:font-semibold max-md:before:text-[#646464] max-md:before:content-[attr(data-label)]',
+                                    ! $phoneRows        => ' max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:text-xs max-md:before:font-semibold max-md:before:text-neutral max-md:before:content-[attr(data-label)]',
                                     $role === null      => ' max-md:hidden',
                                     $role === 'primary' => ' max-md:truncate max-md:p-0 max-md:font-medium',
-                                    $role === 'secondary' => ' max-md:truncate max-md:p-0 max-md:text-xs max-md:text-[#646464]',
+                                    $role === 'secondary' => ' max-md:truncate max-md:p-0 max-md:text-xs max-md:text-neutral',
                                     default             => ' max-md:p-0',
                                 };
                                 ?>
-                                <td class="px-4 py-3 align-middle text-[#1A1C1E]<?= $phone ?><?= $hide($i, $column) ?> <?= esc($column['class'] ?? '') ?>" data-label="<?= esc($column['label']) ?>"<?= $aria('cell') ?><?= $role !== null ? ' data-role="' . $role . '"' : '' ?>>
+                                <td class="px-4 py-3 align-middle text-gray-900<?= $phone ?><?= $hide($i, $column) ?> <?= esc($column['class'] ?? '') ?>" data-label="<?= esc($column['label']) ?>"<?= $aria('cell') ?><?= $role !== null ? ' data-role="' . $role . '"' : '' ?>>
                                     <?php if ($person !== null && $column['key'] === $roles['primary']): ?>
                                         <span class="md:flex md:items-center md:gap-3"><span class="max-md:hidden"><?= view('components/avatar', ['person' => $person['person'], 'size' => 'sm', 'interactive' => $person['interactive'], 'decorative' => true], ['saveData' => false]) ?></span><span class="min-w-0"><?= $cellHtml($cell) ?></span></span>
                                     <?php else: ?>
@@ -304,14 +304,14 @@ $wrap = $fill
                             <?php if ($sheet && (! empty($row['actions']) || $extra !== [])): ?>
                                 <?php $name = $title !== '' ? $title : 'Row'; ?>
                                 <td class="pl-3 md:hidden" role="cell" data-role="more">
-                                    <button type="button" data-row-actions-open aria-haspopup="dialog" aria-controls="<?= esc($sheetId) ?>" aria-label="<?= esc((! empty($row['actions']) ? 'Actions for ' : 'Details for ') . $name) ?>" data-row-label="<?= esc((string) ($row['label'] ?? '')) ?>" class="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-[#646464] transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"><span aria-hidden="true">⋯</span></button>
+                                    <button type="button" data-row-actions-open aria-haspopup="dialog" aria-controls="<?= esc($sheetId) ?>" aria-label="<?= esc((! empty($row['actions']) ? 'Actions for ' : 'Details for ') . $name) ?>" data-row-label="<?= esc((string) ($row['label'] ?? '')) ?>" class="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-neutral transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"><span aria-hidden="true">⋯</span></button>
                                     <?php if ($extra !== []): ?>
                                         <template data-row-fields>
                                             <?php foreach ($extra as $column): ?>
                                                 <?php $value = $cellHtml($row['cells'][$column['key']] ?? ''); ?>
                                                 <div class="flex items-baseline justify-between gap-4 py-2.5">
-                                                    <dt class="shrink-0 text-xs font-semibold text-[#646464]"><?= esc($column['label']) ?></dt>
-                                                    <dd class="min-w-0 break-words text-right text-[#1A1C1E]"><?= trim($value) !== '' ? $value : '—' ?></dd>
+                                                    <dt class="shrink-0 text-xs font-semibold text-neutral"><?= esc($column['label']) ?></dt>
+                                                    <dd class="min-w-0 break-words text-right text-gray-900"><?= trim($value) !== '' ? $value : '—' ?></dd>
                                                 </div>
                                             <?php endforeach; ?>
                                         </template>

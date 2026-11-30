@@ -35,10 +35,10 @@ $detail = $detail ?? '';
 $detail_attrs = $detail_attrs ?? '';
 
 $colors = match ($tone) {
-    'danger'  => ['accent' => 'bg-[#C33939]', 'ink' => 'text-[#C33939]', 'bubble' => 'bg-[#FDEDEC]', 'sr' => 'Needs attention'],
-    'warning' => ['accent' => 'bg-[#946200]', 'ink' => 'text-[#946200]', 'bubble' => 'bg-[#FFF8E8]', 'sr' => 'Warning'],
-    'success' => ['accent' => 'bg-[#2E7D4F]', 'ink' => 'text-[#2E7D4F]', 'bubble' => 'bg-[#E8F5EC]', 'sr' => 'On track'],
-    default   => ['accent' => null,           'ink' => 'text-brand', 'bubble' => 'bg-[#EEF1F8]', 'sr' => null],
+    'danger'  => ['accent' => 'bg-danger', 'ink' => 'text-danger', 'bubble' => 'bg-danger-tint', 'sr' => 'Needs attention'],
+    'warning' => ['accent' => 'bg-warn', 'ink' => 'text-warn', 'bubble' => 'bg-warn-tint', 'sr' => 'Warning'],
+    'success' => ['accent' => 'bg-success', 'ink' => 'text-success', 'bubble' => 'bg-success-tint', 'sr' => 'On track'],
+    default   => ['accent' => null,           'ink' => 'text-brand', 'bubble' => 'bg-brand/10', 'sr' => null],
 };
 
 $prominent = $size === 'prominent';
@@ -76,7 +76,7 @@ $surface = 'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded
 
         <div class="flex min-w-0 flex-col gap-1">
 
-            <span class="text-xs font-bold uppercase tracking-wide text-[#646464]">
+            <span class="text-xs font-bold uppercase tracking-wide text-neutral">
                 <?= esc($label) ?>
             </span>
 
@@ -98,7 +98,7 @@ $surface = 'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded
     </div>
 
     <?php if ($detail !== ''): ?>
-        <p class="text-xs leading-snug text-[#646464] wrap-break-word" <?= $detail_attrs ?>>
+        <p class="text-xs leading-snug text-neutral wrap-break-word" <?= $detail_attrs ?>>
             <?= esc($detail) ?>
         </p>
     <?php endif; ?>

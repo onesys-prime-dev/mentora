@@ -6,7 +6,7 @@
 |--------------------------------------------------------------------------
 | The head of every management page, so they all start the same way.
 | Params: title (required), icon (registry name), description, backUrl,
-| backLabel ("Back to dashboard"), actions (html, right-aligned, wraps under
+| backLabel (e.g. "Back to home"), actions (html, right-aligned, wraps under
 | the title on a small screen). The title is the page's one <h1>.
 |--------------------------------------------------------------------------
 */
@@ -30,7 +30,7 @@ $actions     = $actions ?? '';
             <?= esc($title) ?>
         </h1>
         <?php if ($description !== ''): ?>
-            <p class="text-sm text-[#3D3D3D]"><?= esc($description) ?></p>
+            <p class="text-sm text-gray-700"><?= esc($description) ?></p>
         <?php endif; ?>
     </div>
 

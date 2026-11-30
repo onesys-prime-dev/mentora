@@ -11,6 +11,14 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class ErrorStateTest extends CIUnitTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The shared renderer keeps data saved by earlier tests' pages (e.g. 'active'); start from none, as a request does.
+        \CodeIgniter\Config\Services::resetSingle('renderer');
+    }
+
     private function render(array $data = []): string
     {
         return view('components/error-state', $data + ['title' => 'Could not load', 'text' => 'Nothing was lost.', 'retryUrl' => '/x?a=1&b=2'], ['saveData' => false]);

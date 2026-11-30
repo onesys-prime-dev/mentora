@@ -21,7 +21,7 @@ $scroll = ! empty($gridScrollable);
 $sticky = $scroll ? 'sticky top-0 z-10 bg-gray-50 ' : '';
 // The pinned first column: opaque (plain bg-white, which dark mode maps) so scrolled cells do not show through.
 $pinned = 'sticky left-0 z-10 bg-white ';
-$th     = $sticky . 'px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-[#646464]';
+$th     = $sticky . 'px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-neutral';
 ?>
 <?php if ($scroll): ?>
 <div class="mt-4 overflow-auto rounded-lg bg-white shadow-sm lg:min-h-0 lg:flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tabindex="0" role="region" aria-label="Roles and permissions" data-table data-scroll-x data-sticky-first>
@@ -31,11 +31,11 @@ $th     = $sticky . 'px-3 py-2 text-center text-xs font-semibold uppercase track
     <table class="min-w-full divide-y divide-gray-200 text-sm">
         <thead class="<?= $scroll ? '' : 'bg-gray-50' ?>">
             <tr>
-                <th class="<?= $scroll ? 'sticky top-0 left-0 z-20 bg-gray-50 ' : 'sticky left-0 z-10 bg-gray-50 ' ?>px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-[#646464]">Permission</th>
+                <th class="<?= $scroll ? 'sticky top-0 left-0 z-20 bg-gray-50 ' : 'sticky left-0 z-10 bg-gray-50 ' ?>px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-neutral">Permission</th>
                 <?php foreach ($roleTitles as $role => $roleTitle): ?>
                     <th class="<?= $th ?>">
                         <?= esc($roleTitle) ?>
-                        <?php if ($role === $lockedRole): ?><span class="block text-[10px] font-normal normal-case text-[#646464]">locked</span><?php endif; ?>
+                        <?php if ($role === $lockedRole): ?><span class="block text-[10px] font-normal normal-case text-neutral">locked</span><?php endif; ?>
                     </th>
                 <?php endforeach; ?>
             </tr>
@@ -55,7 +55,7 @@ $th     = $sticky . 'px-3 py-2 text-center text-xs font-semibold uppercase track
                     <tr data-roles-row data-search="<?= esc(strtolower($permission . ' ' . $description)) ?>" data-edited="<?= $rowEdited ? '1' : '0' ?>">
                         <td class="<?= $pinned ?>px-3 py-2">
                             <span class="font-mono text-xs"><?= esc($permission) ?></span>
-                            <span class="block text-xs text-[#646464]"><?= esc($description) ?></span>
+                            <span class="block text-xs text-neutral"><?= esc($description) ?></span>
                         </td>
 
                         <?php foreach ($roleTitles as $role => $roleTitle): ?>
@@ -91,5 +91,5 @@ $th     = $sticky . 'px-3 py-2 text-center text-xs font-semibold uppercase track
             </tbody>
         <?php endforeach; ?>
     </table>
-    <?php if ($scroll): ?><p class="hidden px-3 py-10 text-center text-sm text-[#646464]" data-roles-empty>No permissions match.</p><?php endif; ?>
+    <?php if ($scroll): ?><p class="hidden px-3 py-10 text-center text-sm text-neutral" data-roles-empty>No permissions match.</p><?php endif; ?>
 </div>

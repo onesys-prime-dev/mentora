@@ -52,7 +52,7 @@ $gridTemplateColumns = '80px repeat(7, minmax(0, 1fr))';
 <div class="flex flex-col py-3 lg:h-full lg:min-h-0">
 
     <?php // The way back stays on the background, above the panel, as on the other management pages. ?>
-    <?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+    <?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
     <div data-page-panel class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8 sm:pb-4 lg:min-h-0 lg:flex-1">
 

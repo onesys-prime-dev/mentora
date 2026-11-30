@@ -223,4 +223,39 @@ final class TeachingLoadPageTest extends RouteTestCase
     {
         $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page('/'));
     }
+
+    public function testThePageHasItsHeadingAndNoRawHexColours(): void
+    {
+        // The shared components carry their own colours; this screen's own markup must have none.
+        foreach (['index', 'instructor'] as $view) {
+            $this->assertDoesNotMatchRegularExpression('/(?:text|bg|border)-\[#/', file_get_contents(APPPATH . 'Views/pages/teaching-load/' . $view . '.php'), $view);
+        }
+
+        foreach (['teaching-load', 'teaching-load/' . $this->tess->id . '?tab=college'] as $uri) {
+            $body = $this->page($uri);
+
+            $this->assertSame(1, substr_count($body, '<h1'), $uri);
+            $this->assertStringContainsString('Teaching load', $body);
+        }
+    }
+
+    public function testALoadFailureRendersTheErrorStateOnBothPages(): void
+    {
+        $this->loggedInAs($this->dean);
+        $level = ob_get_level();
+        $user  = $this->dean;
+        $base  = ['title' => 'Teaching load', 'page' => 'teaching-load', 'previousPage' => 'dashboard', 'user' => $user, 'blocks' => [], 'tabKey' => 'college', 'blocked' => null, 'terms' => [], 'term' => null, 'highLoadUnits' => 0, 'loadError' => true];
+        $index = view('pages/teaching-load/index', $base + ['filters' => \App\Services\Courses\TeachingLoadFilters::fromInput([]), 'departments' => [], 'instructors' => [], 'loadAvatars' => []]);
+        $show  = view('pages/teaching-load/instructor', $base + ['instructor' => ['id' => 1, 'name' => 'Teaching load'], 'sections' => [], 'backUrl' => '/teaching-load', 'retryUrl' => '/teaching-load/1']);
+
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+
+        foreach ([$index, $show] as $html) {
+            $this->assertStringContainsString('role="alert"', $html);
+            $this->assertStringContainsString('Try again', $html);
+            $this->assertStringContainsString('<h1', $html);
+        }
+    }
 }

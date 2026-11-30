@@ -19,10 +19,10 @@ $action = $action ?? '';
         <?= icon($icon, 'h-10 w-10 text-gray-300') ?>
     <?php endif; ?>
 
-    <span class="text-sm font-semibold text-[#646464]"><?= esc($title) ?></span>
+    <span class="text-sm font-semibold text-neutral"><?= esc($title) ?></span>
 
     <?php if ($text !== ''): ?>
-        <span class="text-xs text-[#646464]"><?= esc($text) ?></span>
+        <span class="text-xs text-neutral"><?= esc($text) ?></span>
     <?php endif; ?>
 
     <?php if ($action !== ''): ?>

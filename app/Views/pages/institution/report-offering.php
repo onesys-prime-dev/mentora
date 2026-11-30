@@ -2,11 +2,13 @@
 /**
  * One course, opened from the reports.
  *
- * @var array<string, mixed>                        $offeringReport
+ * @var ?array<string, mixed>                       $offeringReport null when it could not be loaded
  * @var \App\Services\Courses\MonitorProgramFilters $reportFilters
+ * @var bool                                        $loadError
  */
+$loadError = $loadError ?? false;
 // Not called `detail`: view data is shared, and the metric card has a parameter of that name.
-$detail = $offeringReport;
+$detail = $offeringReport ?? ['offering' => null, 'grades' => null, 'activity' => null, 'atRisk' => []];
 $o = $detail['offering'];
 $g = $detail['grades'];
 $a = $detail['activity'];
@@ -42,18 +44,31 @@ $maxBucket = $g === null ? 1 : max(1, ...array_values($g['distribution']));
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 
+    <?php if ($loadError): ?>
+
+        <?= view('components/page-head', ['title' => 'Course report', 'icon' => 'hat'], ['saveData' => false]) ?>
+
+        <?= view('components/error-state', [
+            'title'    => 'We could not load this course\'s report',
+            'text'     => 'Something went wrong on our side. Try again in a moment.',
+            'retryUrl' => current_url() . ($reportFilters->isFiltered() ? '?' . http_build_query($reportFilters->toQuery()) : ''),
+        ], ['saveData' => false]) ?>
+
+    <?php else: ?>
+
     <?= view('components/page-head', [
         'title'       => $o['course_code'] . ' ' . $o['section_code'],
         'icon'        => 'hat',
         'description' => $o['course_title'] . ' · ' . $o['program_name'] . ' · ' . $o['term_name'] . ' ' . $o['academic_year'],
+        'actions'     => view('components/button', [
+            'label'   => 'Open the course (view only)',
+            'variant' => 'outline',
+            'href'    => site_url('institution/courses/' . $o['offering_id'] . '/' . url_title((string) $o['course_title'], '-', true) . '/overview'),
+            'attrs'   => ['data-view-course' => true],
+        ], ['saveData' => false]),
     ], ['saveData' => false]) ?>
 
-    <p>
-        <a class="inline-flex items-center pointer-coarse:min-h-11 rounded-full border border-brand bg-white px-5 py-2 text-sm font-semibold text-brand transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" data-view-course
-           href="<?= esc(site_url('institution/courses/' . $o['offering_id'] . '/' . url_title((string) $o['course_title'], '-', true) . '/overview')) ?>">Open the course (view only)</a>
-    </p>
-
-    <p class="text-sm text-[#3D3D3D]" data-report-instructors>
+    <p class="text-sm text-gray-700" data-report-instructors>
         <?= $detail['instructors'] === [] ? 'No instructor is assigned yet.' : 'Taught by ' . esc(implode(', ', $detail['instructors'])) . '.' ?>
     </p>
 
@@ -70,7 +85,7 @@ $maxBucket = $g === null ? 1 : max(1, ...array_values($g['distribution']));
             <ul class="mt-4 flex flex-col gap-2">
                 <?php foreach ($g['distribution'] as $bucket => $count): ?>
                     <li class="flex items-center gap-3 text-sm">
-                        <span class="w-12 shrink-0 text-xs font-semibold text-[#646464] @xs:w-16"><?= esc((string) $bucket) ?></span>
+                        <span class="w-12 shrink-0 text-xs font-semibold text-neutral @xs:w-16"><?= esc((string) $bucket) ?></span>
                         <span class="h-3 flex-1 overflow-hidden rounded-full bg-gray-100" role="presentation">
                             <span class="block h-full rounded-full bg-brand" style="width: <?= (int) round($count / $maxBucket * 100) ?>%"></span>
                         </span>
@@ -83,7 +98,7 @@ $maxBucket = $g === null ? 1 : max(1, ...array_values($g['distribution']));
 
     <section class="rounded-2xl border border-gray-200 bg-gray-50 p-6 shadow-md" aria-labelledby="activity-heading">
         <h2 id="activity-heading" class="text-sm font-bold text-brand">Instructor activity</h2>
-        <p class="mt-2 text-sm text-[#3D3D3D]" data-report-activity>
+        <p class="mt-2 text-sm text-gray-700" data-report-activity>
             <?= esc((string) $a['content_updates']) ?> content update<?= $a['content_updates'] === 1 ? '' : 's' ?> and
             <?= esc((string) $a['announcements']) ?> announcement<?= $a['announcements'] === 1 ? '' : 's' ?><?= $reportFilters->from !== null || $reportFilters->to !== null ? ' in the chosen dates' : '' ?>.
         </p>
@@ -106,6 +121,8 @@ $maxBucket = $g === null ? 1 : max(1, ...array_values($g['distribution']));
             'emptyText'  => 'Every student has been active and is keeping up.',
         ], ['saveData' => false]) ?>
     </section>
+
+    <?php endif; ?>
 
 </div>
 

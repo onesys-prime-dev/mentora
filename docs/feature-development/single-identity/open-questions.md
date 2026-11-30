@@ -68,3 +68,9 @@
   - A parent linked to no child who opens a child's page sees a "not linked" message (before: 404). It shows no child data and looks the same for any id. A linked parent who opens another child's page still gets 404.
   - The child picker on the parent pages is gone. Each child is reached from the home.
 - **Phase 4 behaviour change (bug fix), discussion moderation:** pinning, locking and deleting others' posts used to be judged by the person's highest role when the page set no course role. A dean who teaches a course could not moderate its discussion. It is now judged by the role the course page picked, or else the person's role in that course. No one gains moderation on a course they do not teach.
+- **Phase 5 choices:**
+  - When a page's data fails to load, the page shows its error card with HTTP 200, as every page in the app does today. Only JSON APIs return 500. Uptime monitoring will not see these failures. Changing that is an app-wide change.
+  - The dean's Reports tile opens Monitor's College tab, which holds the CSVs and the print view. The administrator's tile opens institution reports. Someone who is both dean and admin gets the dean tile.
+  - Every back link to the home says "Back to home". A back link to a child's page says "Back to dashboard".
+  - The shared components now use colour tokens (light and dark). Some light-mode greys are slightly darker. The info badge and the default metric card are a faint brand tint. A few solid red and green fills behind white text keep their hex, because the tokens turn light in dark mode.
+  - Not done (outside Phase 5's screens): some hover colours with no dark-mode rule, on the admin institution tabs, login, the announcements composer, grade-work and the settings password field.

@@ -50,7 +50,7 @@ $scroll = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
         </div>
     </div>
 
-    <?= view('components/phone-tabs', ['label' => 'Dashboard sections', 'tabs' => [
+    <?= view('components/phone-tabs', ['label' => 'Dashboard sections', 'active' => 'attention', 'tabs' => [
         ['key' => 'attention', 'label' => 'Attention', 'dot' => $dashboard['attention'] !== []],
         ['key' => 'courses', 'label' => 'Courses', 'dot' => false],
         ['key' => 'deadlines', 'label' => 'Deadlines', 'dot' => false],

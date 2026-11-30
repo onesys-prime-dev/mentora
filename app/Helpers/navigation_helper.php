@@ -271,6 +271,20 @@ if (! function_exists('launcher_groups')) {
             $messages,
         ]));
 
+        // Reports (D31): the higher role's reports (dean before institutional_admin), each behind its route's permission.
+        // The dean's reports (CSVs, print view) live on Monitor's college tab; without a college there is nothing to report.
+        $permissions = new \App\Services\Auth\RolePermissions();
+        // One college lookup for both dean tiles (this runs in the header on every page).
+        $hasCollege  = $holds('dean') && (new \App\Services\Courses\DeanAccessService())->collegeFor($user) !== null;
+        $reports     = match (true) {
+            $hasCollege && $permissions->allows($user, 'college.monitor', 'dean')
+                => \App\Services\Navigation\PageBlocks::urlFor('monitor', 'dean'),
+            $holds('institutional_admin') && $permissions->allows($user, 'reports.view', 'institutional_admin')
+                => site_url('institution/reports'),
+            default => null,
+        };
+        $reports = $reports === null ? null : ['key' => 'reports', 'label' => 'Reports', 'icon' => 'score', 'url' => $reports];
+
         $tools = array_values(array_filter([
             $tile('approvals', 'Approvals', 'tasks', 'approvals'),
             $tile('signoff', 'Sign-off', 'check', 'signoff'),
@@ -279,7 +293,8 @@ if (! function_exists('launcher_groups')) {
             // A received follow-up can be answered without followups.manage, so the page asks nothing more.
             $tile('follow-ups', 'Follow-ups', 'inbox', 'followups'),
             // Only with a college: without one the page says "no college assigned".
-            $holds('dean') && (new \App\Services\Courses\DeanAccessService())->collegeFor($user) !== null ? ['key' => 'chairperson-review', 'label' => 'Chairperson review', 'icon' => 'tasks', 'url' => site_url('dean/chairperson-review')] : null,
+            $hasCollege ? ['key' => 'chairperson-review', 'label' => 'Chairperson review', 'icon' => 'tasks', 'url' => site_url('dean/chairperson-review')] : null,
+            $reports,
         ]));
 
         // One tile per linked child (D23), opening that child's dashboard (D30); the grades child tabs ask what the parent area asks.
@@ -291,8 +306,7 @@ if (! function_exists('launcher_groups')) {
 
         // The setup tools sit behind one tile (D8), opening the first setup page the administrator may open.
         if ($holds('institutional_admin')) {
-            $permissions = new \App\Services\Auth\RolePermissions();
-            $setup       = ['structure' => 'structure.manage', 'people' => 'people.view', 'terms' => 'terms.manage', 'offerings' => 'offerings.manage', 'reports' => 'reports.view', 'settings' => 'institution.settings', 'export' => null];
+            $setup = ['structure' => 'structure.manage', 'people' => 'people.view', 'terms' => 'terms.manage', 'offerings' => 'offerings.manage', 'reports' => 'reports.view', 'settings' => 'institution.settings', 'export' => null];
 
             foreach ($setup as $path => $permission) {
                 if ($permission === null || $permissions->allows($user, $permission, 'institutional_admin')) {

@@ -90,7 +90,7 @@ $sortUrl = static fn (string $column, string $next): string => $url($filters->to
     <?php foreach (['pending' => 'Waiting for you', 'decided' => 'Decided'] as $mode => $label): ?>
         <?php $on = $decided === ($mode === 'decided'); ?>
         <a href="<?= esc($tabLink($mode)) ?>" <?= $on ? 'aria-current="true"' : '' ?>
-           class="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 <?= $on ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-[#E3E6EE] bg-white text-neutral hover:border-brand/40 hover:text-brand-dark' ?>"><?= esc($label) ?><?php if ($mode === 'pending'): ?> <span class="rounded-full px-2 py-0.5 text-xs font-bold <?= $on ? 'bg-brand-tint text-brand-dark' : 'bg-[#F1F3F7] text-neutral' ?>" data-pending-count><?= (int) $pending ?></span><?php endif; ?></a>
+           class="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 <?= $on ? 'border-brand bg-white text-brand-dark ring-1 ring-brand' : 'border-gray-300 bg-white text-neutral hover:border-brand/40 hover:text-brand-dark' ?>"><?= esc($label) ?><?php if ($mode === 'pending'): ?> <span class="rounded-full px-2 py-0.5 text-xs font-bold <?= $on ? 'bg-brand-tint text-brand-dark' : 'bg-gray-100 text-neutral' ?>" data-pending-count><?= (int) $pending ?></span><?php endif; ?></a>
     <?php endforeach; ?>
 </div>
 
@@ -138,9 +138,9 @@ $sortUrl = static fn (string $column, string $next): string => $url($filters->to
     $field = static fn (array $f): string => view('components/form-field', $f, ['saveData' => false]);
 
     $approveClass = 'rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark pointer-coarse:min-h-11';
-    $rejectClass  = 'rounded-full border border-[#C33939]/50 px-5 py-2 text-sm font-semibold text-[#C33939] transition hover:bg-[#FDEDEC] pointer-coarse:min-h-11';
+    $rejectClass  = 'rounded-full border border-danger/50 px-5 py-2 text-sm font-semibold text-danger transition hover:bg-danger-tint pointer-coarse:min-h-11';
 
-    $closeButton = '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-[#3D3D3D] transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>';
+    $closeButton = '<button type="button" data-dialog-close class="rounded-full border border-gray-300 px-5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 pointer-coarse:min-h-11">Cancel</button>';
     ?>
 
     <?php foreach ($requests as $r): ?>
@@ -178,7 +178,7 @@ $sortUrl = static fn (string $column, string $next): string => $url($filters->to
             . '</dl>';
 
         $drift = $r['calculated_percentage'] !== null && $r['current_calculated'] !== null && abs((float) $r['calculated_percentage'] - (float) $r['current_calculated']) >= 0.05
-            ? '<p class="rounded-xl bg-[#FFF1D6] px-3 py-2 text-xs font-medium text-[#6F4A00]" data-drift>The calculated grade changed from ' . esc($was) . ' to ' . esc($now) . ' since this was asked.</p>'
+            ? '<p class="rounded-xl bg-warn-tint px-3 py-2 text-xs font-medium text-[#6F4A00]" data-drift>The calculated grade changed from ' . esc($was) . ' to ' . esc($now) . ' since this was asked.</p>'
             : '';
 
         // The next level sees an earlier self-reviewed step on the request (D27, R27).
@@ -194,14 +194,14 @@ $sortUrl = static fn (string $column, string $next): string => $url($filters->to
             . ($breakdown !== '' ? '<div><p class="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral">How the grade is made up</p><ul class="flex flex-col gap-1 rounded-xl bg-gray-50 px-3 py-2 text-sm" data-breakdown>' . $breakdown . '</ul></div>' : '')
 
             . '<form id="review-' . $id . '-approve" method="post" action="' . esc(site_url("{$area}/approvals/{$id}/approve"), 'attr') . '" data-dialog-form class="flex flex-col gap-3 border-t border-gray-100 pt-4">' . csrf_field()
-            . '<p class="text-sm font-medium text-[#1A1C1E]">' . esc($consequence) . '</p>'
-            . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>'
+            . '<p class="text-sm font-medium text-gray-900">' . esc($consequence) . '</p>'
+            . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
             . '<div class="flex justify-end max-sm:hidden"><button type="submit" data-dialog-label class="' . $approveClass . '">' . esc($approveLabel) . '</button></div>'
             . '</form>'
 
             . '<form id="review-' . $id . '-reject" method="post" action="' . esc(site_url("{$area}/approvals/{$id}/reject"), 'attr') . '" data-dialog-form class="flex flex-col gap-3 border-t border-gray-100 pt-4">' . csrf_field()
             . $field(['name' => 'reason', 'label' => 'Or reject, and say why', 'type' => 'textarea', 'maxlength' => 2000, 'help' => esc(trim((string) $r['requester_name']) ?: 'The requester') . ' will read this. The grade stays as it is.'])
-            . '<p class="text-xs font-medium text-[#C33939]" data-form-error hidden></p>'
+            . '<p class="text-xs font-medium text-danger" data-form-error hidden></p>'
             . '<div class="flex flex-wrap items-center justify-end gap-3 max-sm:hidden">' . $closeButton . '<button type="submit" data-dialog-label class="' . $rejectClass . '">Reject</button></div>'
             . '</form></div>'
 

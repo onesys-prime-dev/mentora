@@ -117,6 +117,28 @@ final class InstitutionCourseViewTest extends RouteTestCase
         $this->assertStringNotContainsString('instructor\\/api\\/courses', $body);
     }
 
+    public function testTheCourseHeadIsTheCourseWithTheSharedBackLinkHome(): void
+    {
+        $x = $this->dom((string) $this->step('GET', "institution/courses/{$this->offering}/intro-to-computing/overview")->response()->getBody());
+
+        $this->assertSame(1, $x->query('//h1')->length);
+        $this->assertSame('Intro to Computing', trim($x->query('//h1')->item(0)->textContent));
+        // The institution has no Courses tab of offerings (its Courses page is the catalog): back goes home.
+        $this->assertSame(site_url('/'), $x->query('//*[@data-back-link]/a')->item(0)?->getAttribute('href'));
+
+        // Each tab opens under the shared course-page header (an <h2>: the banner owns the <h1>).
+        $html = json_decode((string) $this->api('overview')->response()->getBody(), true)['html'];
+        $this->assertSame(1, $this->dom($html)->query('//*[@data-page-header]//h2')->length);
+    }
+
+    private function dom(string $html): DOMXPath
+    {
+        $doc = new DOMDocument();
+        @$doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+
+        return new DOMXPath($doc);
+    }
+
     public function testTheShortCourseAddressRedirectsWithinTheReadOnlyArea(): void
     {
         $location = $this->step('GET', "institution/courses/{$this->offering}/intro-to-computing")->response()->getHeaderLine('Location');

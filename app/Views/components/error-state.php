@@ -15,7 +15,7 @@ $retryUrl = $retryUrl ?? '';
 
 <div class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-danger/30 bg-white px-8 py-10 text-center sm:py-14" role="alert">
     <?= icon('warning', 'h-10 w-10 text-danger') ?>
-    <span class="text-sm font-semibold text-[#1A1C1E]"><?= esc($title) ?></span>
+    <span class="text-sm font-semibold text-gray-900"><?= esc($title) ?></span>
 
     <?php if ($text !== ''): ?>
         <span class="text-xs text-neutral"><?= esc($text) ?></span>
