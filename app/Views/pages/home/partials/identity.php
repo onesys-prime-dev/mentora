@@ -33,23 +33,32 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
 ?>
 
 <!-- profile card -->
-<div class="flex items-center gap-4 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-4" data-home-profile>
+<?php // Phase 10: it opens the account menu, as the header's profile button does (profile-menu.js takes every trigger); same hover. ?>
+<button
+    type="button"
+    class="w-full text-left flex items-center gap-4 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-4 cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:border-brand/50 hover:bg-white hover:shadow-md active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 aria-expanded:border-brand aria-expanded:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 focus-visible:ring-offset-2"
+    data-home-profile
+    data-profile-menu-trigger
+    aria-haspopup="menu"
+    aria-expanded="false"
+    aria-controls="profile-menu-panel"
+    aria-label="<?= esc('Account menu: ' . $fullName, 'attr') ?>">
 
     <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'lg'], ['saveData' => false]) ?>
 
-    <div class="flex flex-col gap-1 min-w-0">
+    <span class="flex flex-col gap-1 min-w-0">
         <span class="text-lg font-bold leading-tight wrap-break-word"><?= esc($fullName) ?></span>
 
         <?php if ($detail !== ''): ?>
             <span class="text-xs text-gray-700 leading-snug"><?= esc($detail) ?></span>
         <?php endif; ?>
 
-        <ul class="flex flex-wrap gap-1" aria-label="Your roles" data-home-roles>
+        <span class="flex flex-wrap gap-1" data-home-roles>
             <?php foreach ($roles as $role): ?>
                 <?php [$look, $glyph] = $chipLooks[$role] ?? ['bg-brand-tint text-brand', 'user']; ?>
-                <li class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold <?= $look ?>" data-home-role="<?= esc($role, 'attr') ?>"><?= icon($glyph, 'h-3 w-3 shrink-0 text-current') ?><?= esc(UserFilters::ROLE_LABELS[$role]) ?></li>
+                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold <?= $look ?>" data-home-role="<?= esc($role, 'attr') ?>"><?= icon($glyph, 'h-3 w-3 shrink-0 text-current') ?><?= esc(UserFilters::ROLE_LABELS[$role]) ?></span>
             <?php endforeach; ?>
-        </ul>
-    </div>
+        </span>
+    </span>
 
-</div>
+</button>

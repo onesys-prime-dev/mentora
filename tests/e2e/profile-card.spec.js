@@ -76,3 +76,25 @@ test("TC-PRF-09 On a phone a tap opens the profile", async ({ browser }) => {
 
     await context.close();
 });
+
+// Phase 10: the home's profile card opens the account menu, as the header's profile button does.
+test("TC-HOME-PROFILE The home profile card opens the account menu", async ({ page }) => {
+    await signInAs(page, accounts.student1, "student");
+
+    const card = page.locator("[data-home-profile]:visible").first();
+    const menu = page.locator("#profile-menu-panel");
+
+    await card.click();
+    await expect(menu).toBeVisible();
+    await expect(card).toHaveAttribute("aria-expanded", "true");
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(card).toBeFocused();
+
+    // A phone opens the same panel (the card sits in the Student tab there).
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('button[data-phone-tab="student"]').click();
+    await page.locator("[data-home-profile]:visible").first().click();
+    await expect(menu).toBeVisible();
+});

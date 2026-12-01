@@ -207,6 +207,24 @@ final class HomeTest extends RouteTestCase
         $this->assertStringContainsString('Instr. Ina Structor', $this->home($student));
     }
 
+    public function testTheProfileCardOpensTheAccountMenu(): void
+    {
+        // Phase 10: the home's profile card does what the header's profile button does.
+        $x    = $this->xpath($this->home(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution)));
+        $card = $x->query('//*[@data-home-profile]')->item(0);
+
+        $this->assertSame('button', $card->nodeName);
+        $this->assertSame('button', $card->getAttribute('type'));
+        $this->assertTrue($card->hasAttribute('data-profile-menu-trigger'));
+        $this->assertSame('profile-menu-panel', $card->getAttribute('aria-controls'));
+        $this->assertSame('menu', $card->getAttribute('aria-haspopup'));
+        $this->assertSame('false', $card->getAttribute('aria-expanded'));
+        $this->assertSame(1, $x->query('//*[@id="profile-menu-panel"]')->length, 'the panel it opens is on the page');
+        // Nothing interactive inside a button; the roles keep their markers.
+        $this->assertSame(0, $x->query('.//button | .//a | .//ul', $card)->length);
+        $this->assertSame(1, $x->query('.//*[@data-home-roles]//*[@data-home-role="student"]', $card)->length);
+    }
+
     public function testThreeRolesInRankOrder(): void
     {
         $home = DeanFactory::college('HOMEC', $this->institution);
