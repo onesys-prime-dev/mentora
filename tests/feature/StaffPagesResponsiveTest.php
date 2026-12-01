@@ -84,7 +84,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
         // The chairperson's list is the My department block of the one Courses page (D25).
         $x = $this->page('pages/courses/partials/department-block', [
             'filters' => ChairpersonCourseFilters::fromInput(['q' => 'it']), 'terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']],
-            'instructors' => [['id' => 2, 'name' => 'Ana']], 'statuses' => ['active'], 'total' => 2, 'courses' => [$this->course(1), $this->course(2)], 'pages' => 3,
+            'programs' => [['id' => 3, 'name' => 'BSIT']], 'instructors' => [['id' => 2, 'name' => 'Ana']], 'statuses' => ['active'], 'total' => 2, 'courses' => [$this->course(1), $this->course(2)], 'pages' => 3,
         ]);
 
         $form = $x->query('//form[@data-toolbar][.//input[@name="tab"][@value="department"]]')->item(0);

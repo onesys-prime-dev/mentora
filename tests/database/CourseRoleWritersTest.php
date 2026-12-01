@@ -7,6 +7,7 @@ use App\Services\Institutions\ChairAssignmentService;
 use App\Services\Institutions\DeanAssignmentService;
 use App\Services\Institutions\EnrolmentService;
 use App\Services\Institutions\OfferingService;
+use App\Services\Institutions\RoleConflicts;
 use App\Services\Institutions\StructureException;
 use App\Services\Users\UserAdminService;
 use CodeIgniter\Config\Services;
@@ -97,11 +98,11 @@ final class CourseRoleWritersTest extends DatabaseTestCase
         $person = $this->student();
         db_connect()->table('enrollments')->insert(['offering_id' => $this->offering, 'student_user_id' => $person->id, 'status' => 'dropped', 'enrolled_at' => date('Y-m-d H:i:s')]);
         $id = (int) db_connect()->insertID();
-        db_connect()->table('dean_assignments')->insert(['college_id' => $this->college, 'dean_user_id' => $person->id, 'status' => 'ended', 'assigned_at' => '2025-01-01 08:00:00', 'ended_at' => '2025-06-01 08:00:00']);
+        db_connect()->table('dean_assignments')->insert(['college_id' => $this->college, 'dean_user_id' => $person->id, 'status' => 'active', 'active_marker' => 1, 'assigned_at' => '2025-01-01 08:00:00']);
 
         $message = $this->refused(fn () => (new EnrolmentService())->setStatus($this->institution, $id, 'enrolled', false, $this->admin));
 
-        $this->assertSame('Pat Person ' . CourseRoleConflicts::LED . '.', $message);
+        $this->assertSame('Pat Person ' . RoleConflicts::LEADS . '.', $message);
         $this->assertSame(0, $this->enrollments($person));
     }
 

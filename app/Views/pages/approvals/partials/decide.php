@@ -41,9 +41,9 @@ $tabLink = static fn (string $view): string => $url($filters->toQuery(['view' =>
 $isOwn   = static fn (array $r): bool => (int) ($r['requested_by'] ?? 0) === $userId;
 $flags   = static fn (array $r): string => view('pages/approvals/partials/flags', ['row' => $r, 'own' => $isOwn($r)], ['saveData' => false]);
 
-// The dean's decision is shown to the administrator; the administrator's is the last step (D6).
+// Shown before the decision. The dean's step is final; nobody else is shown it, it is recorded in the audit log (decision 4).
 $banner = $area === 'dean'
-    ? 'You raised this request. Approving it is recorded as self-reviewed and shown to the institutional administrator.'
+    ? 'You raised this request. Approving it is the final step; it is recorded as self-reviewed in the audit log.'
     : 'You raised this request. Approving it is recorded as self-reviewed.';
 
 $rows = [];

@@ -39,15 +39,15 @@
 - BC-c Dean/admin course views keep their area URLs (`roleIn` has no dean/admin); combined-page URLs and tab actions decided in Stage 3.
 
 ## Stage 4 (build): open decisions for the user
-- **R17 (Phase 2, Task 2.4):** the older `CourseRoleConflicts` guard (whole course, any term, ever-chaired) still runs after the new D17-D19 checks. So D19's "past terms do not count" is not honoured where the old rule applies. Relax or retire the old guard? Kept until the user decides.
-- **R25 (Phase 3, Task 3.3):** the Courses oversight tabs ship without the at-risk filter (My department, My college), without the program filter on My department, and without tab counts. There is no Institution tab (no institution course-offering list exists). None of these exist today, and at-risk is computed per student across every offering, which is slow on a list page. Schedule them, or accept the deviation?
-- **R15 / R20 (Phase 2):** a dean signing off a section they teach gets the self-reviewed mark (D27 pattern "to confirm"). Single-role users now see notification role chips and the `[Label]` email prefix (D11).
+- **[Decided 2026-12-01, see below] R17 (Phase 2, Task 2.4):** the older `CourseRoleConflicts` guard (whole course, any term, ever-chaired) still runs after the new D17-D19 checks. So D19's "past terms do not count" is not honoured where the old rule applies. Relax or retire the old guard? Kept until the user decides.
+- **[Decided 2026-12-01, see below] R25 (Phase 3, Task 3.3):** the Courses oversight tabs ship without the at-risk filter (My department, My college), without the program filter on My department, and without tab counts. There is no Institution tab (no institution course-offering list exists). None of these exist today, and at-risk is computed per student across every offering, which is slow on a list page. Schedule them, or accept the deviation?
+- **[Decided 2026-12-01, see below] R15 / R20 (Phase 2):** a dean signing off a section they teach gets the self-reviewed mark (D27 pattern "to confirm"). Single-role users now see notification role chips and the `[Label]` email prefix (D11).
 - **D33 move:** the tool is built and tested (`runbook-d33-move.md`). It has not been run on any database. It needs the user's approval of a dry run first.
-- **R27 (Phase 3, Task 3.5):** the Global Constraints give no copy for two cases, so Claude chose:
+- **[Decided 2026-12-01, see below] R27 (Phase 3, Task 3.5):** the Global Constraints give no copy for two cases, so Claude chose:
   - **next level** (the dean sees a request the chair endorsed as self-reviewed): "<Name> raised this request and endorsed it as self-reviewed." with a "Self-reviewed" row badge;
   - **bulk program sign-off** that includes sections the viewer teaches: "You teach N of these sections. Signing them off is recorded as self-reviewed." with the button "Sign off N as self-reviewed".
   Also, the dean step is always final, so the approved dean-step banner "…shown to the institutional administrator." is true only through the audit log. Keep this copy, or change it?
-- **R29 (Phase 3, Task 3.7):** to stop a false "job stopped" alarm for the new weekly `monitor:snapshot`, the existing deploy step `jobs:crontab` now records each job's first-install time in one settings row (`Monitoring.jobsInstalledAt`). That row is additive and idempotent, a failure is non-fatal, and the step sends nothing. Approve it, or prefer another approach?
+- **[Decided 2026-12-01, see below] R29 (Phase 3, Task 3.7):** to stop a false "job stopped" alarm for the new weekly `monitor:snapshot`, the existing deploy step `jobs:crontab` now records each job's first-install time in one settings row (`Monitoring.jobsInstalledAt`). That row is additive and idempotent, a failure is non-fatal, and the step sends nothing. Approve it, or prefer another approach?
 - **Phase 3 behaviour changes for single-role users, not covered by a decision:**
   - (a) `/monitor` now opens on the current term (before: all terms), so trends show.
   - (b) The combined pages show an empty or blocked state to a signed-in user without the role (before: the role routes answered 403).
@@ -75,3 +75,16 @@
   - The shared components now use colour tokens (light and dark). Some light-mode greys are slightly darker. The info badge and the default metric card are a faint brand tint. A few solid red and green fills behind white text keep their hex, because the tokens turn light in dark mode.
   - Not done (outside Phase 5's screens): some hover colours with no dark-mode rule, on the admin institution tabs, login, the announcements composer, grade-work and the settings password field.
 - **Phase 7 (approved 2026-12-01):** the `user_profiles.active_role` column is dropped by migration 2026-12-04-000006. On a server, run the export first: `php spark profiles:export-active-role` (CSV `user_id,active_role`; the table has no `id`). Follow `runbook-drop-active-role.md`, and never undo with `migrate:rollback`. The CSV goes to `backup.path` when that is set in .env. Nothing has been run on any real database.
+
+## Stage 4 decisions taken by the user (2026-12-01)
+1. R17: keep the "ever taught this course" block (shared question bank); drop the ever-chaired and ever-dean past-term blocks (D18/D19 decide, current only).
+2. R25: add the program filter (My department), tab counts and an at-risk filter that reads the weekly Monitor snapshot; the Institution tab comes later.
+3. R15/R20: keep the dean self-reviewed mark; the role chip and the email [Role] prefix only for people who hold two or more roles.
+4. R27: keep both self-review messages; the dean banner (shown before the dean approves their own request) no longer claims it is "shown to the institutional administrator"; it reads "You raised this request. Approving it is the final step; it is recorded as self-reviewed in the audit log."
+5. R29: approved as built.
+6. Phase 3 single-role changes: keep both.
+7. D23 launcher: keep as built; D23 text updated to match.
+8. Phase 4 home and child pages: keep all.
+9. Phase 5: keep (200 on load errors, Reports tile, Back to home); fix the remaining hover colours that lack a dark-mode rule.
+10. Header counts: keep the 60-second cache.
+Still separate: the D33 move (runbook-d33-move.md) has not been run and needs the user's approval of a dry run.

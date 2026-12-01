@@ -65,8 +65,11 @@ foreach ($statuses as $status) {
         ['type' => 'select', 'name' => 'program', 'label' => 'Program', 'options' => $options($programs, 'Any program'), 'value' => (string) ($filters->programId ?? '')],
         ['type' => 'select', 'name' => 'instructor', 'label' => 'Instructor', 'options' => $options($instructors, 'Any instructor'), 'value' => (string) ($filters->instructorId ?? '')],
         ['type' => 'select', 'name' => 'status', 'label' => 'Status', 'options' => $statusOptions, 'value' => (string) ($filters->status ?? '')],
+        ['type' => 'checkbox', 'name' => 'at_risk', 'label' => 'Only programs with students at risk', 'value' => $filters->atRisk, 'span' => 'sm:col-span-2'],
     ],
 ], ['saveData' => false]) ?>
+
+<?= $this->include('pages/courses/partials/at-risk-note') ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-neutral" aria-live="polite" data-course-count>

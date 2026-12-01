@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Services\Auth\ActingRole;
+use App\Services\Auth\RolesHeld;
 use App\Services\Users\UserFilters;
+use CodeIgniter\Shield\Entities\User;
 
 /**
  * Which of a person's roles a notification is for (single identity, D11): a map from the
  * notification type to a role, so old rows are labelled too and nothing is stored. A type several
  * roles receive (LINK) takes the role of the area its link points into; a type that is for anyone
  * or for the system administrator (null) has no label. A test fails for a type sent in code
- * that is missing here.
+ * that is missing here. The label is shown only to a person who holds two or more roles (decision 3).
  */
 final class NotificationRoles
 {
@@ -43,6 +45,12 @@ final class NotificationRoles
         'message' => null, 'message_pause' => null, // for whichever role the chat is in; Messages code is not touched here
     ];
 
+    /** Whether this person sees role chips and the "[Role]" email prefix: only with two or more roles (decision 3). */
+    public static function showsFor(User $user): bool
+    {
+        return count(RolesHeld::for($user)) >= 2;
+    }
+
     /**
      * @param array<string, mixed>    $notification a notifications row (type, link)
      * @param array<int, string>|null $names        child id => first name, when the caller already fetched them
@@ -71,15 +79,19 @@ final class NotificationRoles
     }
 
     /**
-     * The chips for a list: notification id => label, for everyone (D11). The child names of all
-     * the parent rows come in one query.
+     * The chips for a list: notification id => label (D11). Given the person reading it, none when
+     * they hold one role (decision 3). The child names of all the parent rows come in one query.
      *
      * @param list<array<string, mixed>> $rows
      *
      * @return array<int, string>
      */
-    public static function labelsFor(array $rows): array
+    public static function labelsFor(array $rows, ?User $reader = null): array
     {
+        if ($reader !== null && ! self::showsFor($reader)) {
+            return [];
+        }
+
         $names  = self::namesOf(array_map(static fn (array $r): int => str_starts_with((string) ($r['type'] ?? ''), 'parent.') ? self::childOf((string) ($r['link'] ?? '')) : 0, $rows));
         $labels = [];
 

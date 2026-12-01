@@ -646,6 +646,11 @@ html[data-theme="dark"] .text-gray-600,
 html[data-theme="dark"] .text-gray-500 { color: var(--dk-text-muted); }
 html[data-theme="dark"] .text-gray-400,
 html[data-theme="dark"] .text-gray-300 { color: #8e97aa; }
+/* Grey text hovers, mapped like the greys above so a hover does not go dark on dark (decision 9; DarkHoverTextTest). */
+html[data-theme="dark"] .hover\:text-gray-900:hover,
+html[data-theme="dark"] .hover\:text-gray-800:hover { color: var(--dk-text); }
+html[data-theme="dark"] .hover\:text-gray-700:hover { color: var(--dk-text-soft); }
+html[data-theme="dark"] .hover\:text-gray-600:hover { color: var(--dk-text-muted); }
 html[data-theme="dark"] .text-brand,
 html[data-theme="dark"] .hover\:text-brand:hover { color: var(--dk-brand); }
 /* A row title's brand hover, which the mapped greys above would otherwise outrank (hover devices only, as Tailwind's own). */

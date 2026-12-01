@@ -168,7 +168,9 @@ final class CombinedApprovalsTest extends RouteTestCase
 
         $html = $this->open($dean, 'approvals?tab=college');
 
-        $this->assertStringContainsString('You raised this request. Approving it is recorded as self-reviewed and shown to the institutional administrator.', $html);
+        $this->assertStringContainsString('You raised this request. Approving it is the final step; it is recorded as self-reviewed in the audit log.', $html);
+        $this->assertStringNotContainsString('Approved. This is the final step', $html, 'the banner shows before the decision, so it must not say it is approved');
+        $this->assertStringNotContainsString('Approving it is recorded as self-reviewed and shown to the institutional administrator.', $html);
         $this->assertStringContainsString('Approve as self-reviewed', $html);
         $this->assertStringContainsString(site_url("dean/approvals/{$theirs}/approve"), $html);
     }

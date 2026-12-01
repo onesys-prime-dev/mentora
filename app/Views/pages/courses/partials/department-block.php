@@ -32,6 +32,12 @@ foreach ($instructors as $instructor) {
     $instructorOptions[(string) $instructor['id']] = (string) $instructor['name'];
 }
 
+$programOptions = ['' => 'Any program'];
+
+foreach ($programs as $program) {
+    $programOptions[(string) $program['id']] = (string) $program['name'];
+}
+
 $statusOptions = ['' => 'Any status'];
 
 foreach ($statuses as $status) {
@@ -48,10 +54,14 @@ foreach ($statuses as $status) {
     'fields'   => [
         ['type' => 'search', 'name' => 'q', 'label' => 'Search', 'placeholder' => 'Course code, title or section', 'value' => $filters->q ?? '', 'span' => 'sm:col-span-2'],
         ['type' => 'select', 'name' => 'term', 'label' => 'Term', 'options' => $termOptions, 'value' => (string) ($filters->termId ?? '')],
+        ['type' => 'select', 'name' => 'program', 'label' => 'Program', 'options' => $programOptions, 'value' => (string) ($filters->programId ?? '')],
         ['type' => 'select', 'name' => 'instructor', 'label' => 'Instructor', 'options' => $instructorOptions, 'value' => (string) ($filters->instructorId ?? '')],
         ['type' => 'select', 'name' => 'status', 'label' => 'Status', 'options' => $statusOptions, 'value' => (string) ($filters->status ?? '')],
+        ['type' => 'checkbox', 'name' => 'at_risk', 'label' => 'Only programs with students at risk', 'value' => $filters->atRisk, 'span' => 'sm:col-span-2'],
     ],
 ], ['saveData' => false]) ?>
+
+<?= $this->include('pages/courses/partials/at-risk-note') ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-neutral" aria-live="polite">
@@ -83,7 +93,7 @@ foreach ($statuses as $status) {
         'icon'  => 'hat',
         'title' => $filters->isFiltered() ? 'No courses match these filters' : 'No courses yet',
         'text'  => $filters->isFiltered()
-            ? 'Try a different search, term, instructor or status.'
+            ? 'Try a different search, term, program, instructor or status.'
             : 'Courses in the departments you chair will appear here.',
     ], ['saveData' => false]) ?>
 

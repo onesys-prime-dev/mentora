@@ -8,7 +8,7 @@ use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * The role chip on the notifications list (D11): shown to everyone, one role or several.
+ * The role chip on the notifications list (D11, decision 3): shown only to a person who holds two or more roles.
  *
  * @internal
  */
@@ -43,8 +43,22 @@ final class NotificationsChipTest extends RouteTestCase
         $this->assertMatchesRegularExpression('/data-role="role-chip"[^>]*>\s*Instructor\s*</', $body);
     }
 
-    public function testSomeoneWithOneRoleSeesTheChipToo(): void
+    public function testSomeoneWithOneRoleSeesNoChip(): void
     {
-        $this->assertSame(1, substr_count($this->open(false), 'data-role="role-chip"'));
+        $this->assertSame(0, substr_count($this->open(false), 'data-role="role-chip"'));
+    }
+
+    public function testTheBellFeedShowsNoChipForOneRole(): void
+    {
+        $this->open(false);
+
+        $this->assertStringNotContainsString('role-chip', $this->step('GET', 'notifications/feed')->response()->getBody());
+    }
+
+    public function testTheBellFeedShowsTheChipForSeveralRoles(): void
+    {
+        $this->open(true);
+
+        $this->assertStringContainsString('role-chip', $this->step('GET', 'notifications/feed')->response()->getBody());
     }
 }

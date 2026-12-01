@@ -149,6 +149,42 @@ class MonitorTrends
     }
 
     /**
+     * Whether any weekly snapshot is kept yet for these programs, in this term when one is given (the Courses
+     * at-risk toggle reads them).
+     *
+     * @param list<int> $programIds
+     */
+    public static function keptFor(array $programIds, ?int $termId = null): bool
+    {
+        if ($programIds === []) {
+            return false;
+        }
+
+        $builder = db_connect()->table('monitor_snapshots')->where('scope_type', 'program')->whereIn('scope_id', $programIds);
+
+        if ($termId !== null) {
+            $builder->where('term_id', $termId);
+        }
+
+        return $builder->countAllResults() > 0;
+    }
+
+    /**
+     * A WHERE condition for an offering query (joins courses and course_offerings): the offering's program counted
+     * students at risk in the latest snapshot kept for the offering's term. Snapshots are kept per program, so
+     * every section of such a program matches; nothing is computed live.
+     */
+    public static function atRiskSql(): string
+    {
+        return "EXISTS (SELECT 1 FROM monitor_snapshots ms
+                 WHERE ms.scope_type = 'program' AND ms.scope_id = courses.program_id
+                   AND ms.term_id = course_offerings.term_id AND ms.at_risk > 0
+                   AND ms.week_start = (SELECT MAX(latest.week_start) FROM monitor_snapshots latest
+                                         WHERE latest.scope_type = 'program' AND latest.scope_id = ms.scope_id
+                                           AND latest.term_id = ms.term_id))";
+    }
+
+    /**
      * Each card's trend: the change from last week's snapshot to today's number, and the line through the weeks
      * kept before this one plus today. No trend (null) while fewer than two snapshots are kept.
      *

@@ -29,6 +29,10 @@ $due = static function (?string $at): string {
 };
 
 $shown = null;
+
+// Role chips only for someone with two or more roles, as on notifications (decision 3).
+$viewer  = auth()->user();
+$chips ??= $viewer !== null && \App\Services\Notifications\NotificationRoles::showsFor($viewer);
 ?>
 
 <!-- needs you -->
@@ -70,7 +74,9 @@ $shown = null;
                             href="<?= esc($item['url']) ?>"
                             data-needs-item data-needs-role="<?= esc($item['role'], 'attr') ?>">
                             <span class="flex flex-wrap items-center gap-2">
-                                <span class="rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-role="role-chip"><?= esc($item['label']) ?></span>
+                                <?php if ($chips): ?>
+                                    <span class="rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-role="role-chip"><?= esc($item['label']) ?></span>
+                                <?php endif; ?>
                                 <?php if ($item['due'] !== null): ?>
                                     <span class="text-xs font-semibold text-warn"><?= esc($due($item['due'])) ?></span>
                                 <?php endif; ?>

@@ -32,6 +32,10 @@ class CombinedCoursesController extends BaseController
             static fn (array $block): bool => PageBlocks::allows($user, 'courses', $block['key'], $block['role'])
         ));
 
+        // The oversight tabs carry their count for the chosen term, and keep that term when opened.
+        $term   = DeanCourseFilters::fromInput($this->request->getGet())->termId;
+        $blocks = array_map(fn (array $block): array => $this->counted($user, $block, $term), $blocks);
+
         $tab    = query_str('tab');
         $active = current(array_filter($blocks, static fn (array $block): bool => $block['key'] === $tab)) ?: ($blocks[0] ?? null);
 
@@ -62,6 +66,34 @@ class CombinedCoursesController extends BaseController
         $query = http_build_query(['tab' => $tab] + (array) $this->request->getGet());
 
         return redirect()->to(site_url('courses') . '?' . $query)->setStatusCode(301);
+    }
+
+    /**
+     * An oversight block with how many offerings it holds (one COUNT query); own-work blocks as they are.
+     *
+     * @param array<string, mixed> $block
+     *
+     * @return array<string, mixed>
+     */
+    private function counted(User $user, array $block, ?int $term): array
+    {
+        if (! in_array($block['key'], ['department', 'college'], true)) {
+            return $block;
+        }
+
+        try {
+            $count = match ($block['key']) {
+                'department' => $this->make(ChairpersonCourseSearch::class)->count($user, $term),
+                'college'    => (new DeanAccessService())->collegeFor($user) === null ? null : $this->make(DeanCourseSearch::class)->count($user, $term),
+            };
+        } catch (\Throwable $e) {
+            // The block shows its own error state; the tab just goes without a number.
+            log_message('error', 'Courses tab count failed: ' . $e->getMessage());
+            $count = null;
+        }
+
+        // The left side of + wins: these keys replace the block's own (its url gains the term).
+        return ['count' => $count, 'countLabel' => 'courses', 'url' => $term === null ? $block['url'] : $block['url'] . '&term=' . $term] + $block;
     }
 
     /** What they teach or take, as that role: this term's courses, then past ones. */
@@ -110,6 +142,7 @@ class CombinedCoursesController extends BaseController
                 'departments' => $search->departments($user),
                 'programs'    => $search->programs($user),
                 'instructors' => $search->instructors($user),
+                'atRiskNote'  => $filters->atRisk && ! $search->atRiskKept($user, $filters->termId),
             ];
         } catch (\Throwable $e) {
             log_message('error', 'Dean courses page failed to load: ' . $e->getMessage());
@@ -128,7 +161,7 @@ class CombinedCoursesController extends BaseController
     {
         $search  = $this->make(ChairpersonCourseSearch::class);
         $filters = ChairpersonCourseFilters::fromInput($this->request->getGet());
-        $data    = ['loadError' => false, 'courses' => [], 'total' => 0, 'terms' => [], 'instructors' => []];
+        $data    = ['loadError' => false, 'courses' => [], 'total' => 0, 'terms' => [], 'programs' => [], 'instructors' => []];
 
         try {
             $result = $search->page($user, $filters);
@@ -137,7 +170,9 @@ class CombinedCoursesController extends BaseController
                 'courses'     => self::slugged($result['rows']),
                 'total'       => $result['total'],
                 'terms'       => $search->terms($user),
+                'programs'    => $search->programs($user),
                 'instructors' => $search->instructors($user),
+                'atRiskNote'  => $filters->atRisk && ! $search->atRiskKept($user, $filters->termId),
             ];
         } catch (\Throwable $e) {
             log_message('error', 'Chairperson courses page failed to load: ' . $e->getMessage());

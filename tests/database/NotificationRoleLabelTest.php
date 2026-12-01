@@ -13,8 +13,8 @@ use Tests\Support\FakeEmail;
 use Tests\Support\PeopleFactory;
 
 /**
- * The role label on a notification (D11, R20): "Parent: <child>", shown to everyone, and the
- * "[Label] " in front of an emailed subject.
+ * The role label on a notification (D11, R20, decision 3): "Parent: <child>", and the "[Label] "
+ * in front of an emailed subject, both only for a person who holds two or more roles.
  *
  * @internal
  */
@@ -59,14 +59,24 @@ final class NotificationRoleLabelTest extends DatabaseTestCase
         $this->assertSame('Parent', NotificationRoles::labelFor(['type' => 'parent.missing', 'link' => 'parent/children/999999/x']));
     }
 
-    public function testLabelsShowForSingleAndMultiRolePeopleAlike(): void
+    public function testLabelsShowOnlyForAPersonWithSeveralRoles(): void
     {
         $rows = [['id' => 1, 'type' => 'ai.questions_ready', 'link' => 'instructor/x']];
+        $one  = PeopleFactory::person('instructor', 'One', 'Role', 'one@acme.example', $this->acme);
 
-        $this->assertSame([1 => 'Instructor'], NotificationRoles::labelsFor($rows));
+        $this->assertSame([1 => 'Instructor'], NotificationRoles::labelsFor($rows, $this->twoRoles()));
+        $this->assertSame([], NotificationRoles::labelsFor($rows, $one));
     }
 
-    public function testAParentOnlyPersonSeesEachChildsFirstName(): void
+    public function testAParentWithNoOtherRoleSeesNoChip(): void
+    {
+        $ana    = PeopleFactory::person('student', 'Ana', 'Cruz', 'ana@acme.example', $this->acme);
+        $parent = PeopleFactory::person('parent', 'Pat', 'Cruz', 'pat@acme.example', $this->acme);
+
+        $this->assertSame([], NotificationRoles::labelsFor([['id' => 1, 'type' => 'parent.missing', 'link' => "parent/children/{$ana->id}/x"]], $parent));
+    }
+
+    public function testEachChildsFirstNameIsNamed(): void
     {
         $ana = PeopleFactory::person('student', 'Ana', 'Cruz', 'ana@acme.example', $this->acme);
         $ben = PeopleFactory::person('student', 'Ben', 'Cruz', 'ben@acme.example', $this->acme);
@@ -75,7 +85,7 @@ final class NotificationRoleLabelTest extends DatabaseTestCase
             ['id' => 2, 'type' => 'parent.final', 'link' => "parent/children/{$ben->id}/courses/4/x/grades"],
         ];
 
-        $this->assertSame([1 => 'Parent: Ana', 2 => 'Parent: Ben'], NotificationRoles::labelsFor($rows));
+        $this->assertSame([1 => 'Parent: Ana', 2 => 'Parent: Ben'], NotificationRoles::labelsFor($rows, $this->twoRoles()));
     }
 
     public function testTheListCostsTheSameQueriesForOneOrManyParentRows(): void
@@ -95,7 +105,7 @@ final class NotificationRoleLabelTest extends DatabaseTestCase
         $this->assertSame($cost(1), $cost(30), 'child names come in one query, not one per row');
     }
 
-    public function testTheEmailSubjectCarriesTheLabelForEveryoneWhoseTypeHasARole(): void
+    public function testTheEmailSubjectCarriesTheLabelOnlyForSeveralRoles(): void
     {
         $two = (int) $this->twoRoles()->id;
         $one = (int) PeopleFactory::person('instructor', 'One', 'Role', 'one@acme.example', $this->acme)->id;
@@ -105,12 +115,12 @@ final class NotificationRoleLabelTest extends DatabaseTestCase
         (new NotificationService())->send($one, 'ai.questions_failed', 'Failed', 'Body', true, 'k2', $this->acme, 'instructor/x', $now);
         (new NotificationService())->send($two, 'message', 'Hello', 'Body', true, 'k3', $this->acme, 'messages/1', $now);
 
-        $this->assertSame(['[Instructor] Mentora: Failed', '[Instructor] Mentora: Failed', 'Mentora: Hello'], array_column($this->mailer->sent, 'subject'));
+        $this->assertSame(['[Instructor] Mentora: Failed', 'Mentora: Failed', 'Mentora: Hello'], array_column($this->mailer->sent, 'subject'));
     }
 
     public function testATitleThatAlreadyCarriesTheLabelIsNotPrefixedTwice(): void
     {
-        $one = (int) PeopleFactory::person('instructor', 'One', 'Role', 'one@acme.example', $this->acme)->id;
+        $one = (int) $this->twoRoles()->id;
 
         (new NotificationService())->send($one, 'ai.questions_failed', '[Instructor] Failed', 'Body', true, 'k1', $this->acme, 'instructor/x', new DateTimeImmutable('2026-10-10 08:00:00'));
 

@@ -429,7 +429,7 @@ final class NeedsYou
         $rows = db_connect()->table('notifications')->where('user_id', (int) $user->id)->where('read_at IS NULL', null, false)
             ->whereIn('type', self::CHILD_ALERTS)->orderBy('id', 'DESC')->limit(50)->get()->getResultArray();
 
-        $labels = NotificationRoles::labelsFor($rows);
+        $labels = NotificationRoles::labelsFor($rows, $user);
         $items  = [];
 
         foreach ($rows as $row) {

@@ -142,11 +142,16 @@ final class HomeTest extends RouteTestCase
             $items[] = ['tier' => $i <= 2 ? 1 : ($i <= 5 ? 2 : 3), 'role' => 'dean', 'label' => $i === 7 ? 'Parent: Ana' : 'Dean', 'title' => "Item {$i}", 'meta' => "Meta {$i}", 'url' => site_url('approvals'), 'due' => null, 'since' => '', 'tool' => 'approvals', 'count' => 1];
         }
 
-        $html = view('pages/home/partials/needs-you', ['needs' => ['items' => $items, 'total' => 12]], ['saveData' => false]);
+        $html = view('pages/home/partials/needs-you', ['needs' => ['items' => $items, 'total' => 12], 'chips' => true], ['saveData' => false]);
         $x    = $this->xpath($html);
 
         $this->assertSame(7, $x->query('//*[@data-needs-item]')->length);
         $this->assertSame(7, $x->query('//*[@data-needs-item]//*[@data-role="role-chip"]')->length);
+
+        // Someone with one role sees no role chips (decision 3), but still every item.
+        $single = $this->xpath(view('pages/home/partials/needs-you', ['needs' => ['items' => $items, 'total' => 12], 'chips' => false], ['saveData' => false]));
+        $this->assertSame(7, $single->query('//*[@data-needs-item]')->length);
+        $this->assertSame(0, $single->query('//*[@data-role="role-chip"]')->length);
         $this->assertSame(1, $x->query('//*[@data-role="role-chip"][normalize-space(.)="Parent: Ana"]')->length);
         $this->assertMatchesRegularExpression('/See all \(12\)/', $html);
         $this->assertSame(1, $x->query('//a[@data-needs-all][contains(@href, "needs-you")]')->length);

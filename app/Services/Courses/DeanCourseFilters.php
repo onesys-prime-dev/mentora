@@ -33,6 +33,7 @@ final class DeanCourseFilters
         public readonly string $dir = 'asc',
         public readonly int $page = 1,
         public readonly int $perPage = self::DEFAULT_PER_PAGE,
+        public readonly bool $atRisk = false,
     ) {
     }
 
@@ -54,6 +55,7 @@ final class DeanCourseFilters
             dir: $dir === 'desc' ? 'desc' : 'asc',
             page: self::positiveInt($input['page'] ?? null) ?? 1,
             perPage: min(self::MAX_PER_PAGE, max(1, self::positiveInt($input['per_page'] ?? null) ?? self::DEFAULT_PER_PAGE)),
+            atRisk: ($input['at_risk'] ?? null) === '1',
         );
     }
 
@@ -75,6 +77,7 @@ final class DeanCourseFilters
             'program'        => $this->programId,
             'instructor'     => $this->instructorId,
             'status'         => $this->status,
+            'at_risk'        => $this->atRisk ? 1 : null,
             'sort'           => $this->sort !== 'name' ? $this->sort : null,
             'dir'            => $this->dir !== 'asc' ? $this->dir : null,
             'page'           => $this->page > 1 ? $this->page : null,
@@ -88,7 +91,7 @@ final class DeanCourseFilters
     public function isFiltered(): bool
     {
         return $this->q !== null || $this->termId !== null || $this->departmentId !== null
-            || $this->programId !== null || $this->instructorId !== null || $this->status !== null;
+            || $this->programId !== null || $this->instructorId !== null || $this->status !== null || $this->atRisk;
     }
 
     /** @param mixed $value */

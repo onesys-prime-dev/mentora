@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use CodeIgniter\Shield\Models\UserModel;
 use Config\Email as EmailConfig;
 use DateTimeImmutable;
 use Throwable;
@@ -194,6 +195,12 @@ class NotificationService
             $email->setTo($to);
             $label   = NotificationRoles::labelFor(['type' => $type, 'link' => $link]);
             $subject = 'Mentora: ' . $title;
+            $reader  = $label === null ? null : model(UserModel::class)->findById($userId);
+
+            // Only a person with two or more roles gets the prefix (decision 3); looked up only when there is a label.
+            if ($reader === null || ! NotificationRoles::showsFor($reader)) {
+                $label = null;
+            }
 
             // A title that already carries the label is not labelled twice.
             $email->setSubject($label === null || str_starts_with($title, "[{$label}] ") ? $subject : "[{$label}] " . $subject);

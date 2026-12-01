@@ -25,7 +25,7 @@ class NotificationController extends BaseController
         $rows = (new NotificationService())->listFor((int) $user->id);
 
         return view('pages/notifications/index', [
-            'roleChips'     => NotificationRoles::labelsFor($rows),
+            'roleChips'     => NotificationRoles::labelsFor($rows, $user),
             'title'         => 'Notifications',
             'fullHeight'    => ! $isAdmin,
             'flat'          => false,
@@ -51,7 +51,7 @@ class NotificationController extends BaseController
 
         $html = '';
 
-        $chips = NotificationRoles::labelsFor($page['rows']);
+        $chips = NotificationRoles::labelsFor($page['rows'], auth()->user());
 
         foreach ($page['rows'] as $row) {
             $html .= view('layouts/partials/notification-item', ['row' => $row, 'roleChip' => $chips[(int) $row['id']] ?? null], ['saveData' => false]);

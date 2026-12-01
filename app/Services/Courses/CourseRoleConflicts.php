@@ -15,9 +15,10 @@ namespace App\Services\Courses;
  *
  * "Course" is the course, all its sections in every term (they share a question
  * bank). Enrolling is refused to anyone who teaches or ever taught it (an
- * instructor assignment that still exists), chairs or ever chaired its
- * department, is or was the dean of its college, or administers its
- * institution. A staff role is refused to a student enrolled there now: in the
+ * instructor assignment that still exists) or administers its institution.
+ * Chairing or leading is judged only in the present, by RoleConflicts (D18,
+ * which every writer asks first): a current chair or dean is refused there, a
+ * former one may enrol (user decision, 2026-12-01). A staff role is refused to a student enrolled there now: in the
  * same course in the same term for teaching, in any course of the
  * department, college or institution for the others. An enrolment that
  * ended (completed, dropped, withdrawn) never blocks a staff role in a later
@@ -28,8 +29,6 @@ namespace App\Services\Courses;
 class CourseRoleConflicts
 {
     public const TAUGHT  = 'teaches or has taught this course';
-    public const CHAIRED = 'chairs or has chaired the department of this course';
-    public const LED     = "is or was the dean of this course's college";
     public const ADMIN   = 'is an administrator of this institution';
     public const STUDIES_COURSE      = 'is enrolled in this course this term';
     public const STUDIES_SUB         = 'is enrolled in a course of this department';
@@ -62,14 +61,6 @@ class CourseRoleConflicts
 
         if ($taught) {
             return self::TAUGHT;
-        }
-
-        if ($db->table('chairperson_assignments')->where(['chairperson_user_id' => $userId, 'department_id' => $place['department_id']])->countAllResults() > 0) {
-            return self::CHAIRED;
-        }
-
-        if ($db->table('dean_assignments')->where(['dean_user_id' => $userId, 'college_id' => $place['college_id']])->countAllResults() > 0) {
-            return self::LED;
         }
 
         $admin = $db->table('auth_groups_users g')
