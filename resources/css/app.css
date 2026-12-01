@@ -1360,6 +1360,8 @@ html[data-theme="dark"] [data-row-actions-slot] :is([data-destructive], :is(a, b
 .scroll-area:is([data-fade-top], [data-fade-bottom]) {
     mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
 }
+/* A focused scroll region (keyboard) keeps its focus ring whole: no fade while it has focus. */
+.scroll-area:is([data-fade-top], [data-fade-bottom]):focus-visible { mask-image: none; }
 
 /* Grid-table scroller (shared/scroll-x.js). The edge fades are a mask on the scroller, so they work on any
    surface in both themes; with a pinned first column the start edge is the column's own shadow instead. */

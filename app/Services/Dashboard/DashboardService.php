@@ -324,6 +324,7 @@ class DashboardService
                 'course_code' => $offering['course_code'],
                 'section_code' => $offering['section_code'],
                 'course_title' => $offering['course_title'],
+                'instructor_name' => trim((string) ($offering['instructor_name'] ?? '')),
                 'progress' => $total > 0 ? (int) round(($completed[$offeringId] ?? 0) / $total * 100) : 0,
                 'schedule' => $blocks[$offeringId]['schedule'] ?? 'No schedule set',
                 'room' => $blocks[$offeringId]['room'] ?? '--',
@@ -803,8 +804,12 @@ class DashboardService
         $completion = [];
 
         foreach ($this->getClassProgressData($user)['progress'] as $row) {
-            $modules = array_column($row['modules'], 'completion');
-            $completion[$row['offering_id']] = (int) round(array_sum($modules) / count($modules));
+            // A module with nothing published in it yet has nothing to finish: it does not pull the average down.
+            $modules = array_column(array_filter($row['modules'], static fn (array $m): bool => $m['items'] > 0), 'completion');
+
+            if ($modules !== []) {
+                $completion[$row['offering_id']] = (int) round(array_sum($modules) / count($modules));
+            }
         }
 
         foreach ($sections as &$section) {
@@ -844,6 +849,7 @@ class DashboardService
 
             $byOffering[$offeringId][] = [
                 'title' => $module['title'],
+                'items' => $items,
                 'completion' => $denominator > 0
                     ? (int) round((int) $module['completed_count'] / $denominator * 100)
                     : 0,

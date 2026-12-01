@@ -481,7 +481,10 @@ final class NeedsYouTest extends DatabaseTestCase
         $items = $this->itemsOf($this->mara, 'instructor', 'unpublished');
 
         $this->assertCount(1, $items);
-        $this->assertSame('2 items still unpublished', $items[0]['title']);
+        $this->assertSame('1 item still unpublished', $items[0]['title'], 'a draft module with a draft unit inside is one thing to publish');
+
+        CourseFactory::unit($this->module, 'draft', 2);
+        $this->assertSame('2 items still unpublished', $this->itemsOf($this->mara, 'instructor', 'unpublished')[0]['title'], 'a draft unit in a published module counts');
         $this->assertSame(3, $items[0]['tier']);
         $this->assertSame('courses', $items[0]['tool']);
         $this->assertStringContainsString('IT312', $items[0]['meta']);
@@ -529,6 +532,10 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertContains('1 follow-up is overdue', $titles);
         $this->assertContains('2 sections holding up sign-off', $titles);
         $this->assertContains('2 quiet courses', $titles);
+
+        $quiet = $this->itemsOf($this->mara, 'dean', 'quiet course')[0];
+        $this->assertSame(site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $this->department]), $quiet['url']);
+        $this->assertSame('monitor', $quiet['tool']);
     }
 
     public function testQuietMeansWhatMonitorMeans(): void

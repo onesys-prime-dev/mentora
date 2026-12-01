@@ -43,7 +43,7 @@ $tones = [
             </ul>
         <?php endif; ?>
 
-        <div class="flex flex-col gap-1" aria-labelledby="parent-due">
+        <div class="flex flex-col gap-1" role="group" aria-labelledby="parent-due">
             <h3 id="parent-due" class="text-xs font-semibold text-neutral">Due in the next 14 days</h3>
             <?php if ($deadlines === []): ?>
                 <p class="text-sm text-gray-700">Nothing due.</p>

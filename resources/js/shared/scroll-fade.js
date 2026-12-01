@@ -34,6 +34,11 @@ export function bindScrollFade(root = document) {
             }
         }
 
+        // Rows added later (a swapped list, a loaded card) change the height too.
+        if (typeof MutationObserver !== "undefined") {
+            new MutationObserver(() => measure(el)).observe(el, { childList: true, subtree: true });
+        }
+
         measure(el);
     }
 }

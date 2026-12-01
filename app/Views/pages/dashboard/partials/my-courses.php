@@ -3,7 +3,7 @@
  * Direct entry into each enrolled course, the most common reason a student opens the home: the large card that
  * leads the right column (H3), drawn with the Courses page's course card in its compact size.
  * Data: DashboardService::getMyCoursesData() (offering_id, slug, course_code, section_code, course_title,
- * progress, schedule, room).
+ * progress, schedule, room, instructor_name).
  */
 $userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 

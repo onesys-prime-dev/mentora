@@ -44,7 +44,8 @@ class DashboardController extends BaseController
      */
     public const WIDGETS = [
         'student'     => ['key-metrics' => 'key-metrics', 'my-courses' => 'my-courses', 'announcements' => 'announcements', 'reminders' => 'reminders'],
-        'instructor'  => ['my-sections' => 'my-sections', 'announcements' => 'announcements'],
+        // Announcements first: on a one-role home the first card goes to the narrow rail, My sections needs the wide column.
+        'instructor'  => ['announcements' => 'announcements', 'my-sections' => 'my-sections'],
         'chairperson' => ['monitor-summary' => 'monitor-summary', 'chairperson/instructor-workload' => 'instructor-workload', 'chairperson/announcements' => 'announcements', 'chairperson/audit-highlights' => 'audit-highlights'],
     ];
 
@@ -145,7 +146,7 @@ class DashboardController extends BaseController
                 'partial' => 'pages/dashboard/partials/' . $partial,
                 'data'    => $this->attempt(static fn (): array => $service->widget($slug, $user)),
                 // The student's My courses is the large card (H3): full width of its column and taller.
-                'tall'    => $partial === 'my-courses',
+                'tall'    => in_array($partial, ['my-courses', 'my-sections'], true),
             ], array_keys(self::WIDGETS[$role]), self::WIDGETS[$role]),
         };
 

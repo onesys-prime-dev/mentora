@@ -148,6 +148,9 @@ final class HomeTest extends RouteTestCase
         $this->assertSame(1, $row->length);
         $this->assertMatchesRegularExpression('#^1/\d+$#', trim($x->query('.//*[@data-section-load]', $row->item(0))->item(0)->textContent));
         $this->assertSame('0', $x->query('.//*[@role="progressbar"]', $row->item(0))->item(0)->getAttribute('aria-valuenow'));
+        // The tall card leads the wide column; the rail takes Announcements (first by default for that reason).
+        $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-tall]//*[@data-section-row]')->length);
+        $this->assertStringContainsString('<!-- announcements -->', $x->document->saveHTML($x->query('//*[@data-home-rail]')->item(0)));
         $this->assertStringContainsString('<!-- announcements -->', $body);
 
         foreach (['<!-- teaching load -->', '<!-- class progress -->'] as $old) {
@@ -155,6 +158,33 @@ final class HomeTest extends RouteTestCase
         }
 
         $this->assertStringContainsString("You're not teaching a section this term", $this->home(PeopleFactory::person('instructor', 'New', 'Hire', null, $this->institution)));
+    }
+
+    public function testMySectionsProgressLeavesOutModulesWithNothingInThem(): void
+    {
+        $teacher  = PeopleFactory::person('instructor', 'Tea', 'Cher', null, $this->institution);
+        $student  = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $offering = CourseFactory::offering();
+        CourseFactory::assignInstructor($offering, $teacher);
+        $items = CourseFactory::items(CourseFactory::unit(CourseFactory::module($offering)), [['title' => 'One'], ['title' => 'Two']]);
+        CourseFactory::module($offering, 'published', 2);
+        CourseFactory::enroll($offering, $student);
+        CourseFactory::progress($items[0], $student);
+
+        $x = $this->xpath($this->home($teacher));
+
+        // Half of the one module with items is done: 50%, not pulled to 25% by the empty module.
+        $this->assertSame('50', $x->query('//*[@data-section-row]//*[@role="progressbar"]')->item(0)->getAttribute('aria-valuenow'));
+    }
+
+    public function testStudentMyCoursesNameTheInstructor(): void
+    {
+        $student  = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $offering = CourseFactory::offering();
+        CourseFactory::assignInstructor($offering, PeopleFactory::person('instructor', 'Ina', 'Structor', null, $this->institution));
+        CourseFactory::enroll($offering, $student);
+
+        $this->assertStringContainsString('Instr. Ina Structor', $this->home($student));
     }
 
     public function testThreeRolesInRankOrder(): void

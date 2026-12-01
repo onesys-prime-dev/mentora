@@ -38,8 +38,8 @@ $sections = $data['sections'] ?? [];
             <ul class="flex flex-col gap-3">
                 <?php foreach ($sections as $section): ?>
                     <?php
-                    $capacity = max(1, (int) $section['capacity']);
-                    $full     = (int) $section['enrolled'] >= (int) $section['capacity'];
+                    // No capacity set (0) is not "full".
+                    $full     = (int) $section['capacity'] > 0 && (int) $section['enrolled'] >= (int) $section['capacity'];
                     $label    = 'Class progress, ' . $section['course_code'] . ' ' . $section['section_code'];
                     ?>
                     <li>

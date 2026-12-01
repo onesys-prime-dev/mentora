@@ -252,12 +252,11 @@ final class NeedsYou
             }
         }
 
-        if (PageBlocks::urlFor('followups', 'dean') !== null) {
-            $overdue = (int) ($facts['followups_overdue'] ?? (new FollowUpService())->openCounts($user, date('Y-m-d'))['sent_overdue']);
+        // Follow-ups have no permission of their own (PageBlocks): every dean has the page.
+        $overdue = (int) ($facts['followups_overdue'] ?? (new FollowUpService())->openCounts($user, date('Y-m-d'))['sent_overdue']);
 
-            if ($overdue > 0) {
-                $items[] = self::item(3, 'dean', DeanAttentionRules::count($overdue, 'follow-up') . ($overdue === 1 ? ' is' : ' are') . ' overdue', 'Past the day you asked for an answer.', site_url('follow-ups') . '?tab=dean&status=overdue', null, '', 'follow-ups', $overdue);
-            }
+        if ($overdue > 0) {
+            $items[] = self::item(3, 'dean', DeanAttentionRules::count($overdue, 'follow-up') . ($overdue === 1 ? ' is' : ' are') . ' overdue', 'Past the day you asked for an answer.', site_url('follow-ups') . '?tab=dean&status=overdue', null, '', 'follow-ups', $overdue);
         }
 
         $review = (new ChairpersonReviewService())->pendingCount($user);
@@ -283,9 +282,11 @@ final class NeedsYou
             $items   = array_merge($items, self::atRisk('dean', array_column($running, 'offering_id'), 'Behind or silent across the college.', $url, 'monitor'));
         }
 
-        // Overdue grading and quiet courses, one line per department, worded as the dean's card worded them.
+        // Overdue grading and quiet courses, one line per department, worded as the dean's card worded them. Both open
+        // Monitor for the department (its "Inactive" is the same count), as their tool and permission say.
         foreach (DeanAttentionRules::items(['overdue_grading' => $facts['overdue_grading'], 'inactive_courses' => $facts['inactive_courses']]) as $rule) {
-            $items[] = self::item(3, 'dean', $rule['title'], $rule['detail'], (string) $rule['url'], null, '', 'monitor', (int) $rule['count']);
+            $url = $rule['key'] === 'inactive_courses' ? str_replace(site_url('courses'), site_url('monitor'), (string) $rule['url']) : (string) $rule['url'];
+            $items[] = self::item(3, 'dean', $rule['title'], $rule['detail'], $url, null, '', 'monitor', (int) $rule['count']);
         }
 
         return $items;
@@ -392,11 +393,31 @@ final class NeedsYou
             return [];
         }
 
-        $counts = [];
+        // What there is to publish: a draft module counts once with whatever is inside it, a draft unit in a published
+        // module once with its items, a draft item in a published unit once.
+        $counts  = [];
+        $modules = [];
+        $units   = [];
+        $add     = static function (array $row) use (&$counts): void {
+            $counts[(int) $row['offering_id']] = ($counts[(int) $row['offering_id']] ?? 0) + 1;
+        };
 
-        foreach ([new CourseModuleModel(), new LearningUnitModel(), new LearningItemModel()] as $model) {
-            foreach ($model->retrieveDrafts($ids) as $row) {
-                $counts[(int) $row['offering_id']] = ($counts[(int) $row['offering_id']] ?? 0) + 1;
+        foreach ((new CourseModuleModel())->retrieveDrafts($ids) as $row) {
+            $modules[(int) $row['content_id']] = true;
+            $add($row);
+        }
+
+        foreach ((new LearningUnitModel())->retrieveDrafts($ids) as $row) {
+            $units[(int) $row['content_id']] = true;
+
+            if (! isset($modules[(int) $row['module_id']])) {
+                $add($row);
+            }
+        }
+
+        foreach ((new LearningItemModel())->retrieveDrafts($ids) as $row) {
+            if (! isset($modules[(int) $row['module_id']]) && ! isset($units[(int) $row['unit_id']])) {
+                $add($row);
             }
         }
 

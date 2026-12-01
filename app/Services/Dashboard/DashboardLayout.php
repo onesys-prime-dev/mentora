@@ -23,7 +23,7 @@ final class DashboardLayout
     public const WIDGETS = [
         'dean'                => ['monitor-summary', 'chairperson-activity', 'announcements'],
         'chairperson'         => ['monitor-summary', 'instructor-workload', 'announcements', 'audit-highlights'],
-        'instructor'          => ['my-sections', 'announcements'],
+        'instructor'          => ['announcements', 'my-sections'],
         'institutional_admin' => ['overview', 'plan', 'activity'],
         'student'             => ['key-metrics', 'my-courses', 'announcements', 'reminders'],
         'parent'              => ['children'],
