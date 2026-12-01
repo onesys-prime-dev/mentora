@@ -59,11 +59,11 @@ final class DeanAttentionRules
         }
 
         foreach (self::largestFirst($facts['overdue_grading'] ?? []) as $row) {
-            $items[] = self::item('overdue_grading', 'warning', $row['count'], self::count($row['count'], 'piece') . ' of work overdue for grading', $row['name'], site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $row['id']]));
+            $items[] = self::item('overdue_grading', 'warning', $row['count'], self::count($row['count'], 'piece') . ' of work overdue for grading', $row['name'], self::monitor((int) $row['id'], 'overdue_grading'));
         }
 
         foreach (self::largestFirst($facts['inactive_courses'] ?? []) as $row) {
-            $items[] = self::item('inactive_courses', 'neutral', $row['count'], self::count($row['count'], 'quiet course'), $row['name'] . ': no recent activity.', site_url('courses') . '?' . http_build_query(['tab' => 'college', 'department' => $row['id']]));
+            $items[] = self::item('inactive_courses', 'neutral', $row['count'], self::count($row['count'], 'quiet course'), $row['name'] . ': no recent activity.', self::monitor((int) $row['id'], 'inactive'));
         }
 
         $risk = (int) ($facts['at_risk'] ?? 0);
@@ -95,6 +95,12 @@ final class DeanAttentionRules
         usort($rows, static fn (array $a, array $b): int => [$b['count'], strtolower($a['name'])] <=> [$a['count'], strtolower($b['name'])]);
 
         return $rows;
+    }
+
+    /** Monitor's sections for one department, sorted by the figure the item counts, most first. */
+    private static function monitor(int $department, string $sort): string
+    {
+        return site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $department, 'compare' => 'course', 'sort' => $sort, 'dir' => 'desc']);
     }
 
     /** @return array{key: string, tone: string, count: int, title: string, detail: string, url: string} */

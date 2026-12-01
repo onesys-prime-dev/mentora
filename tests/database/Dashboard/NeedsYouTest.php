@@ -505,6 +505,23 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertSame('1 quiet course', $quiet[0]['title']);
         $this->assertSame([3, 3], [$overdue[0]['tier'], $quiet[0]['tier']]);
         $this->assertSame(['monitor', 'monitor'], [$overdue[0]['tool'], $quiet[0]['tool']]);
+
+        // Each opens Monitor's sections sorted by the figure it counts, most first.
+        $monitor = static fn (string $sort): string => site_url('monitor') . '?' . http_build_query(['tab' => 'program', 'compare' => 'course', 'sort' => $sort, 'dir' => 'desc']);
+        $this->assertSame($monitor('overdue_grading'), $overdue[0]['url']);
+        $this->assertSame($monitor('inactive'), $quiet[0]['url']);
+    }
+
+    public function testOverdueGradingItemMatchesTheMonitorColumn(): void
+    {
+        $this->overdueAndQuiet();
+
+        $programs = (new \App\Services\Courses\MonitorProgramService())->chairedProgramIds($this->chair);
+        $groups   = (new \App\Services\Courses\MonitorCollegeService(programs: $programs))
+            ->overview($this->chair, \App\Services\Courses\MonitorCollegeFilters::fromInput(['compare' => 'course', 'sort' => 'overdue_grading', 'dir' => 'desc']))['groups'];
+
+        $this->assertSame($this->itemsOf($this->chair, 'chairperson', 'overdue for grading')[0]['count'], array_sum(array_column($groups, 'overdue_grading')));
+        $this->assertGreaterThan(0, $groups[0]['overdue_grading'], 'the sections with overdue work come first');
     }
 
     public function testDeanSeesOversightByDepartment(): void
@@ -534,7 +551,9 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertContains('2 quiet courses', $titles);
 
         $quiet = $this->itemsOf($this->mara, 'dean', 'quiet course')[0];
-        $this->assertSame(site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $this->department]), $quiet['url']);
+        $monitor = fn (string $sort): string => site_url('monitor') . '?' . http_build_query(['tab' => 'college', 'department' => $this->department, 'compare' => 'course', 'sort' => $sort, 'dir' => 'desc']);
+        $this->assertSame($monitor('inactive'), $quiet['url']);
+        $this->assertSame($monitor('overdue_grading'), $this->itemsOf($this->mara, 'dean', 'overdue for grading')[0]['url']);
         $this->assertSame('monitor', $quiet['tool']);
     }
 

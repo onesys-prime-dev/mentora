@@ -71,7 +71,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
 
         $this->assertSame(['Arts', 'Computer Science'], array_column($items, 'detail'));
         $this->assertSame('12 pieces of work overdue for grading', $items[0]['title']);
-        $this->assertStringEndsWith('monitor?tab=college&department=3', $items[0]['url']);
+        $this->assertStringEndsWith('monitor?tab=college&department=3&compare=course&sort=overdue_grading&dir=desc', $items[0]['url']);
         $this->assertSame('1 piece of work overdue for grading', DeanAttentionRules::items(['overdue_grading' => [['id' => 1, 'name' => 'A', 'count' => 1]]])[0]['title']);
     }
 
@@ -84,7 +84,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
 
         $this->assertSame(['Alpha: no recent activity.', 'Beta: no recent activity.'], array_column($items, 'detail'), 'ties go by name');
         $this->assertSame('2 quiet courses', $items[0]['title']);
-        $this->assertStringEndsWith('courses?tab=college&department=6', $items[0]['url']);
+        $this->assertStringEndsWith('monitor?tab=college&department=6&compare=course&sort=inactive&dir=desc', $items[0]['url']);
         $this->assertSame('1 quiet course', DeanAttentionRules::items(['inactive_courses' => [['id' => 1, 'name' => 'A', 'count' => 1]]])[0]['title']);
     }
 

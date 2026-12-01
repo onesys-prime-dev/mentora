@@ -283,10 +283,9 @@ final class NeedsYou
         }
 
         // Overdue grading and quiet courses, one line per department, worded as the dean's card worded them. Both open
-        // Monitor for the department (its "Inactive" is the same count), as their tool and permission say.
+        // Monitor's sections for the department sorted by that figure (DeanAttentionRules), as their tool says.
         foreach (DeanAttentionRules::items(['overdue_grading' => $facts['overdue_grading'], 'inactive_courses' => $facts['inactive_courses']]) as $rule) {
-            $url = $rule['key'] === 'inactive_courses' ? str_replace(site_url('courses'), site_url('monitor'), (string) $rule['url']) : (string) $rule['url'];
-            $items[] = self::item(3, 'dean', $rule['title'], $rule['detail'], $url, null, '', 'monitor', (int) $rule['count']);
+            $items[] = self::item(3, 'dean', $rule['title'], $rule['detail'], (string) $rule['url'], null, '', 'monitor', (int) $rule['count']);
         }
 
         return $items;
@@ -322,12 +321,15 @@ final class NeedsYou
         $silent  = date('Y-m-d H:i:s', strtotime('-' . $days['inactiveDays'] . ' days'));
         $quiet   = count(array_filter($ids, static fn (int $id): bool => ($last[$id] ?? null) === null || $last[$id] < $silent));
 
+        // Each opens Monitor's sections sorted by the figure it counts, most first (its Overdue grading / Inactive column).
+        $sorted = static fn (string $sort): string => strtok($url, '?') . '?' . http_build_query(['tab' => 'program', 'compare' => 'course', 'sort' => $sort, 'dir' => 'desc']);
+
         if ($overdue > 0) {
-            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($overdue, 'piece') . ' of work overdue for grading', 'Handed in over ' . $days['overdueGradingDays'] . ' days ago and not graded yet.', $url, null, '', 'monitor', $overdue);
+            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($overdue, 'piece') . ' of work overdue for grading', 'Handed in over ' . $days['overdueGradingDays'] . ' days ago and not graded yet.', $sorted('overdue_grading'), null, '', 'monitor', $overdue);
         }
 
         if ($quiet > 0) {
-            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($quiet, 'quiet course'), 'No recent activity in your program.', $url, null, '', 'monitor', $quiet);
+            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($quiet, 'quiet course'), 'No recent activity in your program.', $sorted('inactive'), null, '', 'monitor', $quiet);
         }
 
         return $items;
