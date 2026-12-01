@@ -155,15 +155,8 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         return array_column($overview['attention'], null, 'key');
     }
 
-    public function testTheSnapshotCountsWhatIsRunningNow(): void
+    public function testTheOverviewNamesTheCollege(): void
     {
-        $snapshot = $this->service->overview($this->dean)['snapshot'];
-
-        $this->assertSame(2, $snapshot['departments']);
-        $this->assertSame(2, $snapshot['programs']);
-        $this->assertSame(3, $snapshot['courses'], 'IT099 is completed');
-        $this->assertSame(1, $snapshot['instructors']);
-        $this->assertSame(2, $snapshot['students'], 'the two on IT101');
         $this->assertSame(['id' => $this->college, 'name' => 'College H'], $this->service->overview($this->dean)['college']);
     }
 
@@ -303,7 +296,6 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         $overview = $this->service->overview($dean);
 
         $this->assertSame([], $overview['attention']);
-        $this->assertSame(['departments' => 0, 'programs' => 0, 'courses' => 0, 'instructors' => 0, 'students' => 0], $overview['snapshot']);
         $this->assertSame(['to_review' => 0, 'entries' => []], $overview['chairperson_activity']);
         $this->assertSame([], $overview['announcements']);
     }

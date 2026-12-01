@@ -162,6 +162,17 @@ final class DashboardServiceTest extends DatabaseTestCase
         $this->assertNull($metrics['average_grade'], 'no published scheme yet');
     }
 
+    public function testALockedTaskDueThisWeekIsStillPending(): void
+    {
+        // Needs you lists it (a deadline this week), so the tile can't say "All caught up": the student has
+        // the earlier items to finish first. Locked and weeks away is not pending yet.
+        [, $soon, $later] = CourseFactory::items($this->a['unit'], [[], ['type' => 'quiz', 'mode' => 'previous'], ['type' => 'quiz', 'mode' => 'previous']]);
+        db_connect()->table('assessments')->where('id', $this->quiz($this->a, 'Soon', $this->in('+3 days')))->update(['learning_item_id' => $soon]);
+        db_connect()->table('assessments')->where('id', $this->quiz($this->a, 'Later', $this->in('+21 days')))->update(['learning_item_id' => $later]);
+
+        $this->assertSame(1, $this->widget($this->student, 'key-metrics')['pending_tasks']);
+    }
+
     public function testTheAverageGradeUsesPublishedSchemesAndOverrides(): void
     {
         $schemeA = GradeFactory::scheme($this->a['id']);

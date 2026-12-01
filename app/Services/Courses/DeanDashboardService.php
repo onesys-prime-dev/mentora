@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Models\Courses\EnrollmentModel;
 use App\Models\Learning\CourseModuleModel;
 use App\Services\Courses\Grades\GradeOverrideRequestService;
 use App\Services\Courses\Grades\GradeSignoffService;
@@ -12,7 +11,7 @@ use App\Services\Institutions\AcademicDefaults;
 use CodeIgniter\Shield\Entities\User;
 
 /**
- * What the dean's home page shows, for their college: a snapshot, what needs attention, what the
+ * What the dean's home page shows, for their college: what needs attention, what the
  * chairpersons have been changing and the announcements they made.
  *
  * The numbers use the same definitions as the screens they link to and the same institution thresholds
@@ -37,9 +36,9 @@ class DeanDashboardService
      *
      * @return array{
      *     college: array{id: int, name: string},
-     *     snapshot: array{departments: int, programs: int, courses: int, instructors: int, students: int},
      *     attention: list<array{key: string, tone: string, count: int, title: string, detail: string, url: string}>,
      *     chairperson_activity: array{to_review: int, entries: list<array<string, mixed>>},
+     *     facts: array<string, mixed>,
      *     announcements: list<array<string, mixed>>,
      * }|null null for a dean with no college
      */
@@ -61,10 +60,7 @@ class DeanDashboardService
 
         return [
             'college'           => ['id' => (int) $college['college_id'], 'name' => (string) ($name ?? 'Your college')],
-            'snapshot'             => $this->snapshot((int) $college['college_id'], $programIds, $running),
             'attention'            => DeanAttentionRules::items($facts = $this->facts($dean, $running, $now)),
-            // The at-risk count, so the home's "Needs you" does not work it out a second time (NeedsYou::shared).
-            'at_risk'              => $facts['at_risk'],
             // The whole facts, so the home's "Needs you" reads the dean's oversight from here (NeedsYou::shared).
             'facts'                => $facts,
             'chairperson_activity' => $this->chairpersonActivity($dean),
@@ -133,28 +129,6 @@ class DeanDashboardService
         return [
             'overdue_grading'  => $this->byDepartment($names, $overdueBySub),
             'inactive_courses' => $this->byDepartment($names, $inactiveBySub),
-        ];
-    }
-
-    /**
-     * The college in numbers.
-     *
-     * @param list<int>                  $programIds
-     * @param list<array<string, mixed>> $running
-     *
-     * @return array{departments: int, programs: int, courses: int, instructors: int, students: int}
-     */
-    private function snapshot(int $collegeId, array $programIds, array $running): array
-    {
-        $db  = db_connect();
-        $ids = array_map(static fn (array $r): int => (int) $r['offering_id'], $running);
-
-        return [
-            'departments' => $db->table('departments')->where('college_id', $collegeId)->countAllResults(),
-            'programs'        => count($programIds),
-            'courses'         => count($running),
-            'instructors'     => $ids === [] ? 0 : $db->table('instructor_assignments')->select('instructor_user_id')->whereIn('offering_id', $ids)->distinct()->countAllResults(),
-            'students'        => (new EnrollmentModel())->retrieveEnrolledCountForOfferings($ids),
         ];
     }
 

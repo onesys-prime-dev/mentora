@@ -176,7 +176,9 @@ class DashboardService
         // left, or not yet started — not merely "not graded yet".
         $pending = count(array_filter(
             $assessments,
+            // A locked one due this week counts too: Needs you lists it, and earlier items stand before it.
             static fn (array $row) => !empty($row['student']['actionable'])
+                || ($row['student']['key'] === 'locked' && $row['due_ts'] !== null && $row['due_ts'] >= time() && $row['due_ts'] <= time() + NeedsYou::DEADLINE_DAYS * 86400)
         ));
 
         $percentages = [];
