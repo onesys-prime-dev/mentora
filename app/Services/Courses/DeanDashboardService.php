@@ -65,6 +65,8 @@ class DeanDashboardService
             'attention'            => DeanAttentionRules::items($facts = $this->facts($dean, $running, $now)),
             // The at-risk count, so the home's "Needs you" does not work it out a second time (NeedsYou::shared).
             'at_risk'              => $facts['at_risk'],
+            // The whole facts, so the home's "Needs you" reads the dean's oversight from here (NeedsYou::shared).
+            'facts'                => $facts,
             'chairperson_activity' => $this->chairpersonActivity($dean),
             'announcements'        => array_slice((new CollegeAnnouncementService())->listForDean($dean)['rows'], 0, 3),
         ];
@@ -79,10 +81,30 @@ class DeanDashboardService
      */
     public function facts(User $dean, array $running, \DateTimeImmutable $now): array
     {
+        $ids     = array_map(static fn (array $r): int => (int) $r['offering_id'], $running);
+        $signoff = (new GradeSignoffService())->counts($dean);
+
+        return [
+            'overrides'         => (new GradeOverrideRequestService())->pendingCountForDean($dean),
+            'signoff_ready'     => $signoff['ready'],
+            'signoff_blocked'   => $signoff['blocked'],
+            'followups_overdue' => (new FollowUpService())->openCounts($dean, $now->format('Y-m-d'))['sent_overdue'],
+            'at_risk'           => count($this->monitor->atRisk($ids)),
+        ] + $this->oversight($dean, $running, $now);
+    }
+
+    /**
+     * Overdue grading and quiet courses in the college's running sections, by department: the dean's card and
+     * the dean's "Needs you" (NeedsYou) both read them here.
+     *
+     * @param list<array{offering_id: int|string, department_id: int|string}> $running
+     *
+     * @return array{overdue_grading: list<array{id: int, name: string, count: int}>, inactive_courses: list<array{id: int, name: string, count: int}>}
+     */
+    public function oversight(User $dean, array $running, \DateTimeImmutable $now): array
+    {
         $thresholds = $this->defaults->thresholdsForUser($dean);
         $ids        = array_map(static fn (array $r): int => (int) $r['offering_id'], $running);
-
-        $signoff = (new GradeSignoffService())->counts($dean);
 
         // Work handed in at least this many days ago and still not graded is overdue.
         $overdueBefore = $now->modify('-' . $thresholds['overdueGradingDays'] . ' days')->format('Y-m-d H:i:s');
@@ -95,21 +117,18 @@ class DeanDashboardService
         $inactiveBySub = [];
 
         foreach ($running as $row) {
-            $id  = (int) $row['offering_id'];
+            $id         = (int) $row['offering_id'];
             $department = (int) $row['department_id'];
 
             $overdueBySub[$department]  = ($overdueBySub[$department] ?? 0) + ($overdue[$id] ?? 0);
             $inactiveBySub[$department] = ($inactiveBySub[$department] ?? 0) + (($last[$id] ?? null) === null || $last[$id] < $silentBefore ? 1 : 0);
         }
 
+        $names = $this->departmentNames($dean);
+
         return [
-            'overrides'         => (new GradeOverrideRequestService())->pendingCountForDean($dean),
-            'signoff_ready'     => $signoff['ready'],
-            'signoff_blocked'   => $signoff['blocked'],
-            'followups_overdue' => (new FollowUpService())->openCounts($dean, $now->format('Y-m-d'))['sent_overdue'],
-            'overdue_grading'   => $this->byDepartment($dean, $overdueBySub),
-            'inactive_courses'  => $this->byDepartment($dean, $inactiveBySub),
-            'at_risk'           => count($this->monitor->atRisk($ids)),
+            'overdue_grading'  => $this->byDepartment($names, $overdueBySub),
+            'inactive_courses' => $this->byDepartment($names, $inactiveBySub),
         ];
     }
 
@@ -150,19 +169,25 @@ class DeanDashboardService
         ];
     }
 
+    /** @return array<int, string> the college's departments, id => name (read once for both lists) */
+    private function departmentNames(User $dean): array
+    {
+        $college = $this->access->collegeFor($dean);
+
+        return $college === null ? [] : array_column(db_connect()->table('departments')->select(['id', 'name'])->where('college_id', (int) $college['college_id'])->get()->getResultArray(), 'name', 'id');
+    }
+
     /**
      * Counts per department as rows with the department's name, for the college's own
      * departments only.
      *
-     * @param array<int, int> $counts department id => count
+     * @param array<int, string> $names  DeanDashboardService::departmentNames
+     * @param array<int, int>    $counts department id => count
      *
      * @return list<array{id: int, name: string, count: int}>
      */
-    private function byDepartment(User $dean, array $counts): array
+    private function byDepartment(array $names, array $counts): array
     {
-        $college = $this->access->collegeFor($dean);
-        $names      = $college === null ? [] : array_column(db_connect()->table('departments')->select(['id', 'name'])->where('college_id', (int) $college['college_id'])->get()->getResultArray(), 'name', 'id');
-
         $rows = [];
 
         foreach ($counts as $id => $count) {

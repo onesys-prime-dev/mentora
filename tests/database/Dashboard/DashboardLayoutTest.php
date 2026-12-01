@@ -18,7 +18,7 @@ final class DashboardLayoutTest extends DatabaseTestCase
 {
     protected bool $isolateTests = true;
 
-    private const STUDENT = ['student:key-metrics', 'student:upcoming-tasks', 'student:my-courses', 'student:announcements', 'student:reminders'];
+    private const STUDENT = ['student:key-metrics', 'student:my-courses', 'student:announcements', 'student:reminders'];
 
     private function student(): User
     {
@@ -48,7 +48,7 @@ final class DashboardLayoutTest extends DatabaseTestCase
         DashboardLayout::apply($user, 'up', 'student:my-courses');
         DashboardLayout::apply($user, 'toggle', 'student:reminders');
 
-        $this->assertSame(['student:key-metrics', 'student:my-courses', 'student:upcoming-tasks', 'student:announcements'], DashboardLayout::for($user));
+        $this->assertSame(['student:my-courses', 'student:key-metrics', 'student:announcements'], DashboardLayout::for($user));
         $this->assertSame(['student:reminders'], DashboardLayout::hidden($user));
 
         DashboardLayout::apply($user, 'toggle', 'student:reminders');
@@ -80,8 +80,8 @@ final class DashboardLayoutTest extends DatabaseTestCase
         $user = model(UserModel::class)->findById((int) $user->id);
 
         $this->assertSame([
-            'instructor:teaching-load', 'instructor:grading-queue', 'instructor:at-risk-students', 'instructor:class-progress', 'instructor:content-status',
-            'student:reminders', 'student:key-metrics', 'student:upcoming-tasks', 'student:my-courses',
+            'instructor:teaching-load', 'instructor:class-progress',
+            'student:reminders', 'student:key-metrics', 'student:my-courses',
         ], DashboardLayout::for($user));
         $this->assertSame(['student:announcements'], DashboardLayout::hidden($user));
     }

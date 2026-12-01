@@ -72,15 +72,15 @@ final class DeanDashboardPageTest extends RouteTestCase
 
     public function testNoIconOnTheDashboardIsDrawnInWhite(): void
     {
-        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The college's rows and the rows of Needs Attention (this college has an override, a section and
-        // a quiet course waiting) all have icons, and the white ones among those registered must have been given a colour.
+        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The college's rows and
+        // the other cards all have icons, and the white ones among those registered must have been given a colour.
         $body = $this->page();
 
         $this->assertSame(1, preg_match('#<main.*?</main>#s', $body, $main), 'the page has its main content');
 
         preg_match_all('#<svg[^>]*class="([^"]*)"#', $main[0], $icons);
 
-        $this->assertGreaterThan(8, count($icons[1]), 'the snapshot and the attention rows are all drawn');
+        $this->assertGreaterThan(4, count($icons[1]), 'the cards are drawn');
 
         foreach ($icons[1] as $class) {
             $this->assertStringNotContainsString('text-white', $class, 'an icon drawn in white on a light card: ' . $class);
@@ -115,12 +115,12 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $body = $this->page();
 
+        // H8: the dean's card moved into Needs you; "holding up sign-off" waits until sign-off has begun (Phase 9 ruling).
         $this->assertStringContainsString('1 grade override to decide', $body);
-        $this->assertStringContainsString('1 section holding up sign-off', $body);
         $this->assertStringContainsString('1 quiet course', $body);
         $this->assertStringNotContainsString("You're all caught up", $body);
 
-        preg_match_all('/<a\s+class="[^"]*"\s+href="([^"]+)"\s+data-attention=/s', $body, $links);
+        preg_match_all('/<a\s+class="[^"]*"\s+href="([^"]+)"\s+data-needs-item/s', $body, $links);
 
         $this->assertNotEmpty($links[1], 'the attention items are links');
 

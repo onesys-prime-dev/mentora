@@ -84,7 +84,36 @@ final class HomeTest extends RouteTestCase
         $this->assertStringContainsString('data-home-needs', $body);
         $this->assertMatchesRegularExpression('/data-home-roles[^>]*>.*Student/s', $body);
         // The student's own widgets, drawn as the student.
-        $this->assertStringContainsString('<!-- pending tasks card -->', $body);
+        $this->assertStringContainsString('<!-- my courses -->', $body);
+    }
+
+    public function testDuplicateCardsAreGone(): void
+    {
+        // H2, H4, H5, H7, H8: Needs you is the one "to act on" list; these cards no longer exist.
+        $home = DeanFactory::college('DUPC', $this->institution);
+        $dean = DeanFactory::dean($this->institution, $home['college']);
+        $dean->addGroup('instructor', 'chairperson', 'student');
+        $body = $this->home($this->refetch($dean));
+
+        foreach (['<!-- pending tasks card -->', '<!-- grading queue -->', '<!-- at-risk students -->', '<!-- content status -->', '<!-- needs attention (chairperson) -->', '<!-- needs attention (dean) -->'] as $card) {
+            $this->assertStringNotContainsString($card, $body);
+        }
+    }
+
+    public function testASavedLayoutWithRemovedCardsStillRenders(): void
+    {
+        $teacher = PeopleFactory::person('instructor', 'Tea', 'Cher', null, $this->institution);
+        db_connect()->table('dashboard_layouts')->insert([
+            'user_id'    => $teacher->id,
+            'layout'     => json_encode(['order' => ['instructor:grading-queue', 'instructor:class-progress', 'instructor:teaching-load'], 'hidden' => ['instructor:content-status']]),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $body = $this->home($teacher);
+
+        $this->assertStringNotContainsString('data-widget-error', $body);
+        $this->assertStringNotContainsString('<!-- grading queue -->', $body);
+        $this->assertNotSame([], $this->layoutKeys($this->editHome($teacher)));
     }
 
     public function testThreeRolesInRankOrder(): void
@@ -112,7 +141,7 @@ final class HomeTest extends RouteTestCase
         $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-section="parent"]')->length);
 
         // Each section is drawn as its own role: the instructor's links go to the instructor area.
-        $this->assertStringContainsString('<!-- grading queue -->', $body);
+        $this->assertStringContainsString('<!-- teaching load -->', $body);
         // A parent linked to nobody sees why, in the parent section.
         $this->assertSame(1, $x->query('//*[@data-home-section="parent"]//*[@data-home-blocked][contains(., "You are not linked to a student yet")]')->length);
     }
@@ -387,7 +416,7 @@ final class HomeTest extends RouteTestCase
         $keys = $this->layoutKeys($body);
 
         // The college strip prints nothing without posts, so it has no card to edit.
-        $this->assertSame(['student:key-metrics', 'student:upcoming-tasks', 'student:my-courses', 'student:announcements', 'student:reminders'], $keys);
+        $this->assertSame(['student:key-metrics', 'student:my-courses', 'student:announcements', 'student:reminders'], $keys);
 
         foreach ($keys as $key) {
             foreach (['Hide', 'Move up', 'Move down'] as $label) {
@@ -417,7 +446,7 @@ final class HomeTest extends RouteTestCase
         $this->assertStringNotContainsString('<!-- reminders -->', $this->home($student), 'a hidden card is not on the home');
 
         $body = $this->editHome($student);
-        $this->assertSame(['student:key-metrics', 'student:my-courses', 'student:upcoming-tasks', 'student:announcements', 'student:reminders'], $this->layoutKeys($body));
+        $this->assertSame(['student:my-courses', 'student:key-metrics', 'student:announcements', 'student:reminders'], $this->layoutKeys($body));
         $x = $this->xpath($body);
         $this->assertSame(1, $x->query("//*[@data-layout-key='student:reminders'][@data-layout-hidden]//button[normalize-space(.)='Show']")->length, 'edit mode lists it with Show');
         $this->assertSame(1, $x->query("//*[@data-layout-key='student:reminders']//*[@data-status-badge][normalize-space(.)='Hidden']")->length);
@@ -504,9 +533,9 @@ final class HomeTest extends RouteTestCase
     {
         $x = $this->xpath($this->editHome(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution)));
 
-        // The title the card shows ("Pending Tasks"), not one made from its key ("Upcoming tasks").
-        $this->assertSame(1, $x->query("//*[@data-layout-key='student:upcoming-tasks']//button[@aria-label='Hide: Pending Tasks (Student)']")->length);
-        $this->assertSame(0, $x->query("//*[@aria-label='Hide: Upcoming tasks (Student)']")->length);
+        // The title the card shows ("My Courses"), not one made from its key ("My courses").
+        $this->assertSame(1, $x->query("//*[@data-layout-key='student:my-courses']//button[@aria-label='Hide: My Courses (Student)']")->length);
+        $this->assertSame(0, $x->query("//*[@aria-label='Hide: My courses (Student)']")->length);
         // A card with no title of its own keeps the name from its key.
         $this->assertSame(1, $x->query("//*[@data-layout-key='student:key-metrics']//button[@aria-label='Hide: Key metrics (Student)']")->length);
     }

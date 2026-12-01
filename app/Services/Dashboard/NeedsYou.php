@@ -7,16 +7,22 @@ namespace App\Services\Dashboard;
 use App\Models\Assignments\ChairpersonAssignmentModel;
 use App\Models\Assignments\InstructorAssignmentModel;
 use App\Models\Courses\OfferingDetail;
+use App\Models\Learning\CourseModuleModel;
+use App\Models\Learning\LearningItemModel;
+use App\Models\Learning\LearningUnitModel;
 use App\Services\Auth\RolesHeld;
 use App\Services\Calendar\CalendarEventService;
 use App\Services\Courses\ChairpersonReviewService;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\DeanAttentionRules;
+use App\Services\Courses\DeanDashboardService;
 use App\Services\Courses\FollowUpService;
 use App\Services\Courses\Grades\GradeOverrideRequestService;
 use App\Services\Courses\Grades\GradeSignoffService;
 use App\Services\Courses\Grades\OverrideApprovalFilters;
 use App\Services\Courses\RosterRiskService;
+use App\Services\Courses\UngradedWork;
+use App\Services\Institutions\AcademicDefaults;
 use App\Services\Navigation\PageBlocks;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Parents\ParentAccessService;
@@ -28,7 +34,7 @@ use CodeIgniter\Shield\Entities\User;
 /**
  * "Needs you" on the one home (D13, D22): what waits on this person across every role they hold, ranked.
  * Tier 1 someone waits on you (approvals, endorsements, sign-offs, chairperson changes to review, follow-ups
- * sent to you; your own requests at your own step too, D32); tier 2 your own deadlines within the week;
+ * sent to you; your own requests at your own step too, D32); tier 2 your own deadlines within the week (and a student's overdue work, OVERDUE_DAYS);
  * tier 3 heads-up (students at risk, child alerts, one notice per role you hold but cannot use).
  * Within a tier: deadline (none last), then age (oldest first). Each source is read once per role through
  * the service its own page uses, with the role passed in, never per row.
@@ -43,6 +49,9 @@ final class NeedsYou
     public const EMPTY = "You're all caught up";
 
     public const DEADLINE_DAYS = 7;
+
+    /** How long a student's overdue work, not handed in, stays in the list. */
+    public const OVERDUE_DAYS = 14;
 
     /** How long the launcher's badge counts are kept (cachedCounts). */
     public const CACHE_TTL = 60;
@@ -79,7 +88,7 @@ final class NeedsYou
      *
      * @return array{items: list<array<string, mixed>>, total: int, counts: array<string, int>}
      */
-    public static function shared(User $user, ?int $deanAtRisk = null): array
+    public static function shared(User $user, ?array $deanFacts = null): array
     {
         // Keyed by the request object, so the entry dies with the request (no id reuse across requests).
         self::$shared ??= new \WeakMap();
@@ -87,7 +96,7 @@ final class NeedsYou
         $byUser  = self::$shared[$request] ?? [];
 
         if (! isset($byUser[(int) $user->id])) {
-            $items                   = self::all($user, $deanAtRisk);
+            $items                   = self::all($user, $deanFacts);
             $byUser[(int) $user->id] = ['items' => $items, 'total' => count($items), 'counts' => self::countsOf($items)];
             self::$shared[$request]  = $byUser;
         }
@@ -169,8 +178,8 @@ final class NeedsYou
     }
 
     /** @return list<array<string, mixed>> */
-    /** @param int|null $deanAtRisk the dean's at-risk count when the caller already has it (the home's dean card) */
-    private static function all(User $user, ?int $deanAtRisk = null): array
+    /** @param array<string, mixed>|null $deanFacts DeanDashboardService::facts() when the caller already has them (the home's dean card) */
+    private static function all(User $user, ?array $deanFacts = null): array
     {
         $held  = RolesHeld::for($user);
         $items = [];
@@ -180,7 +189,7 @@ final class NeedsYou
         if (in_array('dean', $held, true)) {
             $items = array_merge($items, (new DeanAccessService())->collegeFor($user) === null
                 ? [self::item(3, 'dean', 'You are not assigned to a college yet', "Your institution's administrator assigns a dean to a college.", site_url('/') . '#home-section-dean', null, '', 'home', 0)]
-                : self::dean($user, $deanAtRisk));
+                : self::dean($user, $deanFacts));
         }
 
         if (in_array('chairperson', $held, true)) {
@@ -201,7 +210,12 @@ final class NeedsYou
 
         if (in_array('instructor', $held, true) && PageBlocks::allows($user, 'grades', 'my-sections', 'instructor')) {
             $sections = (new InstructorAssignmentModel())->retrieveInstructorSections((int) $user->id);
-            $items    = array_merge($items, self::atRisk('instructor', array_column($sections, 'offering_id'), 'Behind or silent in your sections.', PageBlocks::urlFor('grades', 'instructor'), 'grades'));
+            $items    = array_merge(
+                $items,
+                self::atRisk('instructor', array_column($sections, 'offering_id'), 'Behind or silent in your sections.', PageBlocks::urlFor('grades', 'instructor'), 'grades'),
+                self::grading($sections),
+                self::drafts($sections),
+            );
         }
 
         // The parent area asks children.view (its route group, and the Grades child tabs).
@@ -212,8 +226,12 @@ final class NeedsYou
         return self::sort($items);
     }
 
-    /** @return list<array<string, mixed>> */
-    private static function dean(User $user, ?int $atRisk): array
+    /**
+     * @param array<string, mixed>|null $facts DeanDashboardService::facts() when the home already has them
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function dean(User $user, ?array $facts): array
     {
         $items = [];
 
@@ -224,7 +242,22 @@ final class NeedsYou
 
         if (PageBlocks::allows($user, 'signoff', 'college', 'dean')) {
             $programIds = (new DeanAccessService())->programIds($user);
-            $items      = array_merge($items, self::signoff('dean', (new GradeSignoffService())->countsFor($programIds)));
+            $counts     = (new GradeSignoffService())->countsFor($programIds);
+            $items      = array_merge($items, self::signoff('dean', $counts));
+
+            // Mid-term every running section is "not finalized": only once sign-off has begun is that a heads-up,
+            // else it would never leave the list.
+            if ($counts['blocked'] > 0 && $counts['ready'] + $counts['signed_off'] > 0) {
+                $items[] = self::item(3, 'dean', DeanAttentionRules::count($counts['blocked'], 'section') . ' holding up sign-off', 'Grades not finalized yet, or a request still open.', (string) PageBlocks::urlFor('signoff', 'dean'), null, '', 'signoff', $counts['blocked']);
+            }
+        }
+
+        if (PageBlocks::urlFor('followups', 'dean') !== null) {
+            $overdue = (int) ($facts['followups_overdue'] ?? (new FollowUpService())->openCounts($user, date('Y-m-d'))['sent_overdue']);
+
+            if ($overdue > 0) {
+                $items[] = self::item(3, 'dean', DeanAttentionRules::count($overdue, 'follow-up') . ($overdue === 1 ? ' is' : ' are') . ' overdue', 'Past the day you asked for an answer.', site_url('follow-ups') . '?tab=dean&status=overdue', null, '', 'follow-ups', $overdue);
+            }
         }
 
         $review = (new ChairpersonReviewService())->pendingCount($user);
@@ -241,13 +274,21 @@ final class NeedsYou
         // sections are 'completed', so this grows with what runs now, not with the college's history.
         $url = site_url('monitor?tab=college') . '#risk-heading';
 
-        if ($atRisk !== null) {
-            return array_merge($items, $atRisk === 0 ? [] : [self::item(3, 'dean', DeanAttentionRules::count($atRisk, 'student') . ' at risk', 'Behind or silent across the college.', $url, null, '', 'monitor', $atRisk)]);
+        if ($facts !== null) {
+            $atRisk = (int) $facts['at_risk'];
+            $items  = array_merge($items, $atRisk === 0 ? [] : [self::item(3, 'dean', DeanAttentionRules::count($atRisk, 'student') . ' at risk', 'Behind or silent across the college.', $url, null, '', 'monitor', $atRisk)]);
+        } else {
+            $running = OfferingDetail::runningDepartments((new DeanAccessService())->programIds($user));
+            $facts   = (new DeanDashboardService())->oversight($user, $running, new \DateTimeImmutable());
+            $items   = array_merge($items, self::atRisk('dean', array_column($running, 'offering_id'), 'Behind or silent across the college.', $url, 'monitor'));
         }
 
-        $running = OfferingDetail::idsInPrograms((new DeanAccessService())->programIds($user), 'active');
+        // Overdue grading and quiet courses, one line per department, worded as the dean's card worded them.
+        foreach (DeanAttentionRules::items(['overdue_grading' => $facts['overdue_grading'], 'inactive_courses' => $facts['inactive_courses']]) as $rule) {
+            $items[] = self::item(3, 'dean', $rule['title'], $rule['detail'], (string) $rule['url'], null, '', 'monitor', (int) $rule['count']);
+        }
 
-        return array_merge($items, self::atRisk('dean', $running, 'Behind or silent across the college.', $url, 'monitor'));
+        return $items;
     }
 
     /** @return list<array<string, mixed>> */
@@ -264,8 +305,30 @@ final class NeedsYou
         }
 
         $sections = (new ChairpersonAssignmentModel())->retrieveChairedCourseOfferings((int) $user->id);
+        $ids      = array_values(array_unique(array_map('intval', array_column($sections, 'offering_id'))));
+        $url      = PageBlocks::urlFor('monitor', 'chairperson');
+        $items    = array_merge($items, self::atRisk('chairperson', $ids, 'Behind or silent in your program.', $url, 'monitor'));
 
-        return array_merge($items, self::atRisk('chairperson', array_column($sections, 'offering_id'), 'Behind or silent in your program.', PageBlocks::urlFor('monitor', 'chairperson'), 'monitor'));
+        if ($ids === [] || $url === null) {
+            return $items;
+        }
+
+        // The dean's definitions (DeanDashboardService::oversight) over the chaired running sections, one line each.
+        $days    = (new AcademicDefaults())->thresholdsForUser($user);
+        $overdue = array_sum(UngradedWork::countByOffering($ids, date('Y-m-d H:i:s', strtotime('-' . $days['overdueGradingDays'] . ' days'))));
+        $last    = (new CourseModuleModel())->retrieveLastActivityByOffering($ids);
+        $silent  = date('Y-m-d H:i:s', strtotime('-' . $days['inactiveDays'] . ' days'));
+        $quiet   = count(array_filter($ids, static fn (int $id): bool => ($last[$id] ?? null) === null || $last[$id] < $silent));
+
+        if ($overdue > 0) {
+            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($overdue, 'piece') . ' of work overdue for grading', 'Handed in over ' . $days['overdueGradingDays'] . ' days ago and not graded yet.', $url, null, '', 'monitor', $overdue);
+        }
+
+        if ($quiet > 0) {
+            $items[] = self::item(3, 'chairperson', DeanAttentionRules::count($quiet, 'quiet course'), 'No recent activity in your program.', $url, null, '', 'monitor', $quiet);
+        }
+
+        return $items;
     }
 
     /** @return list<array<string, mixed>> */
@@ -282,6 +345,67 @@ final class NeedsYou
             $service    = new GradeSignoffService();
             $programIds = $service->adminProgramIds($user);
             $items      = array_merge($items, $programIds === [] ? [] : self::signoff('institutional_admin', $service->countsFor($programIds)));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Work handed in and waiting on the instructor, one item per assessment (H4): "Quiz 2: 24 to grade".
+     *
+     * @param list<array<string, mixed>> $sections InstructorAssignmentModel::retrieveInstructorSections
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function grading(array $sections): array
+    {
+        $byId  = array_column($sections, null, 'offering_id');
+        $items = [];
+
+        foreach (UngradedWork::byAssessment(array_map('intval', array_keys($byId))) as $row) {
+            $section = $byId[$row['offering_id']];
+            $days    = max(0, (int) floor((time() - strtotime($row['oldest'])) / 86400));
+            $wait    = $days === 0 ? 'handed in today' : 'oldest waiting ' . $days . ' day' . ($days === 1 ? '' : 's');
+            $url     = site_url('instructor/courses/' . $row['offering_id'] . '/' . url_title((string) $section['course_title'], '-', true) . '/grades?assessment=' . $row['assessment_id'] . '&grade=1');
+            $items[] = self::item(1, 'instructor', $row['title'] . ': ' . $row['waiting'] . ' to grade', $section['course_code'] . ' ' . $section['section_code'] . ' · ' . $wait, $url, null, $row['oldest'], 'grades', $row['waiting']);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Draft modules, units and items in the instructor's running sections, one heads-up per section (H5): a draft
+     * written ahead is not urgent, but a running course still holding drafts is worth a look.
+     *
+     * @param list<array<string, mixed>> $sections InstructorAssignmentModel::retrieveInstructorSections
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function drafts(array $sections): array
+    {
+        $ids = array_map('intval', array_column($sections, 'offering_id'));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $counts = [];
+
+        foreach ([new CourseModuleModel(), new LearningUnitModel(), new LearningItemModel()] as $model) {
+            foreach ($model->retrieveDrafts($ids) as $row) {
+                $counts[(int) $row['offering_id']] = ($counts[(int) $row['offering_id']] ?? 0) + 1;
+            }
+        }
+
+        $items = [];
+
+        foreach ($sections as $section) {
+            $n = $counts[(int) $section['offering_id']] ?? 0;
+
+            if ($n > 0) {
+                $url     = site_url('instructor/courses/' . $section['offering_id'] . '/' . url_title((string) $section['course_title'], '-', true) . '/modules');
+                $items[] = self::item(3, 'instructor', DeanAttentionRules::count($n, 'item') . ' still unpublished', $section['course_code'] . ' ' . $section['section_code'] . ' · ' . $section['course_title'], $url, null, '', 'courses', $n);
+            }
         }
 
         return $items;
@@ -362,7 +486,9 @@ final class NeedsYou
      */
     private static function deadlines(User $user, string $role): array
     {
-        $calendar = (new CalendarEventService())->forRange($user, date('Y-m-d H:i:s'), date('Y-m-d 23:59:59', strtotime('+' . self::DEADLINE_DAYS . ' days')), $role);
+        // A student's work stays while overdue and not handed in, for OVERDUE_DAYS (the Pending tasks card listed it, H2).
+        $from     = $role === 'student' ? date('Y-m-d 00:00:00', strtotime('-' . self::OVERDUE_DAYS . ' days')) : date('Y-m-d H:i:s');
+        $calendar = (new CalendarEventService())->forRange($user, $from, date('Y-m-d 23:59:59', strtotime('+' . self::DEADLINE_DAYS . ' days')), $role);
         $events   = array_values(array_filter($calendar['events'], static fn (array $e): bool => $e['kind'] === 'assessment'));
 
         if ($events === []) {

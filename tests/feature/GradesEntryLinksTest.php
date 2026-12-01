@@ -13,7 +13,7 @@ use Tests\Support\RouteTestCase;
 
 /**
  * The ways into the Grades page (spec §10, phase 5 decisions) and back: each course's Grades tab, the parent's
- * course tab, the Grades tile, the dashboard's grading-queue and at-risk cards, and Monitor Program / Monitor College with
+ * course tab, the Grades tile, and Monitor Program / Monitor College with
  * their back links. Each link carries the term the page it leaves shows, and none is drawn for someone whose
  * Grades page would not open for them.
  *
@@ -199,80 +199,6 @@ final class GradesEntryLinksTest extends RouteTestCase
         $this->assertSame('All grades →', $this->text($x, 'data-all-grades'));
     }
 
-    // ---- the dashboard's cards ----
-
-    /** @return list<array<string, mixed>> */
-    private function queue(): array
-    {
-        return [['assessment_id' => 5, 'offering_id' => $this->offering, 'slug' => 'course', 'course_code' => 'GEL101', 'section_code' => 'A', 'title' => 'Quiz 1', 'type' => 'quiz', 'ungraded' => 3, 'submitted' => 4, 'waiting_days' => 2]];
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function atRisk(): array
-    {
-        return [['offering_id' => $this->offering, 'slug' => 'course', 'student_id' => 9, 'name' => 'Ada Lovelace', 'section' => 'GEL101-A', 'last_active' => 'today', 'progress' => 10, 'reason' => 'behind']];
-    }
-
-    private function card(string $partial, User $as, array $data): DOMXPath
-    {
-        auth()->logout();
-        $this->loggedInAs($as);
-
-        return $this->xpath(view('pages/dashboard/partials/' . $partial, ['user' => $as, 'data' => $data], ['saveData' => false]));
-    }
-
-    public function testTheInstructorsGradingQueueSeesAllInToGrade(): void
-    {
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-        $x       = $this->card('grading-queue', $teacher, ['queue' => $this->queue()]);
-
-        $this->assertSame([site_url('grades?tab=my-sections&sub=to-grade')], $this->hrefs($x, 'data-see-all'));
-        $this->assertSame('See all', $this->text($x, 'data-see-all'));
-    }
-
-    public function testTheInstructorsAtRiskCardSeesAllInAtRisk(): void
-    {
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-        $x       = $this->card('at-risk-students', $teacher, ['students' => $this->atRisk()]);
-
-        $this->assertSame([site_url('grades?tab=my-sections&sub=at-risk')], $this->hrefs($x, 'data-see-all'));
-        $this->assertSame('See all', $this->text($x, 'data-see-all'));
-    }
-
-    public function testTheAtRiskCardShowsAnAvatarNotThePlaceholder(): void
-    {
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-        $x       = $this->card('at-risk-students', $teacher, ['students' => $this->atRisk()]);
-
-        $this->assertSame(1, $x->query('//*[@data-avatar]')->length);
-        $this->assertSame(0, $x->query('//img[contains(@src, "placeholder/profile.png")]')->length);
-    }
-
-    public function testAnEmptyCardHasNothingToSeeAll(): void
-    {
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-
-        $this->assertSame([], $this->hrefs($this->card('grading-queue', $teacher, ['queue' => []]), 'data-see-all'));
-        $this->assertSame([], $this->hrefs($this->card('at-risk-students', $teacher, ['students' => []]), 'data-see-all'));
-    }
-
-    public function testNoSeeAllWhereTheInstructorsGradesPageIsNotTheirs(): void
-    {
-        // A chairperson acting as chairperson would be sent to a page that is not the instructor's.
-        $chair = DeanFactory::chair($this->department);
-
-        $this->assertSame([], $this->hrefs($this->card('grading-queue', $chair, ['queue' => $this->queue()]), 'data-see-all'));
-        $this->assertSame([], $this->hrefs($this->card('at-risk-students', $chair, ['students' => $this->atRisk()]), 'data-see-all'));
-    }
-
-    public function testNoSeeAllWithoutCoursesViewForTheInstructor(): void
-    {
-        $this->clear('instructor', 'courses.view');
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-
-        $this->assertSame([], $this->hrefs($this->card('grading-queue', $teacher, ['queue' => $this->queue()]), 'data-see-all'));
-    }
-
     // ---- the Grades tile and following a link (D26: one page, a tab per role) ----
 
     public function testEachRolesGradesTileOpensItsTabOfTheOnePage(): void
@@ -311,17 +237,6 @@ final class GradesEntryLinksTest extends RouteTestCase
         $x = $this->page('grades?tab=children');
 
         $this->assertSame(1, $x->query("//*[@data-grades-row][@data-offering-id='{$this->offering}']")->length, "the child's grades");
-    }
-
-    public function testFollowingTheGradingQueuesSeeAllOpensToGradeOnTheOnePage(): void
-    {
-        $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
-        CourseFactory::assignInstructor($this->offering, $teacher);
-        $href = $this->hrefs($this->card('grading-queue', $teacher, ['queue' => $this->queue()]), 'data-see-all')[0];
-
-        $x = $this->page('grades' . substr($href, strlen(site_url('grades'))));
-
-        $this->assertSame(['to-grade'], array_map(static fn (DOMElement $a): string => $a->getAttribute('data-grades-sub'), iterator_to_array($x->query("//a[@data-grades-sub][@aria-current='page']"))));
     }
 
     // ---- Monitor (its Program and College tabs) and back ----

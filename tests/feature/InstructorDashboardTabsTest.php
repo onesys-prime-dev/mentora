@@ -21,12 +21,9 @@ final class InstructorDashboardTabsTest extends RouteTestCase
     private const HEADING = '//span[contains(concat(" ",@class," ")," text-xl ")][normalize-space()="%s"]';
 
     private const WIDGETS = [
-        'grading-queue'    => 'Grading Queue',
-        'at-risk-students' => 'Needs Your Attention',
         'profile-card'     => '//*[@data-home-profile]',
         'teaching-load'    => 'Teaching Load',
         'class-progress'   => 'Class Progress',
-        'content-status'   => 'Unpublished',
     ];
 
     protected function setUp(): void
@@ -100,7 +97,7 @@ final class InstructorDashboardTabsTest extends RouteTestCase
 
         $copy = [
             'needs'      => ["You're all caught up"],
-            'instructor' => ['Nothing to grade', "Everyone's on track", 'Nothing to measure yet', "Everything's published"],
+            'instructor' => ['Nothing to measure yet'],
         ];
 
         foreach ($copy as $tab => $lines) {
@@ -123,38 +120,5 @@ final class InstructorDashboardTabsTest extends RouteTestCase
         // Its tab is in ChairpersonDashboardTabsTest.
         $this->assertSame(0, $x->query('//*[@data-phone-tab="instructor"]')->length);
         $this->assertSame(0, $x->query('//*[@data-phone-panel="instructor"]')->length);
-    }
-
-    public function testTheGradingQueueAndAtRiskListsCapAtFiveBelowLgWithViewAll(): void
-    {
-        $teacher = CourseFactory::user('instructor');
-        CourseFactory::assignInstructor(CourseFactory::offering(), $teacher);
-        $this->loggedInAs($teacher);
-
-        $queue = array_map(static fn ($i) => [
-            'offering_id' => 1, 'slug' => 'c', 'assessment_id' => $i, 'course_code' => 'IT1', 'section_code' => 'A', 'title' => "Q{$i}",
-            'type' => 'quiz', 'ungraded' => 2, 'submitted' => 4, 'waiting_days' => 1,
-        ], range(1, 6));
-        $students = array_map(static fn ($i) => [
-            'offering_id' => 1, 'slug' => 'c', 'student_id' => $i, 'name' => "S{$i}", 'reason' => 'behind',
-            'section' => 'A', 'last_active' => 'today', 'progress' => 10,
-        ], range(1, 6));
-
-        $cases = [
-            ['grading-queue', ['queue' => $queue], 'data-queue-row', 'to-grade'],
-            ['at-risk-students', ['students' => $students], 'data-at-risk-row', 'at-risk'],
-        ];
-
-        foreach ($cases as [$partial, $data, $row, $tab]) {
-            $x = $this->xpath(view('pages/dashboard/partials/' . $partial, ['user' => $teacher, 'data' => $data], ['saveData' => false]));
-
-            $hidden = array_map(static fn ($el) => str_contains(' ' . $el->getAttribute('class') . ' ', ' max-lg:hidden '), iterator_to_array($x->query("//*[@{$row}]")));
-            $this->assertSame([false, false, false, false, false, true], $hidden, $partial);
-
-            $all = $x->query('//a[@data-view-all]');
-            $this->assertSame(1, $all->length, $partial);
-            $this->assertSame(site_url('grades?tab=my-sections&sub=' . $tab), $all->item(0)->getAttribute('href'));
-            $this->assertStringContainsString('lg:hidden', $all->item(0)->getAttribute('class'));
-        }
     }
 }

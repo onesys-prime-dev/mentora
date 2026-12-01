@@ -169,4 +169,30 @@ final class OfferingDetail
 
         return array_map('intval', array_column($builder->get()->getResultArray(), 'id'));
     }
+
+    /**
+     * The running ('active') sections of these programs with their department, ids only (no per-row subqueries):
+     * what the dean's oversight counts by department.
+     *
+     * @param list<int> $programIds
+     *
+     * @return list<array{offering_id: int, department_id: int}>
+     */
+    public static function runningDepartments(array $programIds): array
+    {
+        $programIds = array_values(array_unique(array_filter(array_map('intval', $programIds))));
+
+        if ($programIds === []) {
+            return [];
+        }
+
+        $rows = db_connect()->table('course_offerings')->select(['course_offerings.id AS offering_id', 'programs.department_id'])
+            ->join('courses', 'courses.id = course_offerings.course_id')
+            ->join('programs', 'programs.id = courses.program_id')
+            ->whereIn('programs.id', $programIds)
+            ->where('course_offerings.status', 'active')
+            ->get()->getResultArray();
+
+        return array_map(static fn (array $r): array => ['offering_id' => (int) $r['offering_id'], 'department_id' => (int) $r['department_id']], $rows);
+    }
 }

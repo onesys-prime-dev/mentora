@@ -21,7 +21,6 @@ final class StudentDashboardTabsTest extends RouteTestCase
 
     private const WIDGETS = [
         'key-metrics'    => '//main//span[normalize-space()="Courses Enrolled"]',
-        'upcoming-tasks' => 'Pending Tasks',
         'reminders'      => 'Reminders',
         'profile-card'   => '//main//*[@data-home-profile]',
         'my-courses'     => 'My Courses',
@@ -105,7 +104,8 @@ final class StudentDashboardTabsTest extends RouteTestCase
 
         $this->assertTabs($x, needsDot: true);
         $this->assertEveryWidgetInItsPanel($x);
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="student"]//*[@data-task-row][contains(.,"Missed")]')->length);
+        // H2: overdue work not handed in waits in Needs you (the Pending tasks card is gone).
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"]//*[@data-needs-item][contains(.,"Missed")][contains(.,"Overdue")]')->length);
         $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"]//*[@data-needs-item][contains(.,"Soon")]')->length, 'a deadline this week waits in Needs you');
     }
 
@@ -118,7 +118,7 @@ final class StudentDashboardTabsTest extends RouteTestCase
 
         $copy = [
             'needs'   => ["You're all caught up"],
-            'student' => ['Nothing pending right now', "You're all caught up", 'All caught up', 'No courses yet', 'No announcements'],
+            'student' => ["You're all caught up", 'All caught up', 'No courses yet', 'No announcements'],
         ];
 
         foreach ($copy as $tab => $lines) {

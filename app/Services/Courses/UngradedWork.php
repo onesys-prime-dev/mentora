@@ -43,4 +43,39 @@ final class UngradedWork
 
         return $counts;
     }
+
+    /**
+     * The same work per assessment, one query: what an instructor's "Needs you" lists ("Quiz 2: 24 to grade").
+     * An archived assessment is left out, as the Grading queue left it out. Oldest first.
+     *
+     * @param list<int> $offeringIds
+     *
+     * @return list<array{assessment_id: int, offering_id: int, title: string, waiting: int, oldest: string}>
+     */
+    public static function byAssessment(array $offeringIds): array
+    {
+        if ($offeringIds === []) {
+            return [];
+        }
+
+        $rows = db_connect()->table('assessment_submissions s')
+            ->select(['a.id AS assessment_id', 'cm.offering_id', 'a.title', 'COUNT(*) AS waiting', 'MIN(s.submitted_at) AS oldest'], false)
+            ->join('assessments a', 'a.id = s.assessment_id')
+            ->join('course_modules cm', 'cm.id = a.module_id')
+            ->whereIn('cm.offering_id', $offeringIds)
+            ->where('s.submitted_at IS NOT NULL', null, false)
+            ->where('s.is_graded', 0)
+            ->where('a.status !=', 'Archived')
+            ->groupBy(['a.id', 'cm.offering_id', 'a.title'])
+            ->orderBy('oldest', 'ASC')
+            ->get()->getResultArray();
+
+        return array_map(static fn (array $r): array => [
+            'assessment_id' => (int) $r['assessment_id'],
+            'offering_id'   => (int) $r['offering_id'],
+            'title'         => (string) $r['title'],
+            'waiting'       => (int) $r['waiting'],
+            'oldest'        => (string) $r['oldest'],
+        ], $rows);
+    }
 }

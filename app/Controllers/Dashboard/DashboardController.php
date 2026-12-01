@@ -34,17 +34,17 @@ class DashboardController extends BaseController
     /** How many "Needs you" items the home shows; the rest are on /needs-you. */
     public const NEEDS_LIMIT = 7;
 
-    /** The dean card's at-risk count, handed to "Needs you" so the college's roster is read once on the home. */
-    private ?int $deanAtRisk = null;
+    /** The dean card's facts (DeanDashboardService::facts), handed to "Needs you" so the college is read once on the home. */
+    private ?array $deanFacts = null;
 
     /**
      * Each role's widgets on the home: partial => DashboardService slug, the first one its lead (the rail for the
      * top role). No quick access: the header's launcher carries every tool (D23).
      */
     public const WIDGETS = [
-        'student'     => ['key-metrics' => 'key-metrics', 'upcoming-tasks' => 'upcoming-tasks', 'my-courses' => 'my-courses', 'announcements' => 'announcements', 'reminders' => 'reminders'],
-        'instructor'  => ['teaching-load' => 'teaching-load', 'grading-queue' => 'grading-queue', 'at-risk-students' => 'at-risk-students', 'class-progress' => 'class-progress', 'content-status' => 'content-status'],
-        'chairperson' => ['chairperson/program-snapshot' => 'program-snapshot', 'chairperson/needs-attention' => 'needs-attention', 'chairperson/instructor-workload' => 'instructor-workload', 'chairperson/announcements' => 'announcements', 'chairperson/audit-highlights' => 'audit-highlights'],
+        'student'     => ['key-metrics' => 'key-metrics', 'my-courses' => 'my-courses', 'announcements' => 'announcements', 'reminders' => 'reminders'],
+        'instructor'  => ['teaching-load' => 'teaching-load', 'class-progress' => 'class-progress'],
+        'chairperson' => ['chairperson/program-snapshot' => 'program-snapshot', 'chairperson/instructor-workload' => 'instructor-workload', 'chairperson/announcements' => 'announcements', 'chairperson/audit-highlights' => 'audit-highlights'],
     ];
 
     /** The section names (and phone tabs): the role's label, the administrator's section is "Institution" (D8). */
@@ -82,7 +82,7 @@ class DashboardController extends BaseController
             $sections[$role] = $this->arrange($role, $widgets, $order, $hidden, $editing);
         }
 
-        $needs = NeedsYou::shared($user, $this->deanAtRisk);
+        $needs = NeedsYou::shared($user, $this->deanFacts);
 
         return view('pages/home/index', [
             'title'         => 'Home',
@@ -237,11 +237,10 @@ class DashboardController extends BaseController
         }
 
         $college          = $overview['college']['name'];
-        $this->deanAtRisk = $overview['at_risk'];
+        $this->deanFacts = $overview['facts'];
 
         return [
             ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => ['name' => $college] + $overview['snapshot']],
-            ['partial' => 'pages/dashboard/partials/dean/needs-attention', 'data' => ['items' => $overview['attention']]],
             ['partial' => 'pages/dashboard/partials/dean/chairperson-activity', 'data' => $overview['chairperson_activity']],
             ['partial' => 'pages/dashboard/partials/dean/announcements', 'data' => ['posts' => $overview['announcements']]],
         ];

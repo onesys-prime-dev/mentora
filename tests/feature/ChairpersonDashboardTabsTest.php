@@ -18,7 +18,6 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
 {
     /** Each widget, found by the comment its partial opens with. */
     private const WIDGETS = [
-        'needs-attention'     => 'needs attention (chairperson)',
         'program-snapshot'    => 'program snapshot (chairperson)',
         'instructor-workload' => 'instructor workload (chairperson)',
         'announcements'       => 'announcements (chairperson)',
@@ -85,9 +84,9 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
         $this->assertSame(0, $x->query('//*[@data-college-strip]')->length);
     }
 
-    public function testAQuietCourseIsListedInTheChairpersonsNeedsAttention(): void
+    public function testAQuietCourseIsListedInTheChairpersonsNeedsYou(): void
     {
-        // A section in the chair's department with no activity at all is a quiet course: one Needs Attention item.
+        // A section in the chair's department with no activity at all is a quiet course: one Needs you heads-up (H7).
         $offering   = CourseFactory::offering();
         $department = (int) db_connect()->table('course_offerings co')->select('programs.department_id')
             ->join('courses', 'courses.id = co.course_id')->join('programs', 'programs.id = courses.program_id')
@@ -95,7 +94,7 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
 
         $x = $this->dashboard(DeanFactory::chair($department));
 
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="chairperson"]//span[normalize-space()="1 item"]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="needs"]//*[@data-needs-item][@data-needs-role="chairperson"][contains(., "1 quiet course")]')->length);
         $this->assertSame(0, $x->query('//button[@data-phone-tab="chairperson"]//*[@data-phone-tab-dot]')->length, 'the dot is for Needs you only');
     }
 

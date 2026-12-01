@@ -62,6 +62,8 @@ final class NeedsYouTest extends DatabaseTestCase
 
         CourseFactory::assignInstructor($this->it312, $this->mara);
         $this->module = CourseFactory::module($this->it312);
+        // A course being taught has a recent edit (the factory leaves updated_at empty, which reads as a quiet course).
+        db_connect()->table('course_modules')->where('id', $this->module)->update(['updated_at' => date('Y-m-d H:i:s')]);
 
         // Two students who have done nothing of what is published: at risk.
         CourseFactory::items(CourseFactory::unit($this->module), [['title' => 'One'], ['title' => 'Two']]);
@@ -283,6 +285,10 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->mara->addGroup('chairperson');
         $this->mara = model(UserModel::class)->findById($this->mara->id);
 
+        // A second running section Mara teaches (the calendar asks per course: measured before, not as growth).
+        $second = DeanFactory::offering($this->program, $this->term, 'IT313');
+        CourseFactory::assignInstructor($second, $this->mara);
+
         $cold   = $this->queriesOf(fn () => NeedsYou::for($this->mara)); // also warms the per-request caches (groups, permission matrix, settings)
         $before = $this->queriesOf(fn () => NeedsYou::for($this->mara));
 
@@ -292,12 +298,17 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assessmentDue('+2 days', 'Lab 5');
         CourseFactory::enroll($this->it312, PeopleFactory::person('student', 'Stu', 'Dent3', null, $this->institution));
         $this->alert($this->mara, $this->ana, 'Low grade heads-up', 'parent.at_risk');
+        // Phase 9: more to grade and more drafts, in both sections.
+        $this->handIn($this->assessmentDue('+20 days', 'Essay', 'Published'), '-30 days');
+        CourseFactory::module($this->it312, 'draft', 3);
+        $this->handIn(CourseFactory::assessment($second, $this->mara, CourseFactory::module($second, 'draft')), '-3 days');
 
         $after = $this->queriesOf(fn () => NeedsYou::for($this->mara));
 
         $this->assertSame($before, $after, 'no query per row');
         // shortcut: one course only; growth with the number of courses (CalendarEventService asks per course) is not measured, add a multi-course fixture if deadlines get slow.
-        $this->assertLessThanOrEqual(60, $cold, "four roles stay within a fixed budget (was {$cold})");
+        // Phase 9 added a fixed handful per role (grading, drafts, chair and dean oversight): 60 -> 75.
+        $this->assertLessThanOrEqual(75, $cold, "four roles stay within a fixed budget (was {$cold})");
     }
 
     public function testDeanReadsStayBoundedByWhatRunsNow(): void
@@ -397,6 +408,123 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->revoke('parent', 'children.view');
 
         $this->assertSame([], array_values(array_filter(NeedsYou::for($this->mara, 50)['items'], static fn (array $i): bool => $i['role'] === 'parent')));
+    }
+
+    public function testAStudentsOverdueWorkStaysForTwoWeeks(): void
+    {
+        $student = PeopleFactory::person('student', 'Sam', 'Student', null, $this->institution);
+        CourseFactory::enroll($this->it312, $student);
+
+        $this->assessmentDue('-3 days', 'Late lab', 'Published');
+        $this->assessmentDue('-20 days', 'Ancient quiz', 'Published');
+        $this->assessmentDue('+2 days', 'Reading', 'Published');
+
+        $titles = array_column(array_filter(NeedsYou::for($student, 50)['items'], static fn (array $i): bool => $i['tier'] === 2), 'title');
+
+        // Overdue first (soonest deadline first), then this week; past two weeks it leaves.
+        $this->assertSame(['Late lab', 'Reading'], array_values(array_map(static fn (string $t): string => trim(explode('·', $t)[0]), $titles)));
+        // An instructor's own deadlines stay forward-looking.
+        $this->assertSame([], $this->itemsOf($this->mara, 'instructor', 'Late lab'));
+    }
+
+    public function testInstructorGradingIsOneItemPerAssessment(): void
+    {
+        $essay = $this->assessmentDue('+20 days', 'Essay', 'Published');
+        $this->handIn($essay, '-2 days');
+        $this->handIn($essay, '-9 days');
+
+        $items = $this->itemsOf($this->mara, 'instructor', 'Essay: ');
+
+        $this->assertCount(1, $items);
+        $this->assertSame('Essay: 2 to grade', $items[0]['title']);
+        $this->assertSame(1, $items[0]['tier']);
+        $this->assertSame('grades', $items[0]['tool']);
+        $this->assertSame(2, $items[0]['count']);
+        $this->assertStringContainsString('IT312', $items[0]['meta']);
+        $this->assertStringContainsString('oldest waiting 9 days', $items[0]['meta']);
+    }
+
+    public function testDraftsInARunningCourseAreOneHeadsUp(): void
+    {
+        $this->assertSame([], $this->itemsOf($this->mara, 'instructor', 'unpublished'));
+
+        $draft = CourseFactory::module($this->it312, 'draft', 2);
+        CourseFactory::unit($draft, 'draft');
+
+        $items = $this->itemsOf($this->mara, 'instructor', 'unpublished');
+
+        $this->assertCount(1, $items);
+        $this->assertSame('2 items still unpublished', $items[0]['title']);
+        $this->assertSame(3, $items[0]['tier']);
+        $this->assertSame('courses', $items[0]['tool']);
+        $this->assertStringContainsString('IT312', $items[0]['meta']);
+        $this->assertStringContainsString('instructor/courses/' . $this->it312 . '/', $items[0]['url']);
+    }
+
+    public function testChairSeesOverdueGradingAndQuietCourses(): void
+    {
+        $this->assertSame([], $this->itemsOf($this->chair, 'chairperson', 'overdue for grading'));
+        $this->assertSame([], $this->itemsOf($this->chair, 'chairperson', 'quiet course'));
+
+        $this->overdueAndQuiet();
+
+        $overdue = $this->itemsOf($this->chair, 'chairperson', 'overdue for grading');
+        $quiet   = $this->itemsOf($this->chair, 'chairperson', 'quiet course');
+
+        $this->assertSame('1 piece of work overdue for grading', $overdue[0]['title']);
+        $this->assertSame('1 quiet course', $quiet[0]['title']);
+        $this->assertSame([3, 3], [$overdue[0]['tier'], $quiet[0]['tier']]);
+        $this->assertSame(['monitor', 'monitor'], [$overdue[0]['tool'], $quiet[0]['tool']]);
+    }
+
+    public function testDeanSeesOversightByDepartment(): void
+    {
+        $this->assertSame([], $this->itemsOf($this->mara, 'dean', 'overdue'));
+        $this->assertSame([], $this->itemsOf($this->mara, 'dean', 'quiet course'));
+        $this->assertSame([], $this->itemsOf($this->mara, 'dean', 'holding up sign-off'), 'mid-term, nothing finalized yet: no sign-off item');
+
+        $this->overdueAndQuiet();
+        // A follow-up Mara sent as dean, past its day.
+        db_connect()->table('follow_ups')->insert([
+            'institution_id' => $this->institution, 'sender_id' => $this->mara->id, 'sender_role' => 'dean',
+            'recipient_id' => $this->chair->id, 'recipient_role' => 'chairperson', 'offering_id' => $this->it312,
+            'subject_type' => 'course', 'reason' => 'other', 'title' => 'Late', 'message' => 'Please look.',
+            'due_date' => date('Y-m-d', strtotime('-2 days')), 'status' => 'open', 'open_marker' => 1,
+            'created_at' => date('Y-m-d H:i:s', strtotime('-5 days')), 'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        // Sign-off has begun: another section's grades are final.
+        $done = DeanFactory::offering($this->program, $this->term, 'IT400');
+        db_connect()->table('grade_finalizations')->insert(['course_offering_id' => $done, 'finalized_by' => $this->mara->id, 'finalized_at' => date('Y-m-d H:i:s', strtotime('-1 day')), 'open_marker' => 1]);
+
+        $titles = array_column(array_filter(NeedsYou::for($this->mara, 50)['items'], static fn (array $i): bool => $i['role'] === 'dean' && $i['tier'] === 3), 'title');
+
+        $this->assertContains('1 piece of work overdue for grading', $titles);
+        $this->assertContains('1 follow-up is overdue', $titles);
+        $this->assertContains('2 sections holding up sign-off', $titles);
+        $this->assertContains('2 quiet courses', $titles);
+    }
+
+    /** One piece of IT312 work handed in 30 days ago and still ungraded; one running section with no content. */
+    private function overdueAndQuiet(): void
+    {
+        $this->handIn($this->assessmentDue('-40 days', 'Old quiz', 'Published'), '-30 days');
+        DeanFactory::offering($this->program, $this->term, 'IT999');
+    }
+
+    private function handIn(int $assessment, string $when): void
+    {
+        $student = PeopleFactory::person('student', 'Han', 'Din' . uniqid(), null, $this->institution);
+
+        db_connect()->table('assessment_submissions')->insert([
+            'assessment_id' => $assessment, 'student_id' => $student->id, 'attempt_number' => 1, 'started_at' => date('Y-m-d H:i:s', strtotime($when)),
+            'submitted_at' => date('Y-m-d H:i:s', strtotime($when)), 'score' => 0, 'is_graded' => 0, 'status' => 'Submitted',
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> the person's items as this role whose title contains $text */
+    private function itemsOf(User $user, string $role, string $text): array
+    {
+        return array_values(array_filter(NeedsYou::for($user, 50)['items'], static fn (array $i): bool => $i['role'] === $role && str_contains($i['title'], $text)));
     }
 
     /** @return list<array<string, mixed>> */

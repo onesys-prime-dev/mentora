@@ -17,7 +17,6 @@ final class DeanDashboardTabsTest extends RouteTestCase
 {
     /** Each widget, found by the comment its partial opens with. */
     private const WIDGETS = [
-        'needs-attention'      => 'needs attention (dean)',
         'college-snapshot'     => 'college snapshot (dean)',
         'chairperson-activity' => 'chairperson activity (dean)',
         'announcements'        => 'college announcements (dean)',
@@ -77,13 +76,13 @@ final class DeanDashboardTabsTest extends RouteTestCase
             'label'    => 'Dean',
             'widgets'  => [
                 ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => null],
-                ['partial' => 'pages/dashboard/partials/dean/needs-attention', 'data' => ['items' => []]],
+                ['partial' => 'pages/dashboard/partials/dean/chairperson-activity', 'data' => ['to_review' => 0, 'entries' => []]],
             ],
             'readOnly' => false,
         ], ['saveData' => false]));
 
         $this->assertSame(1, $x->query('//*[@data-phone-panel="dean"]//*[@data-widget-error]//*[@role="alert"]')->length);
-        $this->assertSame(1, $x->query('//comment()[normalize-space()="needs attention (dean)"]')->length, 'the other card is still there');
+        $this->assertSame(1, $x->query('//comment()[normalize-space()="chairperson activity (dean)"]')->length, 'the other card is still there');
         $this->assertStringContainsString('pointer-coarse:min-h-11', $x->query('//*[@data-widget-error]//a')->item(0)->getAttribute('class'), 'Try again is 44px on touch');
     }
 }
