@@ -54,8 +54,9 @@ $cells = ActingRole::within($role, static function () use ($widgets, $user, $rea
     return $out;
 });
 
-$grid = $layout === 'stack' ? 'flex flex-col gap-5' : 'grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2';
-$wide = $layout === 'stack' ? '' : ' md:col-span-2 lg:col-span-1 xl:col-span-2';
+// The right column is 5/12 of the page: one card per row (mockup A) until 3xl: below it two cards would squeeze their text (the admin sidebar takes 16rem).
+$grid = $layout === 'stack' ? 'flex flex-col gap-5' : 'grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-1 3xl:grid-cols-2';
+$wide = $layout === 'stack' ? '' : ' md:col-span-2 lg:col-span-1 3xl:col-span-2';
 ?>
 
 <?php if ($cells === []) {

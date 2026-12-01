@@ -27,7 +27,7 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
     <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'lg'], ['saveData' => false]) ?>
 
     <div class="flex flex-col gap-1 min-w-0">
-        <span class="text-lg font-bold leading-tight truncate"><?= esc($fullName) ?></span>
+        <span class="text-lg font-bold leading-tight wrap-break-word"><?= esc($fullName) ?></span>
 
         <?php if ($detail !== ''): ?>
             <span class="text-xs text-gray-700 leading-snug"><?= esc($detail) ?></span>
@@ -35,7 +35,7 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
 
         <ul class="flex flex-wrap gap-1" aria-label="Your roles" data-home-roles>
             <?php foreach ($roles as $role): ?>
-                <li class="rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-home-role="<?= esc($role, 'attr') ?>"><?= esc(UserFilters::ROLE_LABELS[$role]) ?></li>
+                <li class="whitespace-nowrap rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-home-role="<?= esc($role, 'attr') ?>"><?= esc(UserFilters::ROLE_LABELS[$role]) ?></li>
             <?php endforeach; ?>
         </ul>
     </div>

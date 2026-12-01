@@ -48,7 +48,8 @@ foreach ($sections as $s) {
             'course'     => ['html' => ($canOpen
                 ? '<a class="font-semibold text-brand hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center" href="' . esc(site_url($courseBase . '/courses/' . (int) $s['offering_id'] . '/' . $s['slug'])) . '">' . esc(trim($s['course_code'] . ' ' . $s['section_code'])) . '</a>'
                 : '<span class="font-semibold">' . esc(trim($s['course_code'] . ' ' . $s['section_code'])) . '</span>') . '<span class="block text-xs text-neutral">' . esc((string) $s['course_title']) . '</span>'],
-            'students'   => (string) count($s['student_ids']),
+            // The phone row shows this column under the title: name the number there (the table header does it from md).
+            'students'   => ['html' => count($s['student_ids']) . '<span class="md:hidden"> ' . (count($s['student_ids']) === 1 ? 'student' : 'students') . '</span>'],
             'units'      => $units((float) $s['units']),
             'ungraded'   => (string) $s['ungraded'],
             'turnaround' => $duration($s['turnaround']),
@@ -81,6 +82,7 @@ $ready = $blocked === null && ! $loadError && isset($instructor['units']);
     <?= view('components/page-head', [
         'title'       => $ready ? (string) $instructor['name'] : 'Teaching load',
         'icon'        => 'user',
+        'backUrl'     => null, // the back link sits above the panel; without this the page's own $backUrl leaks in
         'description' => 'Their sections in ' . $scopeWords . ' this term. You can look, not change.',
     ], ['saveData' => false]) ?>
 

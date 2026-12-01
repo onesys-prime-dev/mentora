@@ -629,7 +629,8 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
         for (const [path] of DEAN_SCREENS) {
             const response = await lost.goto(path);
             expect(response?.status(), path).toBe(200);
-            await expect(lost.getByText("You are not assigned to a college yet"), path).toBeVisible();
+            // On the one home the notice is also a "Needs you" item pointing at the dean section (Phase 4), so it shows twice there.
+            await expect(lost.getByText("You are not assigned to a college yet").first(), path).toBeVisible();
         }
 
         expect(await seriousProblems(lost), "no college").toEqual([]);

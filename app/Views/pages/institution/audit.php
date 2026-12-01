@@ -39,7 +39,8 @@ foreach ($auditRows as $row) {
     }
 
     $avatar = $auditAvatars[(int) ($row['actor_id'] ?? 0)] ?? null;
-    $who = esc((string) $row['actor']) . ($row['via'] !== null ? '<span class="block text-xs text-[#946200]">viewing as, by ' . esc((string) $row['via']) . '</span>' : '');
+    // An email is one long word: let it break, or the table runs past the window and its last column is cut off.
+    $who = '<span class="[overflow-wrap:anywhere]">' . esc((string) $row['actor']) . '</span>' . ($row['via'] !== null ? '<span class="block text-xs text-[#946200]">viewing as, by ' . esc((string) $row['via']) . '</span>' : '');
 
     $rows[] = [
         'id'    => $row['id'],

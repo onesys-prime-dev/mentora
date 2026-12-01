@@ -469,7 +469,7 @@ function renderMonth()
             ${isPastDay(dateStr) ? `data-calendar-past${phone ? "" : ' aria-disabled="true"'}` : ""}
             class="flex h-full min-h-14 md:min-h-[96px] flex-col items-center gap-1 border-b border-r border-[#A9A9A9]/20 p-1 text-left transition md:items-stretch md:p-2 ${isPastDay(dateStr) ? "cursor-default max-md:cursor-pointer" : "hover:bg-brand/5"} ${inMonth ? "" : "bg-black/[0.02]"}">
 
-            <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${sameDay(cellDate, today) ? "bg-brand text-white" : inMonth ? "text-[#646464]" : "text-[#A9A9A9] max-md:font-normal max-md:text-[#646464]"}">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs ${sameDay(cellDate, today) ? "font-bold bg-brand text-white" : inMonth ? "font-bold text-[#646464]" : "font-normal text-[#646464]"}">
                 ${cellDate.getDate()}
             </span>
 

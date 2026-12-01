@@ -3713,6 +3713,11 @@ test.describe("calendar and schedule", () => {
         await open(page, calendar, "light");
 
         const past = page.locator("[data-calendar-cell][data-calendar-past]:has([data-calendar-dot])").last();
+        // Early in a month the grid holds few past days (on the 1st, only the days of the week before it), so the
+        // seeded past events may sit in the month before: go back one month when none shows here.
+        if ((await past.count()) === 0) {
+            await page.locator('[data-calendar-nav="prev"]').tap();
+        }
         await expect(past).toHaveCount(1);
         const date = await past.getAttribute("data-calendar-cell");
         const shown = await past.locator("[data-calendar-dot]").count();
@@ -3804,9 +3809,10 @@ test.describe("grades breakdown", () => {
 });
 
 // The home's phone tabs for a chairperson and a dean (D22): "Needs you" and the role below lg; the whole grid from lg up.
-for (const { role, label, screen, titles } of [
+for (const { role, label, others = [], screen, titles } of [
     { role: "chairperson", label: "Chairperson", screen: "chairperson-dashboard", titles: ["Needs Attention", "Program snapshot", "Instructor workload", "Announcements", "Your Recent Actions"] },
-    { role: "dean", label: "Dean", screen: "dean-dashboard", titles: ["Needs Attention", "Your college", "Courses running", "Chairperson activity", "College announcements"] },
+    // dean2 also teaches, so the one home gives them an Instructor section (and tab) after the Dean one (D22).
+    { role: "dean", label: "Dean", others: ["Instructor"], screen: "dean-dashboard", titles: ["Needs Attention", "Your college", "Courses running", "Chairperson activity", "College announcements"] },
 ]) {
     test.describe(role, () => {
         const dashboard = SCREENS.find((s) => s.name === screen);
@@ -3822,7 +3828,7 @@ for (const { role, label, screen, titles } of [
                 await open(page, dashboard, "light");
 
                 const tabs = page.getByRole("tablist", { name: "Home sections" });
-                await expect(tabs.getByRole("tab")).toHaveText(["Needs you", label].map((t) => new RegExp(`^\\s*${t}`)));
+                await expect(tabs.getByRole("tab")).toHaveText(["Needs you", label, ...others].map((t) => new RegExp(`^\\s*${t}`)));
                 await expect(needs(page)).toBeVisible();
                 await expect(card(page, titles[0])).toBeHidden();
 

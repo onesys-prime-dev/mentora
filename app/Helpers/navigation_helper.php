@@ -283,7 +283,7 @@ if (! function_exists('launcher_groups')) {
                 => site_url('institution/reports'),
             default => null,
         };
-        $reports = $reports === null ? null : ['key' => 'reports', 'label' => 'Reports', 'icon' => 'score', 'url' => $reports];
+        $reports = $reports === null ? null : ['key' => 'reports', 'label' => 'Reports', 'icon' => 'file', 'url' => $reports];
 
         $tools = array_values(array_filter([
             $tile('approvals', 'Approvals', 'tasks', 'approvals'),

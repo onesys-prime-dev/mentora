@@ -14,7 +14,8 @@ async function openFirstChild(page) {
 /** The ids of the children listed on the home, by name. */
 async function childIds(page) {
     const options = await page.locator("[data-home-child]").evaluateAll((all) =>
-        all.map((a) => ({ name: a.querySelector(".font-bold").textContent.trim(), id: Number(a.dataset.homeChild) })),
+        // The name line, not the avatar's initials (also bold) before it.
+        all.map((a) => ({ name: a.querySelector(".flex-col > .font-bold").textContent.trim(), id: Number(a.dataset.homeChild) })),
     );
 
     return Object.fromEntries(options.map((o) => [o.name.split(" ")[0], o.id]));

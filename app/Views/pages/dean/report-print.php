@@ -46,6 +46,13 @@ $query = http_build_query((array) service('request')->getGet());
         section { break-inside: avoid-page; }
         tr { break-inside: avoid; }
         .back { margin-left: 10px; color: #0040A6; font-size: 12px; }
+        /* On screen: a readable column with margins. A phone scrolls a wide table inside itself, never the page. */
+        @media screen {
+            .report { max-width: 1000px; margin: 0 auto; padding: 16px; }
+        }
+        @media screen and (max-width: 640px) {
+            .report table:not(:has(.stat)) { display: block; overflow-x: auto; }
+        }
     </style>
 </head>
 <body>
@@ -56,6 +63,8 @@ $query = http_build_query((array) service('request')->getGet());
     <?php endif; ?>
     <a class="back" href="<?= esc(site_url('monitor') . '?tab=college' . ($query === '' ? '' : '&' . $query), 'attr') ?>">Back to Monitor</a>
 </div>
+
+<main class="report">
 
 <?php if ($loadError): ?>
 
@@ -194,6 +203,8 @@ $query = http_build_query((array) service('request')->getGet());
 </section>
 
 <?php endif; ?>
+
+</main>
 
 </body>
 </html>

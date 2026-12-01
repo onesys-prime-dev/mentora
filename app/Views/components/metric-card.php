@@ -80,19 +80,24 @@ $surface = 'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded
                 <?= esc($label) ?>
             </span>
 
-            <span class="<?= $prominent ? 'text-fluid-metric' : 'text-2xl' ?> font-black <?= $colors['ink'] ?>">
+            <span class="<?= $prominent ? 'text-fluid-metric' : 'text-2xl' ?> font-black wrap-break-word <?= $colors['ink'] ?>">
                 <?php if ($colors['sr'] !== null): ?><span class="sr-only"><?= esc($colors['sr']) ?>: </span><?php endif; ?>
-                <?= isset($value_html) ? $value_html : esc($value ?? '') ?>
+                <?php // "5 submissions": the number stays big and the word drops a size, so a narrow card never cuts or splits it. ?>
+                <?php if (! isset($value_html) && preg_match('/^([\d.,]+%?)\s+(\p{L}.*)$/u', (string) ($value ?? ''), $parts)): ?>
+                    <?= esc($parts[1]) ?> <span class="text-base leading-tight font-bold @max-[10rem]:text-sm"><?= esc($parts[2]) ?></span>
+                <?php else: ?>
+                    <?= isset($value_html) ? $value_html : esc($value ?? '') ?>
+                <?php endif; ?>
             </span>
 
         </div>
 
         <?php if ($prominent): ?>
-            <span class="flex h-11 w-11 shrink-0 items-center @max-[10rem]:hidden justify-center rounded-full <?= $colors['bubble'] ?>">
+            <span class="flex h-11 w-11 shrink-0 items-center @max-[12rem]:hidden justify-center rounded-full <?= $colors['bubble'] ?>">
                 <?= icon($icon, 'h-5 w-5 ' . $colors['ink']) ?>
             </span>
         <?php else: ?>
-            <?= icon($icon, 'h-6 w-6 shrink-0 @max-[10rem]:hidden ' . $colors['ink'] . ' opacity-70') ?>
+            <?= icon($icon, 'h-6 w-6 shrink-0 @max-[12rem]:hidden ' . $colors['ink'] . ' opacity-70') ?>
         <?php endif; ?>
 
     </div>

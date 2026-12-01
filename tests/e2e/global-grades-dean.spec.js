@@ -23,6 +23,9 @@ async function deanSignedIn(browser) {
 async function openDeanGrades(page) {
     await page.locator("#app-menu-button").click();
     await page.locator("#app-menu-panel").locator("[data-app-tile='grades']").click();
+    // dean2 also teaches: the launcher (D23) opens the page's first block, own work first, so College is the next tab.
+    await expect(page).toHaveURL(/\/grades\?tab=my-sections/);
+    await page.locator("[data-tabs]").getByRole("link", { name: "College", exact: true }).click();
     await expect(page).toHaveURL(/\/grades\?tab=college/);
     await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle"); // the page script binds the rows once it has loaded

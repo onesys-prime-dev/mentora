@@ -41,8 +41,9 @@ $scroll = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
             <h1 class="flex flex-wrap items-center gap-x-3 text-fluid-h1 lg:text-3xl font-display">
                 <span class="font-bold"><?= esc($first) ?></span>
                 <?php if ($term !== []): ?>
-                    <span aria-hidden="true">·</span>
-                    <span><?= esc($term['name'] . ' ' . $term['academic_year']) ?></span>
+                    <?php // A phone puts the term on its own line, so the dot never ends a line. ?>
+                    <span class="max-sm:hidden" aria-hidden="true">·</span>
+                    <span class="max-sm:basis-full"><?= esc($term['name'] . ' ' . $term['academic_year']) ?></span>
                 <?php endif; ?>
             </h1>
 

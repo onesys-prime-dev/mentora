@@ -32,6 +32,8 @@ $toneWord = ['danger' => 'Problem', 'warning' => 'Warning', 'info' => 'Note'];
 $card = 'h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip';
 $head = 'shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-black/10';
 $body = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
+// A scrolling body with nothing focusable in it must take focus itself, or a keyboard cannot scroll it (axe scrollable-region-focusable).
+$region = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50';
 $link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline';
 ?>
 
@@ -40,11 +42,11 @@ $link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 
 <!-- institution (administrator) -->
 <div class="<?= $card ?>">
     <div class="<?= $head ?>">
-        <span class="text-xl font-display truncate" data-card-title><?= esc((string) $institution['name']) ?></span>
+        <span id="home-institution-title" class="text-xl font-display truncate" title="<?= esc((string) $institution['name'], 'attr') ?>" data-card-title><?= esc((string) $institution['name']) ?></span>
         <?= view('components/status-badge', ['label' => $statusLabel[$status] ?? ucfirst($status), 'tone' => $statusTone[$status] ?? 'neutral'], ['saveData' => false]) ?>
     </div>
 
-    <div class="<?= $body ?> flex flex-col gap-4">
+    <div class="<?= $body ?> <?= $region ?> flex flex-col gap-4" tabindex="0" role="region" aria-labelledby="home-institution-title">
         <?php if ($status === 'read_only'): ?>
             <?= view('components/alert', ['tone' => 'warning', 'title' => 'Read-only', 'text' => 'The subscription has ended. You can still look at everything and take a full export of your data.'], ['saveData' => false]) ?>
         <?php elseif ($status === 'past'): ?>
@@ -100,11 +102,11 @@ $link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 
 <!-- plan and people (administrator) -->
 <div class="<?= $card ?>" data-section="plan">
     <div class="<?= $head ?>">
-        <span class="text-xl font-display" data-card-title>Plan and usage</span>
+        <span id="home-plan-title" class="text-xl font-display" data-card-title>Plan and usage</span>
         <span class="text-xs text-gray-700" data-plan-name><?= $usage['plan'] !== null ? esc((string) $usage['plan']) : 'No plan yet' ?></span>
     </div>
 
-    <div class="<?= $body ?> flex flex-col gap-4">
+    <div class="<?= $body ?> <?= $region ?> flex flex-col gap-4" tabindex="0" role="region" aria-labelledby="home-plan-title">
         <?= view('components/usage-bar', ['label' => 'Student seats', 'used' => $usage['seats']['used'], 'limit' => $usage['seats']['limit']], ['saveData' => false]) ?>
         <?= view('components/usage-bar', ['label' => 'Storage', 'used' => $usage['storage']['used_mb'], 'limit' => $usage['storage']['limit_mb'], 'unitLabel' => 'MB'], ['saveData' => false]) ?>
         <?= view('components/usage-bar', ['label' => 'AI generations this term', 'used' => $usage['ai']['used'], 'limit' => $usage['ai']['limit']], ['saveData' => false]) ?>
@@ -143,7 +145,7 @@ $link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 
             <ul class="flex flex-col divide-y divide-black/5 text-sm">
                 <?php foreach ($data['activity'] as $entry): ?>
                     <li class="flex flex-wrap items-baseline justify-between gap-2 py-1.5" data-activity>
-                        <span class="min-w-0 text-[#1A1C1E]">
+                        <span class="min-w-0 wrap-anywhere text-[#1A1C1E]">
                             <span class="font-semibold"><?= esc((string) $entry['action_label']) ?></span>
                             <span class="text-gray-700">by <?= esc((string) $entry['actor']) ?></span>
                         </span>
