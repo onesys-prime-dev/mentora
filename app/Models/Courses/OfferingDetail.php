@@ -171,6 +171,30 @@ final class OfferingDetail
     }
 
     /**
+     * Of these sections, the ones whose term has begun (one query): a section set up ahead for next term is 'active'
+     * too, but is neither quiet nor late with its drafts until its term starts.
+     *
+     * @param list<int>   $offeringIds
+     * @param string|null $today       Y-m-d; today when null
+     *
+     * @return list<int>
+     */
+    public static function started(array $offeringIds, ?string $today = null): array
+    {
+        $offeringIds = array_values(array_unique(array_filter(array_map('intval', $offeringIds))));
+
+        if ($offeringIds === []) {
+            return [];
+        }
+
+        return array_map('intval', array_column(db_connect()->table('course_offerings co')->select('co.id')
+            ->join('academic_terms t', 't.id = co.term_id')
+            ->whereIn('co.id', $offeringIds)
+            ->where('t.start_date <=', $today ?? date('Y-m-d'))
+            ->get()->getResultArray(), 'id'));
+    }
+
+    /**
      * The running ('active') sections of these programs with their department, ids only (no per-row subqueries):
      * what the dean's oversight counts by department.
      *

@@ -104,6 +104,9 @@ class DeanDashboardService
     public function oversight(User $dean, array $running, \DateTimeImmutable $now): array
     {
         $thresholds = $this->defaults->thresholdsForUser($dean);
+        // Sections whose term has not begun are neither quiet nor late with grading yet.
+        $begun      = array_flip(\App\Models\Courses\OfferingDetail::started(array_map(static fn (array $r): int => (int) $r['offering_id'], $running), $now->format('Y-m-d')));
+        $running    = array_values(array_filter($running, static fn (array $r): bool => isset($begun[(int) $r['offering_id']])));
         $ids        = array_map(static fn (array $r): int => (int) $r['offering_id'], $running);
 
         // Work handed in at least this many days ago and still not graded is overdue.

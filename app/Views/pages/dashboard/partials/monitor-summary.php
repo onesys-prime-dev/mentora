@@ -4,15 +4,20 @@
  * term, this week's change when the weekly snapshots have a history (the words carry it, the colour repeats it),
  * and the old snapshot card's counts as its footer. Data: App\Services\Dashboard\MonitorSummary::for().
  *
- * @var array{scope: string, totals: array<string, mixed>, trends: ?array<string, array{change: ?float, points: list<float>}>, term: string, url: string, departments: ?int, programs: int}|array{none: true} $data
+ * @var array{off: true}|array{scope: string, totals: array<string, mixed>, trends: ?array<string, array{change: ?float, points: list<float>}>, term: string, url: string, departments: ?int, programs: int}|array{none: true} $data
  */
 
-// A chairperson with no program yet: nothing to monitor (MonitorSummary::for gave null).
-if (isset($data['none'])) {
+// No figures to show: a chairperson with no program yet (MonitorSummary::for gave null), or Monitor turned off for
+// the role by the institution (the page's own permission; no figures and no link to a page that would refuse).
+if (isset($data['none']) || isset($data['off'])) {
+    [$title, $text] = isset($data['off'])
+        ? ['Monitor is turned off', "Your institution has turned off Monitor for your role. Ask your institution's administrator if this is a mistake."]
+        : ['No program to monitor yet', 'Once you chair a department with programs, their figures appear here.'];
+
     echo '<!-- monitor summary --><div class="h-full min-h-0 flex flex-col justify-center items-center gap-1 text-center p-6 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl" data-monitor-summary>'
         . '<span class="text-xl font-display" data-card-title>Monitor</span>'
-        . '<span class="text-sm font-medium text-gray-700">No program to monitor yet</span>'
-        . '<span class="text-xs text-gray-600">Once you chair a department with programs, their figures appear here.</span></div>';
+        . '<span class="text-sm font-medium text-gray-700">' . esc($title) . '</span>'
+        . '<span class="text-xs text-gray-600">' . esc($text) . '</span></div>';
 
     return;
 }

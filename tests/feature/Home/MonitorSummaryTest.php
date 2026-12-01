@@ -109,6 +109,23 @@ final class MonitorSummaryTest extends RouteTestCase
         $this->assertSame('Down 2 vs last week', trim($x->query("//*[@data-monitor-figure='sections']//*[@data-monitor-change]")->item(0)->textContent));
     }
 
+    public function testMonitorSwitchedOffForTheRoleShowsNoFigures(): void
+    {
+        // Review I-3: the card follows the permission the Monitor page asks (college.monitor / program.monitor).
+        foreach (['dean' => 'college.monitor', 'chairperson' => 'program.monitor'] as $role => $permission) {
+            db_connect()->table('role_permissions')->insert(['institution_id' => $this->institution, 'role' => $role, 'permission' => $permission, 'granted' => 0]);
+        }
+        \App\Services\Admin\PermissionMatrix::flush();
+
+        foreach ([DeanFactory::dean($this->institution, $this->college), DeanFactory::chair($this->department, 'Cara')] as $person) {
+            $x = $this->home($person);
+
+            $this->assertSame(0, $x->query('//*[@data-monitor-figure]')->length);
+            $this->assertSame(0, $x->query('//a[@data-monitor-open]')->length);
+            $this->assertSame(1, $x->query('//*[@data-monitor-summary][contains(., "Monitor is turned off")]')->length);
+        }
+    }
+
     public function testADeanWithNoCollegeStillGetsTheNotice(): void
     {
         $dean = PeopleFactory::person('dean', 'No', 'College', null, $this->institution);

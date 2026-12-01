@@ -444,6 +444,33 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertStringContainsString('oldest waiting 9 days', $items[0]['meta']);
     }
 
+    public function testGradingCountsWhatTheGradesPageCounts(): void
+    {
+        // Review I-1: only the latest finished attempt of a student still on the roster waits to be graded.
+        $essay   = $this->assessmentDue('+20 days', 'Essay', 'Published');
+        $redone  = $this->handIn($essay, '-5 days');
+        $this->handIn($essay, '-1 day', $redone, 2, 1);
+        $this->handIn($essay, '-3 days', null, 1, 0, 'dropped');
+
+        $this->assertSame([], $this->itemsOf($this->mara, 'instructor', 'Essay: '), 'a graded resubmission and a dropped student leave nothing to grade');
+
+        $this->handIn($essay, '-2 days');
+        $this->assertSame('Essay: 1 to grade', $this->itemsOf($this->mara, 'instructor', 'Essay: ')[0]['title']);
+    }
+
+    public function testATermNotStartedYetIsNotQuietOrUnpublished(): void
+    {
+        // Review I-2: next term's sections, built ahead in draft, are neither a drafts heads-up nor quiet courses.
+        $next    = DeanFactory::term($this->institution, 'Next', date('Y-m-d', strtotime('+1 month')));
+        $ahead   = DeanFactory::offering($this->program, $next, 'IT500');
+        CourseFactory::assignInstructor($ahead, $this->mara);
+        CourseFactory::module($ahead, 'draft');
+
+        $this->assertSame([], $this->itemsOf($this->mara, 'instructor', 'unpublished'));
+        $this->assertSame([], $this->itemsOf($this->chair, 'chairperson', 'quiet course'));
+        $this->assertSame([], $this->itemsOf($this->mara, 'dean', 'quiet course'));
+    }
+
     public function testDraftsInARunningCourseAreOneHeadsUp(): void
     {
         $this->assertSame([], $this->itemsOf($this->mara, 'instructor', 'unpublished'));
@@ -525,14 +552,21 @@ final class NeedsYouTest extends DatabaseTestCase
         DeanFactory::offering($this->program, $this->term, 'IT999');
     }
 
-    private function handIn(int $assessment, string $when): void
+    private function handIn(int $assessment, string $when, ?User $student = null, int $attempt = 1, int $graded = 0, string $roster = 'enrolled'): User
     {
-        $student = PeopleFactory::person('student', 'Han', 'Din' . uniqid(), null, $this->institution);
+        $offering = (int) db_connect()->table('assessments a')->select('cm.offering_id')->join('course_modules cm', 'cm.id = a.module_id')->where('a.id', $assessment)->get()->getRow('offering_id');
+
+        if ($student === null) {
+            $student = PeopleFactory::person('student', 'Han', 'Din' . uniqid(), null, $this->institution);
+            CourseFactory::enroll($offering, $student, $roster);
+        }
 
         db_connect()->table('assessment_submissions')->insert([
-            'assessment_id' => $assessment, 'student_id' => $student->id, 'attempt_number' => 1, 'started_at' => date('Y-m-d H:i:s', strtotime($when)),
-            'submitted_at' => date('Y-m-d H:i:s', strtotime($when)), 'score' => 0, 'is_graded' => 0, 'status' => 'Submitted',
+            'assessment_id' => $assessment, 'student_id' => $student->id, 'attempt_number' => $attempt, 'started_at' => date('Y-m-d H:i:s', strtotime($when)),
+            'submitted_at' => date('Y-m-d H:i:s', strtotime($when)), 'score' => 0, 'is_graded' => $graded, 'status' => 'Submitted',
         ]);
+
+        return $student;
     }
 
     /** @return list<array<string, mixed>> the person's items as this role whose title contains $text */

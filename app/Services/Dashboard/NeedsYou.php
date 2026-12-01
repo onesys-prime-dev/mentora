@@ -313,7 +313,8 @@ final class NeedsYou
             return $items;
         }
 
-        // The dean's definitions (DeanDashboardService::oversight) over the chaired running sections, one line each.
+        // The dean's definitions (DeanDashboardService::oversight) over the chaired sections whose term has begun.
+        $ids     = OfferingDetail::started($ids);
         $days    = (new AcademicDefaults())->thresholdsForUser($user);
         $overdue = array_sum(UngradedWork::countByOffering($ids, date('Y-m-d H:i:s', strtotime('-' . $days['overdueGradingDays'] . ' days'))));
         $last    = \App\Services\Courses\MonitorCollegeService::lastActivity($ids);
@@ -383,7 +384,9 @@ final class NeedsYou
      */
     private static function drafts(array $sections): array
     {
-        $ids = array_map('intval', array_column($sections, 'offering_id'));
+        // Only sections whose term has begun: drafts written ahead for next term are not late (anti-goal).
+        $ids      = OfferingDetail::started(array_column($sections, 'offering_id'));
+        $sections = array_values(array_filter($sections, static fn (array $s): bool => in_array((int) $s['offering_id'], $ids, true)));
 
         if ($ids === []) {
             return [];

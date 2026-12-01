@@ -58,8 +58,9 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         $this->departmentB        = DeanFactory::department($this->college, 'B');
         $programA          = DeanFactory::program($this->departmentA, 'A');
         $programB          = DeanFactory::program($this->departmentB, 'B');
-        $this->term        = DeanFactory::term($this->institution, 'Second', '2027-01-10');
-        $earlier           = DeanFactory::term($this->institution, 'First', '2026-08-01');
+        // The running term has begun (a section of a term not started yet is neither quiet nor late, Phase 9 review).
+        $this->term        = DeanFactory::term($this->institution, 'Second', date('Y-m-d', strtotime('-1 month')));
+        $earlier           = DeanFactory::term($this->institution, 'First', date('Y-m-d', strtotime('-6 months')));
         $this->dean        = DeanFactory::dean($this->institution, $this->college);
         $this->chair       = DeanFactory::chair($this->departmentA, 'Ann');
         $this->teacher     = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);

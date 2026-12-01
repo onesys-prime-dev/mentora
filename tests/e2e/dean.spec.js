@@ -381,8 +381,11 @@ test("TC-DEAN-06 A dean sends a follow-up and the instructor answers it and clos
     await thread.getByRole("button", { name: "Send reply" }).click();
     await expect(listRow(instructor, "IT201-A: one submission is still ungraded")).toBeVisible();
 
-    await listRow(instructor, "IT201-A: one submission is still ungraded").getByRole("button", { name: "Open" }).click();
-    await expect(instructor.locator("[data-dialog]:not([hidden])")).toContainText("Grading it tomorrow morning.");
+    // The list reloads after the reply: a click before its script has attached opens nothing, so it is repeated.
+    await expect(async () => {
+        await listRow(instructor, "IT201-A: one submission is still ungraded").getByRole("button", { name: "Open" }).click({ timeout: 2_000 });
+        await expect(instructor.locator("[data-dialog]:not([hidden])")).toContainText("Grading it tomorrow morning.", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await instructor.locator("[data-dialog]:not([hidden])").getByRole("button", { name: "Mark as done" }).click();
     await expect(instructor.getByText("Nothing is waiting for you")).toBeVisible();
 
