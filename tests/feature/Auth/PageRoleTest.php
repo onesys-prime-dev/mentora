@@ -7,7 +7,7 @@ use Tests\Support\GradeFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * The page decides the role, not the saved active role: landing, header tiles and the institution menu follow the URL area.
+ * The page decides the role: landing and the institution menu follow the URL area.
  *
  * @internal
  */
@@ -32,33 +32,20 @@ final class PageRoleTest extends RouteTestCase
     public function testLandingIsTheHomeWithTheHighestHeldRoleFirst(): void
     {
         $this->loggedInAs($this->chairAndInstructor());
-        $this->withSession(['active_role' => 'instructor']);
 
         $result = $this->get('/');
         $result->assertStatus(200);
         $body = (string) $result->response()->getBody();
 
-        // The saved role picks nothing: the chairperson section (highest) comes before the instructor's.
+        // The chairperson section (highest) comes before the instructor's.
         $this->assertLessThan(strpos($body, 'data-home-section="instructor"'), strpos($body, 'data-home-section="chairperson"'));
     }
 
     public function testSystemAdminOnlyLandsOnAdminDashboard(): void
     {
         $this->loggedInAs(\Tests\Support\CourseFactory::user('admin'));
-        $this->withSession(['active_role' => 'student']);
 
         $this->get('/')->assertRedirectTo(site_url('/admin/dashboard'));
-    }
-
-    public function testHeaderAppsFollowAreaNotSavedRole(): void
-    {
-        $this->loggedInAs($this->chairAndInstructor());
-        $this->withSession(['active_role' => 'instructor']);
-
-        $result = $this->get('/');
-        $result->assertStatus(200);
-
-        $this->assertMatchesRegularExpression('/data-role="chairperson"[^>]*aria-current="true"/s', $result->response()->getBody());
     }
 
     public function testInstitutionMenuOnlyInInstitutionArea(): void
@@ -66,7 +53,6 @@ final class PageRoleTest extends RouteTestCase
         $user = $this->chairAndInstructor();
         $user->addGroup('institutional_admin');
         $this->loggedInAs(model(\CodeIgniter\Shield\Models\UserModel::class)->findById($user->id));
-        $this->withSession(['active_role' => 'instructor']);
 
         $this->assertStringContainsString('data-pinned-panel', $this->get('/institution/structure')->response()->getBody());
         $this->assertStringNotContainsString('data-pinned-panel', $this->get('/')->response()->getBody());
@@ -97,6 +83,24 @@ final class PageRoleTest extends RouteTestCase
         $this->assertSame(1, preg_match("#" . preg_quote($prefix, "#") . "/[^\"]+#", $html, $m));
 
         return "/" . $m[0] . "/overview";
+    }
+
+    /** The role switcher is gone (Phase 6): its endpoint no longer exists, for a person with several roles or none. */
+    public function testRoleSwitchRouteIs404(): void
+    {
+        foreach ([null, $this->chairAndInstructor()] as $user) {
+            if ($user !== null) {
+                $this->loggedInAs($user);
+            }
+
+            try {
+                $status = $this->post('role/switch', ['role' => 'instructor'])->response()->getStatusCode();
+            } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
+                $status = 404;
+            }
+
+            $this->assertSame(404, $status);
+        }
     }
 
     public function testCourseListAndPageFollowAreaForStudentFirstUser(): void

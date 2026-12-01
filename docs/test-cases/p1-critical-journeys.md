@@ -731,25 +731,25 @@ From the QA plan's Wave 2: the P1 scenarios of the critical and high-risk module
 - **QA status:** VCI (PS-AUT-10, PS-AUT-18)
 - **Review:** Draft
 
-### TC-AUTH-10 A person with two roles works in the area of the role they chose, and only in roles they hold
+### TC-AUTH-10 A person with two roles works in each area by URL, and only in roles they hold
 
 - **Role:** Dean and instructor (`dean2`); chairperson and instructor (`chairperson2`). **Priority:** P1
 - **Data:** `dean2@mentora.test` / `Dean123!`; `chairperson2@mentora.test`
 - **Steps:**
-  1. Sign in as dean2. Switch to Instructor, open a page, then switch back to Dean.
-  2. Send a switch to a role dean2 does not hold (student) directly.
-  3. Sign out and back in.
-  4. Sign in as chairperson2 for the first time.
+  1. Sign in as dean2. Open a dean page, then one of dean2's own courses, then the home.
+  2. Post to the old role switch address `role/switch` directly.
+  3. Open a student page directly.
+  4. Sign in as chairperson2.
   5. End dean2's dean assignment (test database), and use the site.
 - **Expected:**
-  - Step 1: each switch changes the area, menu and dashboard; nothing of the other role's area shows.
-  - Step 2: refused: "You cannot switch to that role."
-  - Step 3: the role chosen last is resumed.
-  - Step 4: a chairperson who also teaches starts as chairperson.
+  - Step 1: the place picks the role. Dean pages act as the dean, the course acts as its instructor, and the home shows the dean's section first and the instructor's after it. There is no role switcher.
+  - Step 2: not found (404); the switch no longer exists.
+  - Step 3: refused; dean2 does not hold the student role.
+  - Step 4: the home shows the chairperson's section first.
   - Step 5: dean is dropped mid-session; a person with another role continues in it, and one with only the dean role reaches the explanation page.
-- **Already automated:** `tests/database/ActiveRoleServiceTest.php` (all), `tests/feature/RoleSwitchTest.php` (all)
+- **Already automated:** `tests/database/Auth/RolesHeldTest.php`, `tests/feature/Auth/PageRoleTest.php` (incl. `testRoleSwitchRouteIs404`), `tests/feature/DeanRoleRoutesTest.php`
 - **Playwright:** `tests/e2e/dean.spec.js` (TC-DEAN-02)
-- **Basis:** `ActiveRoleService`
+- **Basis:** `RolesHeld`, `ActingRole`
 - **QA status:** VCI (PS-AUT-12)
 - **Review:** Draft
 

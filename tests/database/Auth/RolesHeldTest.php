@@ -76,18 +76,17 @@ final class RolesHeldTest extends DatabaseTestCase
         $this->assertSame('dean', RolesHeld::highest($user));
     }
 
-    public function testNeverWritesSessionOrProfile(): void
+    public function testNeverWritesTheProfile(): void
     {
-        session()->destroy();
         $user = $this->userWith(['chairperson', 'instructor']);
-        (new UserProfileModel())->insert(['user_id' => $user->id, 'first_name' => 'Test', 'last_name' => 'User', 'active_role' => 'instructor']);
+        (new UserProfileModel())->insert(['user_id' => $user->id, 'first_name' => 'Test', 'last_name' => 'User']);
+        $before = (new UserProfileModel())->find($user->id);
 
         RolesHeld::for($user);
         RolesHeld::holds($user, 'chairperson');
         RolesHeld::highest($user);
 
-        $this->assertNull(session('active_role'));
-        $this->assertSame('instructor', (new UserProfileModel())->find($user->id)['active_role']);
+        $this->assertSame($before, (new UserProfileModel())->find($user->id));
     }
 
     public function testSystemAdminHoldsNoInstitutionRole(): void

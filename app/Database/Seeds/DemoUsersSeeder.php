@@ -135,7 +135,7 @@ class DemoUsersSeeder extends Seeder
             ],
 
             // Dual-role: chairs one department, also teaches — exercises
-            // role-switching and the "defaults to chairperson" first-login rule.
+            // both areas without switching, the chairperson section first on the home.
             [
                 'username'    => 'chairperson.demo2',
                 'email'       => 'chairperson2@mentora.test',

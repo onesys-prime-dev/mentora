@@ -13,7 +13,7 @@ const INSTRUCTOR = { email: "instructor1@mentora.test", password: "Instructor123
 const profileMenuButton = (page) => page.locator("#profile-menu-button");
 const profileRole = (page) => page.locator("[data-profile-roles]");
 
-/** Opens the account menu, where the role switcher and the roles line live. */
+/** Opens the account menu, where the roles line lives. */
 async function openProfileMenu(page) {
     await profileMenuButton(page).click();
     await expect(page.locator("#profile-menu-panel")).toBeVisible();

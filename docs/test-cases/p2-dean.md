@@ -25,7 +25,7 @@ What these prove, in the order of the agreed definition of done:
 
 1. A dean reaches nothing outside the college, by menu, address or form, and
    can change nothing inside a course they do not teach (TC-DEAN-03, 08).
-2. No cross-role leakage after a role switch (TC-DEAN-02).
+2. No cross-role leakage for a dean who also teaches: the place picks the role (TC-DEAN-02).
 3. An override never takes effect without an approval, and goes through the
    chairperson first (TC-DEAN-04).
 4. A signed-off section can be reopened only by whoever decides for the college: the dean who holds the sign-off permission, otherwise the institution's administrators (TC-DEAN-05, TC-DEAN-13).
@@ -42,7 +42,7 @@ no-college page and the read-only institution.
 | ID | Case | Role |
 |---|---|---|
 | [TC-DEAN-01](#tc-dean-01-a-dean-signs-in-and-lands-on-the-college-dashboard) | A dean signs in and lands on the college dashboard | Dean |
-| [TC-DEAN-02](#tc-dean-02-a-dean-who-also-teaches-switches-roles-and-the-app-follows) | A dean who also teaches switches roles and the app follows | Dean, instructor |
+| [TC-DEAN-02](#tc-dean-02-a-dean-who-also-teaches-reaches-each-area-by-url-and-the-app-follows) | A dean who also teaches reaches each area by URL and the app follows | Dean, instructor |
 | [TC-DEAN-03](#tc-dean-03-a-course-opened-by-its-dean-is-view-only) | A course opened by its dean is view only | Dean |
 | [TC-DEAN-04](#tc-dean-04-an-override-is-a-request-the-chairperson-endorses-it-the-dean-decides-it-and-the-grade-changes-only-then) | An override is a request: the chairperson endorses it, the dean decides it, and the grade changes only then | Instructor, chairperson, dean, student |
 | [TC-DEAN-05](#tc-dean-05-the-dean-signs-off-a-sections-final-grades-and-only-the-colleges-decider-can-reopen-the-sign-off) | The dean signs off a section's final grades, and only the college's decider can reopen the sign-off | Instructor, dean |
@@ -90,25 +90,25 @@ Filter with `-g` only for a case that stands alone (01, 02, 03, 08).
   `app/Services/Courses/DeanDashboardService.php`
 - **Review:** Draft
 
-### TC-DEAN-02 A dean who also teaches switches roles and the app follows
+### TC-DEAN-02 A dean who also teaches reaches each area by URL and the app follows
 
-- **Role:** Dean, then instructor. **Priority:** P2
+- **Role:** Dean and instructor. **Priority:** P2
 - **Data:** `dean1@mentora.test` (only a dean), `dean2@mentora.test` (dean and instructor)
 - **Steps:**
   1. As `dean1`, open the account menu.
-  2. As `dean2`, sign in for the first time, open the account menu and switch to Instructor.
-  3. Open `/dean/approvals`.
-  4. Switch back to Dean.
+  2. As `dean2`, sign in, open the account menu, then look at the home.
+  3. Open `/instructor/dashboard` and `/dean/dashboard`.
+  4. Open `/approvals?tab=college`, then one of dean2's own courses.
 - **Expected:**
-  - A dean with no other role has nothing to switch to.
-  - The first sign-in of a dean who also teaches opens as the dean, the highest role held.
-  - After the switch the role reads Instructor on the instructor's dashboard, and the
-    dean's Approvals tile is gone.
-  - `/dean/approvals` leads back to the instructor's dashboard: the dean's pages are not
-    reachable as an instructor.
-  - After switching back, Approvals opens.
-- **Already automated:** `tests/feature/DeanRoleRoutesTest.php`,
-  `tests/database/ActiveRoleServiceTest.php`, `tests/js/shared/role-switch.test.js`
+  - There is no role switcher. The account menu lists every role held, highest first
+    ("Dean · Instructor" for dean2, "Dean" for dean1).
+  - Sign-in lands on the one home, with the dean's section first and the instructor's after it.
+  - Both old dashboard addresses lead to the same home.
+  - Approvals opens on the College tab. A course dean2 teaches opens as the instructor
+    (the place picks the role); a college course they do not teach is view only (TC-DEAN-03).
+  - An instructor who is not a dean cannot open any dean page (`DeanRoleRoutesTest`).
+- **Already automated:** `tests/feature/DeanRoleRoutesTest.php`, `tests/database/Auth/RolesHeldTest.php`,
+  `tests/feature/Auth/PageRoleTest.php`
 - **Playwright:** `tests/e2e/dean.spec.js`
 - **Basis:** `app/Services/Auth/ActiveRoleService.php`, `app/Controllers/Auth/RedirectController.php`
 - **Review:** Draft

@@ -32,12 +32,9 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
         GradeFactory::systemDefault();
     }
 
-    private function dashboard(User $as, string $path = '/', ?string $role = null): DOMXPath
+    private function dashboard(User $as, string $path = '/'): DOMXPath
     {
         $this->loggedInAs($as);
-        if ($role !== null) {
-            $this->withSession(['active_role' => $role]);
-        }
 
         $result = $this->get($path);
         $result->assertStatus(200);
@@ -102,12 +99,11 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
         $this->assertSame(0, $x->query('//button[@data-phone-tab="chairperson"]//*[@data-phone-tab-dot]')->length, 'the dot is for Needs you only');
     }
 
-    public function testAChairpersonWhoTeachesGetsBothTabsWhateverTheSavedRole(): void
+    public function testAChairpersonWhoTeachesGetsBothTabs(): void
     {
         $chair = $this->chair();
         $chair->addGroup('instructor');
 
-        $this->assertTabs($this->dashboard($chair, '/', 'chairperson'), ['needs', 'chairperson', 'instructor'], ['Needs you', 'Chairperson', 'Instructor']);
-        $this->assertTabs($this->dashboard($chair, '/', 'instructor'), ['needs', 'chairperson', 'instructor'], ['Needs you', 'Chairperson', 'Instructor']);
+        $this->assertTabs($this->dashboard($chair), ['needs', 'chairperson', 'instructor'], ['Needs you', 'Chairperson', 'Instructor']);
     }
 }

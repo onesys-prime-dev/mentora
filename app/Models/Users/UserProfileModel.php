@@ -22,7 +22,6 @@ class UserProfileModel extends Model
         'student_number',
         'student_number_institution_id',
         'program_id',
-        'active_role',
         'preferred_first_name',
         'pronouns',
         'bio',
@@ -70,10 +69,6 @@ class UserProfileModel extends Model
 
         'program_id' => [
             'rules' => 'permit_empty|is_natural_no_zero',
-        ],
-
-        'active_role' => [
-            'rules' => 'permit_empty|max_length[50]',
         ],
     ];
 

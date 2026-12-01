@@ -1,9 +1,8 @@
 <?php
 $userRoles = array_values(array_filter($user->getGroups(), 'is_string'));
-$activeRole = \App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) ?? '';
-$userRole = $activeRole !== '' ? $activeRole : ($userRoles[0] ?? '');
+$pageRole = \App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) ?? '';
+$userRole = $pageRole !== '' ? $pageRole : ($userRoles[0] ?? '');
 $userRole = esc($userRole);
-$canSwitchRole = count($userRoles) > 1;
 
 /*
 | Account menu identity (D24): the name, every role held, and a student's
@@ -327,35 +326,6 @@ $accountLinks = [
                     </div>
 
                 </div>
-
-                <?php if ($canSwitchRole): ?>
-                    <div class="border-b border-gray-100 px-4 py-3">
-                        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                            Switch role
-                        </p>
-
-                        <div
-                            class="flex flex-col gap-1"
-                            data-role-switch
-                            data-role-switch-url="<?= esc(site_url('role/switch'), 'attr') ?>">
-                            <?php foreach ($userRoles as $role): ?>
-                                <button
-                                    type="button"
-                                    class="flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-brand-tint disabled:cursor-wait disabled:opacity-60"
-                                    data-role-switch-button
-                                    data-role="<?= esc($role, 'attr') ?>"
-                                    <?= $role === $userRole ? 'aria-current="true" disabled' : '' ?>>
-                                    <span><?= esc(ucfirst($role)) ?></span>
-                                    <?php if ($role === $userRole): ?>
-                                        <span class="text-xs font-semibold text-brand">Active</span>
-                                    <?php endif; ?>
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
-
-                        <p class="mt-2 hidden text-xs text-red-600" data-role-switch-error role="alert"></p>
-                    </div>
-                <?php endif; ?>
 
                 <!-- Links -->
                 <nav class="flex flex-col p-2" aria-label="Account">

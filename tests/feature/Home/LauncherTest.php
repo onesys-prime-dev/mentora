@@ -288,7 +288,7 @@ final class LauncherTest extends RouteTestCase
         $this->assertStringContainsString('Coming soon', $help->item(0)->textContent);
         $this->assertSame(0, $x->query($nav . "//a[contains(normalize-space(.), 'Help')]")->length);
 
-        // The switcher stays until Phase 6.
-        $this->assertGreaterThan(0, $x->query('//*[@data-role-switch]')->length);
+        // No role switcher (Phase 6): the place picks the role.
+        $this->assertSame(0, $x->query('//*[@data-role-switch] | //*[@data-role-switch-button]')->length);
     }
 }

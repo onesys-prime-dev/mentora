@@ -280,16 +280,15 @@ final class ParentDashboardServiceTest extends DatabaseTestCase
         $this->assertSame([], $page['deadlines']);
     }
 
-    public function testLookingAtAChildNeverChangesTheParentsActiveRole(): void
+    public function testLookingAtAChildNeverWritesTheChildsProfile(): void
     {
         $this->child->addGroup('dean');
         $this->course('A');
-        $_SESSION['active_role'] = 'parent';
+        $before = db_connect()->table('user_profiles')->where('user_id', $this->child->id)->get()->getRowArray();
 
         $this->page();
 
-        $this->assertSame('parent', $_SESSION['active_role']);
-        $this->assertNull(db_connect()->table('user_profiles')->where('user_id', $this->child->id)->get()->getRowArray()['active_role'] ?? null);
+        $this->assertSame($before, db_connect()->table('user_profiles')->where('user_id', $this->child->id)->get()->getRowArray());
     }
 
     public function testAnUnreachableChildGivesNull(): void

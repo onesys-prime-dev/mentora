@@ -97,20 +97,9 @@ final class DeanRoleRoutesTest extends RouteTestCase
         $this->assertSame(301, $this->call('GET', '/instructor/dashboard')->response()->getStatusCode());
     }
 
-    public function testAnInstructorCannotSwitchToDean(): void
+    public function testAnInstructorCannotOpenTheDeanArea(): void
     {
         $this->loggedInAs(CourseFactory::user('instructor'));
-
-        $response = $this->post('role/switch', ['role' => 'dean'])->response();
-
-        $this->assertSame(422, $response->getStatusCode());
-        $this->assertNull(session('active_role'));
-    }
-
-    public function testAForgedDeanRoleInTheSessionDoesNotOpenTheDeanArea(): void
-    {
-        $this->loggedInAs(CourseFactory::user('instructor'));
-        $_SESSION['active_role'] = 'dean';
 
         $response = $this->call('GET', '/dean/dashboard')->response();
 

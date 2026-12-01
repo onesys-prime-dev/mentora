@@ -7,7 +7,6 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Dashboard\DashboardController::index');
 $routes->get('needs-you', 'Dashboard\DashboardController::needsYou', ['filter' => ['session', 'readonly']]);
 $routes->post('dashboard/layout', 'Dashboard\DashboardController::saveLayout', ['filter' => 'session']);
-$routes->post('role/switch', 'Auth\RedirectController::switchRole');
 
 // Shield's routes, except its GET logout: signing out is a button (POST), so a link or an image can't sign anyone out.
 service('auth')->routes($routes, ['except' => ['logout']]);

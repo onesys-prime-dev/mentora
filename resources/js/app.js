@@ -10,7 +10,6 @@ import "./shared/details-menu";
 import "./shared/contents-menu";
 import "./shared/notifications-menu";
 import "./shared/notification-toast";
-import "./shared/role-switch";
 import "./shared/select-link";
 import "./shared/auto-search";
 import "./shared/select-arrow";

@@ -285,11 +285,9 @@ final class ImpersonationTest extends RouteTestCase
     public function testStopViewAsLeavesNoRoleKeys(): void
     {
         $this->viewAs($this->student);
-        $this->assertArrayNotHasKey('active_role', $_SESSION);
 
         $this->go('POST', 'impersonation/stop');
 
-        $this->assertArrayNotHasKey('active_role', $_SESSION);
         $this->assertArrayNotHasKey('previous_role', $_SESSION['impersonation'] ?? []);
     }
 

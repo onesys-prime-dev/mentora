@@ -1,5 +1,5 @@
 // Cases: docs/test-cases/p2-dean.md (TC-DEAN-01 to TC-DEAN-11).
-// The dean's whole area, end to end: signing in and the dashboard, the role switch of a dean who also
+// The dean's whole area, end to end: signing in and the dashboard, both areas of a dean who also
 // teaches, a course opened read-only, the override chain and the dean's decision, term-end sign-off,
 // follow-ups, college announcements, nothing outside the college, the keyboard, the accessibility
 // and width checks on every screen, and the states a dean can be in (no college, a read-only
@@ -57,7 +57,6 @@ async function openDialog(trigger, dialog) {
 
 const profileMenuButton = (page) => page.locator("#profile-menu-button");
 const profileRole = (page) => page.locator("[data-profile-roles]");
-const roleSwitchButton = (page, role) => page.locator(`[data-role-switch-button][data-role="${role}"]`);
 
 async function openProfileMenu(page) {
     await profileMenuButton(page).click();
@@ -94,15 +93,12 @@ test("TC-DEAN-01 A dean signs in and lands on the home with the college section"
 });
 
 test("TC-DEAN-02 A dean who also teaches reaches each area by URL and the app follows", async ({ browser }) => {
-    // A dean with no other role has nothing to switch to.
-    const only = await signedIn(browser, DEAN);
-    await openProfileMenu(only);
-    await expect(roleSwitchButton(only, "instructor")).toHaveCount(0);
-
-    // First sign-in of a dean who also teaches opens as the dean, the highest role held.
+    // First sign-in of a dean who also teaches opens as the dean, the highest role held. There is no role
+    // switcher (Phase 6): the account menu lists every role and the place picks which one acts.
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
     await openProfileMenu(page);
     await expect(profileRole(page)).toHaveText("Dean · Instructor");
+    await expect(page.locator("[data-role-switch]")).toHaveCount(0);
     // The one home holds both: the dean's section first, then the instructor's.
     await expect(page.locator('[data-home-section="instructor"]')).toHaveCount(1);
 

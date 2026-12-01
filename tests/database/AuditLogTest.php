@@ -104,13 +104,12 @@ final class AuditLogTest extends DatabaseTestCase
         $other = CourseFactory::user('chairperson');
         $other->addGroup('instructor');
         db_connect()->table('user_profiles')->insert(['user_id' => $other->id, 'first_name' => 'Other', 'last_name' => 'Actor']);
-        unset($_SESSION['active_role']);
         $this->requestAt('/instructor/dashboard');
+        $before = db_connect()->table('user_profiles')->where('user_id', $other->id)->get()->getRowArray();
 
         $this->logger()->log('course.updated', $other);
 
-        $this->assertNull(db_connect()->table('user_profiles')->where('user_id', $other->id)->get()->getRowArray()['active_role']);
-        $this->assertArrayNotHasKey('active_role', $_SESSION ?? []);
+        $this->assertSame($before, db_connect()->table('user_profiles')->where('user_id', $other->id)->get()->getRowArray());
     }
 
     public function testTheActorsInstitutionIsFilledIn(): void
