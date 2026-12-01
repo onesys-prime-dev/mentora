@@ -262,7 +262,7 @@ final class HomeTest extends RouteTestCase
         $this->assertSame(1, $x->query('//*[@data-role="role-chip"][normalize-space(.)="Parent: Ana"]')->length);
         $this->assertMatchesRegularExpression('/See all \(12\)/', $html);
         $this->assertSame(1, $x->query('//a[@data-needs-all][contains(@href, "needs-you")]')->length);
-        // Tiers are quiet sub-labels, each once.
+        // Each group is named once (design A: its header carries the name, an icon and its count).
         foreach (['Waiting on you', 'Due this week', 'Heads-up'] as $tier) {
             $this->assertSame(1, substr_count($html, $tier), $tier);
         }

@@ -441,7 +441,9 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertSame('grades', $items[0]['tool']);
         $this->assertSame(2, $items[0]['count']);
         $this->assertStringContainsString('IT312', $items[0]['meta']);
-        $this->assertStringContainsString('oldest waiting 9 days', $items[0]['meta']);
+        // The age shows once, as the card's "Waiting 9 days" pill (from since), not again in the meta.
+        $this->assertStringNotContainsString('waiting', $items[0]['meta']);
+        $this->assertSame(9, (int) floor((time() - strtotime($items[0]['since'])) / 86400));
     }
 
     public function testGradingCountsWhatTheGradesPageCounts(): void

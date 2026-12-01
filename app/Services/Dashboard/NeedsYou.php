@@ -368,10 +368,8 @@ final class NeedsYou
 
         foreach (UngradedWork::byAssessment(array_map('intval', array_keys($byId))) as $row) {
             $section = $byId[$row['offering_id']];
-            $days    = max(0, (int) floor((time() - strtotime($row['oldest'])) / 86400));
-            $wait    = $days === 0 ? 'handed in today' : 'oldest waiting ' . $days . ' day' . ($days === 1 ? '' : 's');
             $url     = site_url('instructor/courses/' . $row['offering_id'] . '/' . url_title((string) $section['course_title'], '-', true) . '/grades?assessment=' . $row['assessment_id'] . '&grade=1');
-            $items[] = self::item(1, 'instructor', $row['title'] . ': ' . $row['waiting'] . ' to grade', $section['course_code'] . ' ' . $section['section_code'] . ' · ' . $wait, $url, null, $row['oldest'], 'grades', $row['waiting']);
+            $items[] = self::item(1, 'instructor', $row['title'] . ': ' . $row['waiting'] . ' to grade', $section['course_code'] . ' ' . $section['section_code'], $url, null, $row['oldest'], 'grades', $row['waiting']);
         }
 
         return $items;
@@ -455,7 +453,8 @@ final class NeedsYou
         // A row with no created_at has no age: counted, not dated.
         $since = (string) min(array_filter(array_column($rows, 'created_at')) ?: ['']);
         $own   = count(array_filter($rows, static fn (array $r): bool => (int) $r['requested_by'] === (int) $user->id));
-        $meta  = ($since !== '' ? 'Waiting since ' . date('M j', strtotime($since)) : 'Waiting') . ($own > 0 ? ' · ' . $own . ' you raised (self-reviewed)' : '');
+        // How long it has waited is the card's "Waiting N days" (from since), not repeated here.
+        $meta  = $own > 0 ? $own . ' you raised (self-reviewed)' : '';
 
         return [self::item(1, $role, DeanAttentionRules::count($n, 'grade override') . ' ' . $action, $meta, (string) PageBlocks::urlFor('approvals', $role), null, $since, 'approvals', $n)];
     }
