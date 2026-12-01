@@ -1,8 +1,8 @@
 <?php
 /**
- * My sections (H6): Teaching Load and Class Progress in one card. One row per section taught this term: the
- * course, when and where it meets, how full it is, and how far the class has got (the average of its modules'
- * completion, as Class Progress worked it out; none until the section has students and published items).
+ * My sections (H6): Teaching Load and Class Progress in one card. One Courses page card per section taught this term
+ * (Phase 10): the course, when and where it meets, how full it is, and how far the class has got (the average of its
+ * modules' completion, as Class Progress worked it out; 0% until the section has students and published items).
  * Data: DashboardService::getMySectionsData().
  *
  * @var array{sections: list<array{offering_id: int, slug: string, course_code: string, section_code: string, course_title: string, enrolled: int, capacity: int, schedule: string, room: string, completion: ?int}>} $data
@@ -35,43 +35,23 @@ $sections = $data['sections'] ?? [];
 
         <?php else: ?>
 
-            <ul class="flex flex-col gap-3">
-                <?php foreach ($sections as $section): ?>
-                    <?php
-                    // No capacity set (0) is not "full".
-                    $full     = (int) $section['capacity'] > 0 && (int) $section['enrolled'] >= (int) $section['capacity'];
-                    $label    = 'Class progress, ' . $section['course_code'] . ' ' . $section['section_code'];
-                    ?>
-                    <li>
-                        <a
-                            class="group flex flex-col gap-2.5 p-4 bg-white/30 border border-black/5 shadow-md rounded-2xl transition hover:bg-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
-                            href="<?= site_url($userRole . '/courses/' . $section['offering_id'] . '/' . $section['slug']) ?>"
-                            data-section-row>
-
-                            <span class="flex items-start justify-between gap-3 min-w-0">
-                                <span class="flex flex-col min-w-0">
-                                    <span class="text-xs text-gray-600"><span class="font-bold"><?= esc($section['course_code']) ?></span> · <?= esc($section['section_code']) ?></span>
-                                    <span class="text-sm font-bold leading-snug truncate group-hover:text-blue-900" title="<?= esc($section['course_title'], 'attr') ?>"><?= esc($section['course_title']) ?></span>
-                                </span>
-                                <span class="shrink-0 text-xs font-semibold <?= $full ? 'text-warn' : 'text-gray-700' ?>" data-section-load><?= (int) $section['enrolled'] ?>/<?= (int) $section['capacity'] ?></span>
-                            </span>
-
-                            <span class="text-xs text-gray-700 truncate"><?= esc($section['schedule']) ?> · <?= esc($section['room']) ?></span>
-
-                            <?php if ($section['completion'] !== null): ?>
-                                <span class="flex items-center gap-2">
-                                    <span class="flex-1 h-1.5 bg-black/10 rounded-full overflow-clip" role="progressbar" aria-label="<?= esc($label, 'attr') ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $section['completion'] ?>">
-                                        <span class="block h-full bg-brand rounded-full" style="width: <?= (int) $section['completion'] ?>%;"></span>
-                                    </span>
-                                    <span class="shrink-0 text-xs font-semibold text-gray-700"><?= (int) $section['completion'] ?>%</span>
-                                </span>
-                            <?php else: ?>
-                                <span class="text-xs text-gray-600">No progress to show yet</span>
-                            <?php endif; ?>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            <?php // The Courses page's card, compact, as My courses shows it (H3); phones list the first five. ?>
+            <div class="@container w-full min-w-0">
+                <ul class="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-3" aria-label="Sections you teach this term">
+                    <?php foreach ($sections as $index => $section): ?>
+                        <li class="min-w-0<?= $index >= 5 ? ' max-lg:hidden' : '' ?>" data-section-row>
+                            <?= view('pages/courses/partials/course-card', [
+                                // No progress yet shows 0%, as the Courses page shows it.
+                                'course'       => ['progress' => $section['completion'] ?? 0] + $section,
+                                'userRole'     => $userRole,
+                                'isInstructor' => true,
+                                'compact'      => true,
+                                'roster'       => true,
+                            ], ['saveData' => false]) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
 
         <?php endif; ?>
 

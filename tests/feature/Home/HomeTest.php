@@ -146,7 +146,10 @@ final class HomeTest extends RouteTestCase
         $row  = $x->query('//*[@data-section-row]');
 
         $this->assertSame(1, $row->length);
-        $this->assertMatchesRegularExpression('#^1/\d+$#', trim($x->query('.//*[@data-section-load]', $row->item(0))->item(0)->textContent));
+        // The Courses page's card (Phase 10): cover, class progress, and the roster against capacity.
+        $this->assertSame(1, $x->query('.//img', $row->item(0))->length);
+        $this->assertSame('Class progress', $x->query('.//*[@role="progressbar"]', $row->item(0))->item(0)->getAttribute('aria-label'));
+        $this->assertMatchesRegularExpression('#^1 / \d+ students$#', trim($x->query('.//*[@data-course-roster]', $row->item(0))->item(0)->textContent));
         $this->assertSame('0', $x->query('.//*[@role="progressbar"]', $row->item(0))->item(0)->getAttribute('aria-valuenow'));
         // The tall card leads the wide column; the rail takes Announcements (first by default for that reason).
         $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-tall]//*[@data-section-row]')->length);
@@ -158,6 +161,23 @@ final class HomeTest extends RouteTestCase
         }
 
         $this->assertStringContainsString("You're not teaching a section this term", $this->home(PeopleFactory::person('instructor', 'New', 'Hire', null, $this->institution)));
+    }
+
+    public function testTheRosterLineWarnsOnlyWhenFull(): void
+    {
+        // The database keeps capacity at 1 or more (chk_offerings_capacity); the card still never calls 0 "full".
+        $roster = function (int $enrolled, int $capacity): DOMElement {
+            $card = view('pages/courses/partials/course-card', ['course' => ['offering_id' => 1, 'slug' => 'x', 'course_code' => 'IT1', 'section_code' => 'A', 'course_title' => 'T', 'enrolled' => $enrolled, 'capacity' => $capacity], 'userRole' => 'instructor', 'isInstructor' => true, 'roster' => true], ['saveData' => false]);
+
+            return $this->xpath($card)->query('//*[@data-course-roster]')->item(0);
+        };
+
+        $this->assertSame('40 / 40 students', trim($roster(40, 40)->textContent));
+        $this->assertStringContainsString('text-warn', $roster(40, 40)->getAttribute('class'));
+        $this->assertStringNotContainsString('text-warn', $roster(39, 40)->getAttribute('class'));
+        $this->assertSame('1 student', trim($roster(1, 0)->textContent));
+        $this->assertStringNotContainsString('text-warn', $roster(1, 0)->getAttribute('class'));
+        $this->assertSame(0, $this->xpath(view('pages/courses/partials/course-card', ['course' => ['offering_id' => 1, 'course_code' => 'IT1', 'section_code' => 'A', 'course_title' => 'T', 'enrolled' => 3, 'capacity' => 4]], ['saveData' => false]))->query('//*[@data-course-roster]')->length, 'the Courses page passes no roster');
     }
 
     public function testMySectionsProgressLeavesOutModulesWithNothingInThem(): void

@@ -8,7 +8,9 @@
 | href (overrides the link; the child dashboard opens the parent's course page),
 | past (standing mode: the course is over; shows its term and how it ended),
 | compact (the home's My courses card, H3: a shorter cover, less padding, a
-| smaller title; same content).
+| smaller title; same content), roster (the home's My sections, Phase 10:
+| "32 / 40 students" from enrolled and capacity, warn when full; "32 students"
+| when no capacity is set).
 |
 | The cover is purely decorative and no text sits on it, so readability
 | never depends on the artwork. It uses the same banner image as the Course
@@ -29,6 +31,7 @@ $progressLabel = ($isInstructor ?? false) ? 'Class progress' : 'Your progress';
 $titleId = 'course-title-' . (int) $course['offering_id'];
 $linked = $linked ?? true;
 $compact = $compact ?? false;
+$roster = ($roster ?? false) && isset($course['enrolled']);
 $href = $href ?? site_url(($userRole ?? '') . '/courses/' . $course['offering_id'] . '/' . ($course['slug'] ?? ''));
 $cardClass = 'group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm';
 $linkClass = 'transition duration-200 ease-out
@@ -83,6 +86,14 @@ $linkClass = 'transition duration-200 ease-out
                 </span>
             <?php elseif (array_key_exists('instructor_count', $course)): ?>
                 <span class="text-xs text-[#646464]">No instructor assigned</span>
+            <?php endif; ?>
+            <?php if ($roster): ?>
+                <?php
+                $enrolled = (int) $course['enrolled'];
+                $capacity = (int) ($course['capacity'] ?? 0);
+                $full     = $capacity > 0 && $enrolled >= $capacity;
+                ?>
+                <span class="truncate text-xs <?= $full ? 'font-semibold text-warn' : 'text-[#646464]' ?>" data-course-roster><?= $capacity > 0 ? $enrolled . ' / ' . $capacity . ' students' : $enrolled . ($enrolled === 1 ? ' student' : ' students') ?></span>
             <?php endif; ?>
             <?php if (!empty($course['chairperson_name'])): ?>
                 <span class="truncate text-xs text-[#646464]">Chair <?= esc($course['chairperson_name']) ?></span>
