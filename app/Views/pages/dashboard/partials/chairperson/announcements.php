@@ -28,7 +28,7 @@ $announcements = $data['announcements'] ?? [];
 
                 <a
                     href="<?= site_url($userRole . '/courses/' . $announcement['offering_id'] . '/' . $announcement['slug'] . '/announcements') ?>"
-                    class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF]">
+                    class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40">
 
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($announcement['title']) ?></span>
                     <span class="flex items-center gap-1.5 text-xs text-[#6B7488]">

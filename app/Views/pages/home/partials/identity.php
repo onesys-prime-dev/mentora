@@ -1,7 +1,8 @@
 <?php
 /**
- * The profile card at the top of the rail: who you are and every role you hold, highest first (RoleRank), as the
- * same brand-tint chips "Needs you" uses. A student keeps their number and programme under the name;
+ * The profile card at the top of the rail: who you are and every role you hold, highest first (RoleRank), each
+ * role as its own chip: its role colour (the Calendar's, D28; the dean's and administrator's added, H14) and an icon,
+ * always with its name, so the colour is never the only cue. A student keeps their number and programme under the name;
  * an instructor the department of the first course they teach (none when they teach nothing yet).
  *
  * @var \CodeIgniter\Shield\Entities\User $user
@@ -16,6 +17,16 @@ $fullName = $fullName !== '' ? $fullName : (string) ($user->email ?? $user->user
 $detail = in_array('student', $roles, true)
     ? implode(' · ', array_filter([$profile['student_number'] ?? null, isset($profile['program_name']) ? str_replace('Bachelor of Science in', 'BS in', (string) $profile['program_name']) : null]))
     : (in_array('instructor', $roles, true) ? (string) ($profile['teaching_department_name'] ?? '') : '');
+
+// Literal class names, so Tailwind finds them.
+$chipLooks = [
+    'dean'                => ['role-chip-dean bg-role-dean-tint text-role-dean', 'modules'],
+    'chairperson'         => ['role-chip-chairperson bg-role-chairperson-tint text-role-chairperson', 'users'],
+    'institutional_admin' => ['role-chip-institutional_admin bg-role-admin-tint text-role-admin', 'settings'],
+    'instructor'          => ['role-chip-instructor bg-role-instructor-tint text-role-instructor', 'reading'],
+    'student'             => ['role-chip-student bg-role-student-tint text-role-student', 'hat'],
+    'parent'              => ['role-chip-parent bg-role-parent-tint text-role-parent', 'user'],
+];
 
 $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user->id])[(int) $user->id]
     ?? ['id' => (int) $user->id, 'name' => $fullName];
@@ -35,7 +46,8 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
 
         <ul class="flex flex-wrap gap-1" aria-label="Your roles" data-home-roles>
             <?php foreach ($roles as $role): ?>
-                <li class="whitespace-nowrap rounded-full bg-brand-tint px-2 py-0.5 text-[10px] font-semibold text-brand" data-home-role="<?= esc($role, 'attr') ?>"><?= esc(UserFilters::ROLE_LABELS[$role]) ?></li>
+                <?php [$look, $glyph] = $chipLooks[$role] ?? ['bg-brand-tint text-brand', 'user']; ?>
+                <li class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold <?= $look ?>" data-home-role="<?= esc($role, 'attr') ?>"><?= icon($glyph, 'h-3 w-3 shrink-0 text-current') ?><?= esc(UserFilters::ROLE_LABELS[$role]) ?></li>
             <?php endforeach; ?>
         </ul>
     </div>

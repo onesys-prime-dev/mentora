@@ -37,6 +37,11 @@
     --color-role-chairperson-tint: #F2F7FF;
     --color-role-parent: #946200;
     --color-role-parent-tint: #FFF4D6;
+    /* The home's profile card names every role (H14): the dean and the administrator have theirs too. */
+    --color-role-dean: #9A3412;
+    --color-role-dean-tint: #FDEEE6;
+    --color-role-admin: #4A5468;
+    --color-role-admin-tint: #EEF0F4;
     /* More than one child: the parent's amber, then these, in the order of the chips. */
     --color-role-child-b: #0E7490;
     --color-role-child-b-tint: #E3F4F8;
@@ -572,6 +577,10 @@ html[data-theme="dark"] {
     --color-role-chairperson-tint: #1b2740;
     --color-role-parent: #f0b84d;
     --color-role-parent-tint: #3a2c0e;
+    --color-role-dean: #fdba8c;
+    --color-role-dean-tint: #3a2014;
+    --color-role-admin: #c9cfdb;
+    --color-role-admin-tint: #232a38;
     --color-role-child-b: #67d4ea;
     --color-role-child-b-tint: #12303a;
     --color-role-child-c: #f59ac4;
@@ -1341,6 +1350,15 @@ html[data-theme="dark"] [data-row-actions-slot] :is([data-destructive], :is(a, b
     }
 
     html[data-theme="dark"] [data-phone-rows] [data-row] > [data-role="secondary"] { color: var(--dk-text-muted); }
+}
+
+/* Vertical scrollers (shared/scroll-fade.js, H13): the side with more to scroll fades out instead of a hard cut. A mask,
+   so it works on any surface in both themes. */
+.scroll-area { --fade-top: 0px; --fade-bottom: 0px; }
+.scroll-area[data-fade-top] { --fade-top: 1.5rem; }
+.scroll-area[data-fade-bottom] { --fade-bottom: 1.5rem; }
+.scroll-area:is([data-fade-top], [data-fade-bottom]) {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
 }
 
 /* Grid-table scroller (shared/scroll-x.js). The edge fades are a mask on the scroller, so they work on any

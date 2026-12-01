@@ -32,7 +32,7 @@ $posts = $data['posts'] ?? [];
 
         <div class="flex flex-col flex-1 min-h-0 overflow-y-auto scroll-area">
             <?php foreach ($posts as $post): ?>
-                <a href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-announcement>
+                <a href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-announcement>
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($post['title']) ?></span>
                     <span class="text-xs text-[#6B7488]"><?= esc($post['scope_label']) ?> · <?= esc($post['audience_label']) ?> · <?= $post['ends_on'] ? 'until ' . esc(date('M j', strtotime((string) $post['ends_on']))) : 'no end date' ?></span>
                 </a>

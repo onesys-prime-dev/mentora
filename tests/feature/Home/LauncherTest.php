@@ -156,6 +156,23 @@ final class LauncherTest extends RouteTestCase
         $this->assertArrayNotHasKey('badge', $tools['teaching-load'], 'nothing waits there');
     }
 
+    public function testTheAppsButtonHasADotWhenATileHasABadge(): void
+    {
+        // H12: a count inside the launcher shows on its button too, so it is seen without opening it.
+        [$dean] = $this->deanWhoTeachesAndIsAParent();
+        $this->override(DeanFactory::offering($this->program, $this->term, 'LN102'), PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution));
+
+        $x = $this->xpath($this->body($dean));
+        $this->assertSame(1, $x->query('//button[@id="app-menu-button"]//*[@data-apps-dot]')->length);
+        $this->assertSame('Apps, something needs you', $x->query('//button[@id="app-menu-button"]')->item(0)->getAttribute('aria-label'));
+        // A phone reaches the launcher through the More menu: it carries the dot and says why.
+        $this->assertStringContainsString('something needs you', $x->query('//button[starts-with(@aria-label,"More:")]')->item(0)->getAttribute('aria-label'));
+
+        $x = $this->xpath($this->body(CourseFactory::user('student')));
+        $this->assertSame(0, $x->query('//button[@id="app-menu-button"]//*[@data-apps-dot]')->length);
+        $this->assertSame('Apps', $x->query('//button[@id="app-menu-button"]')->item(0)->getAttribute('aria-label'));
+    }
+
     public function testATileGoesWithThePermissionItsPageAsks(): void
     {
         $dean = DeanFactory::dean($this->institution, $this->college, 'Dana');

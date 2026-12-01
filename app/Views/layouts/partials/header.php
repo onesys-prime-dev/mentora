@@ -32,6 +32,9 @@ $launcherGroups = array_filter([
     'Your tools' => $launcher['tools'],
 ]);
 
+// A count on any tile shows as a dot on the Apps button too (H12), so it is seen without opening the launcher.
+$appsDot = array_filter(array_merge(...array_values($launcherGroups)), static fn (array $app): bool => (int) ($app['badge'] ?? 0) > 0) !== [];
+
 // Every role held, highest first (D12, D24); the system administrator holds none of them.
 $roleLabels = array_map(static fn (string $r): string => \App\Services\Users\UserFilters::ROLE_LABELS[$r], \App\Services\Auth\RolesHeld::for($user));
 $roleLabels = $roleLabels !== [] ? $roleLabels : array_values(array_filter([\App\Services\Users\UserFilters::ROLE_LABELS[$userRole] ?? null]));
@@ -183,12 +186,16 @@ $accountLinks = [
             <button
                 id="app-menu-button"
                 type="button"
-                aria-label="Apps"
+                aria-label="<?= $appsDot ? 'Apps, something needs you' : 'Apps' ?>"
                 aria-haspopup="menu"
                 aria-expanded="false"
                 aria-controls="app-menu-panel"
-                class="max-sm:hidden h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white aria-expanded:hover:text-white">
+                class="max-sm:hidden relative h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white aria-expanded:hover:text-white">
                 <?= icon('apps', 'h-5 w-5 text-current') ?>
+                <?php if ($appsDot): ?>
+                    <?php // The label says it; the dot is for the eye (the same red as the other badges). ?>
+                    <span data-apps-dot aria-hidden="true" class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"></span>
+                <?php endif; ?>
             </button>
 
             <!-- The launcher (D23): Everyday, then Your tools with counts (launcher_groups()) -->
@@ -247,7 +254,7 @@ $accountLinks = [
                 aria-controls="profile-menu-panel"
                 aria-haspopup="menu"
                 aria-expanded="false"
-                aria-label="More: <?= implode(', ', array_merge($messagesTile !== null ? ['messages'] : [], ['apps', 'account'])) ?><?= $profileDot ? ', profile incomplete' : '' ?>"
+                aria-label="More: <?= implode(', ', array_merge($messagesTile !== null ? ['messages'] : [], ['apps', 'account'])) ?><?= $appsDot ? ', something needs you' : '' ?><?= $profileDot ? ', profile incomplete' : '' ?>"
                 class="sm:hidden relative h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
@@ -255,8 +262,8 @@ $accountLinks = [
                 <?php if ($messagesTile !== null): ?>
                     <span data-messages-dot <?= (int) $messagesTile['badge'] > 0 ? '' : 'hidden' ?> class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"><span class="sr-only">unread messages</span></span>
                 <?php endif; ?>
-                <?php if ($profileDot): ?>
-                    <?php // Where the messages dot sits: one red dot either way; the label names both. ?>
+                <?php if ($profileDot || $appsDot): ?>
+                    <?php // Where the messages dot sits: one red dot either way (the launcher lives in this menu on a phone, H12); the label names each. ?>
                     <span data-profile-dot aria-hidden="true" class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"></span>
                 <?php endif; ?>
             </button>

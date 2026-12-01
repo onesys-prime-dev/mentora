@@ -175,6 +175,13 @@ final class HomeTest extends RouteTestCase
         }
         $this->assertSame(['dean', 'instructor', 'parent'], $roles, 'the profile card lists every role, highest first');
 
+        // H14: each role its own chip colour and icon, still labelled in words.
+        foreach ($roles as $role) {
+            $chip = $this->xpath($body)->query("//*[@data-home-roles]//*[@data-home-role='{$role}']")->item(0);
+            $this->assertStringContainsString('role-chip-' . $role, $chip->getAttribute('class'));
+            $this->assertSame(1, $chip->getElementsByTagName('svg')->length, "{$role} chip has an icon");
+        }
+
         // The dean's section sits in the rail beside the profile; the others in the right column.
         $x = $this->xpath($body);
         $this->assertSame(1, $x->query('//*[@data-home-rail]//*[@data-home-section="dean"]')->length);

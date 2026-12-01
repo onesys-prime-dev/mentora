@@ -36,7 +36,7 @@ $entries = $data['entries'] ?? [];
             <?php foreach ($entries as $entry): ?>
                 <?php $href = $entry['slug'] !== null ? site_url('dean/courses/' . (int) $entry['offering_id'] . '/' . $entry['slug']) : site_url('dean/chairperson-review'); ?>
 
-                <a href="<?= esc($href, 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-activity-entry>
+                <a href="<?= esc($href, 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-activity-entry>
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($entry['description']) ?><?= $entry['course_code'] !== null ? ' · ' . esc(trim($entry['course_code'] . ' ' . $entry['section_code'])) : '' ?></span>
                     <span class="text-xs text-[#6B7488]"><?= esc((string) ($entry['actor'] ?? '')) ?> · <?= esc(date('M j, g:i a', strtotime((string) $entry['created_at']))) ?><?= $entry['reviewed_at'] !== null ? ' · reviewed' : '' ?></span>
                 </a>

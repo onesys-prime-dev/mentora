@@ -29,7 +29,7 @@ $entries = $data['entries'] ?? [];
                 <?php if ($entry['offering_id'] !== null && $entry['slug'] !== null): ?>
 
                     <a
-                        class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF]"
+                        class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40"
                         href="<?= site_url($userRole . '/courses/' . $entry['offering_id'] . '/' . $entry['slug']) ?>">
                         <span class="text-[13px] text-[#1A1C1E] truncate">
                             <?= esc($entry['action']) ?> · <?= esc($entry['course_code'] . ' ' . $entry['section_code']) ?>
@@ -39,7 +39,7 @@ $entries = $data['entries'] ?? [];
 
                 <?php else: ?>
 
-                    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0">
+                    <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-black/5 last:border-b-0">
                         <span class="text-[13px] text-[#1A1C1E]"><?= esc($entry['action']) ?></span>
                         <span class="text-xs text-[#646464] shrink-0 whitespace-nowrap"><?= esc($entry['when']) ?></span>
                     </div>
