@@ -70,11 +70,11 @@ final class ParentDashboardTabsTest extends RouteTestCase
 
         $this->assertSame(1, $x->query('//*[@data-phone-tabs]')->length);
         $labels = array_map(static fn ($el) => trim($el->textContent), iterator_to_array($x->query('//*[@data-phone-tab]')));
-        $this->assertSame(['Attention', 'Courses', 'Deadlines'], $labels);
+        $this->assertSame(['Attention', 'Courses'], $labels, 'Deadlines is part of Attention (H11)');
 
         $this->assertSame(1, $x->query('//*[@data-phone-panel="attention"][@data-phone-active]//*[@data-parent-attention]')->length);
         $this->assertSame(1, $x->query('//*[@data-phone-panel="courses"]//*[@aria-labelledby="parent-courses"]')->length);
-        $this->assertSame(1, $x->query('//*[@data-phone-panel="deadlines"]//*[@data-parent-deadlines]')->length);
+        $this->assertSame(1, $x->query('//*[@data-phone-panel="attention"]//*[@id="parent-due"]')->length);
         $this->assertSame(0, $x->query('//*[@data-phone-panel="courses"][@data-phone-active]')->length, 'only the first tab shows without script');
     }
 

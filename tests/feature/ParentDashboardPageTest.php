@@ -191,7 +191,7 @@ final class ParentDashboardPageTest extends RouteTestCase
 
         $this->assertStringContainsString('Nothing needs attention right now', $body);
         $this->assertStringContainsString('Ann is not enrolled in any course this term', $body);
-        $this->assertStringContainsString('No deadlines in the next 14 days', $body);
+        $this->assertStringContainsString('Nothing due.', $body);
     }
 
     public function testPastTermsAreListedWhenThereAreSome(): void

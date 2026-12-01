@@ -13,7 +13,7 @@ use Tests\Support\RouteTestCase;
 
 /**
  * A child's page is a glass dashboard (D30): the child's card with their average, Courses drawn with the shared
- * course card in "standing" mode, Needs attention and Deadlines; no child switcher; a way back home. A switched-off
+ * course card in "standing" mode, Needs attention (with the deadlines, H11); no child switcher; a way back home. A switched-off
  * portal and a parent linked to nobody are blocked states with no child data; another parent's child is still a 404.
  *
  * @internal
@@ -116,8 +116,8 @@ final class ParentChildDashboardTest extends RouteTestCase
         $this->assertSame(0, $x->query('//*[@data-child-switcher]')->length, 'one tile per child, no switcher (D30)');
         $this->assertSame(1, $x->query('//a[contains(., "View calendar")]')->length);
 
-        // Child card, Courses, Needs attention and Deadlines are glass cards.
-        foreach (['data-child-card', 'data-child-courses', 'data-parent-attention', 'data-parent-deadlines'] as $part) {
+        // Child card, Courses and Needs attention are glass cards (Deadlines is part of Needs attention, H11).
+        foreach (['data-child-card', 'data-child-courses', 'data-parent-attention'] as $part) {
             $card = $x->query('//*[@' . $part . ']');
             $this->assertSame(1, $card->length, $part);
             $this->assertStringContainsString('backdrop-blur-xl', $card->item(0)->getAttribute('class'), $part);
@@ -135,6 +135,23 @@ final class ParentChildDashboardTest extends RouteTestCase
         $this->assertStringContainsString('So far', $standing->item(0)->textContent);
         $this->assertStringContainsString('50%', $standing->item(0)->textContent);
         $this->assertStringContainsString('At risk', $standing->item(0)->textContent);
+    }
+
+    public function testDeadlinesSitInNeedsAttention(): void
+    {
+        // H11: one card says what needs a look and what is due; the phone tabs are Attention and Courses.
+        $ann = $this->child('Ann');
+        $this->course($ann, 'A', 5.0);
+        $this->loggedInAs($this->parent);
+
+        [, $body] = $this->open('/parent/children/' . $ann->id);
+        $x        = $this->xpath($body);
+
+        $this->assertSame(0, $x->query('//*[@data-parent-deadlines]')->length, 'no separate Deadlines card');
+        $due = $x->query('//*[@data-phone-panel="attention"]//*[@data-parent-attention]//*[@data-parent-deadline][contains(., "Quiz A")]');
+        $this->assertSame(1, $due->length);
+        $this->assertSame(1, $due->item(0)->getElementsByTagName('time')->length);
+        $this->assertSame(['attention', 'courses'], array_map(static fn ($t) => $t->getAttribute('data-phone-tab'), iterator_to_array($x->query('//*[@data-phone-tabs]//button[@role="tab"]'))));
     }
 
     public function testTheChildCardShowsTheAverageOfTheGradedCourses(): void

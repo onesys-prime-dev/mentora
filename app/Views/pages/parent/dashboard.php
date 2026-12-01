@@ -2,10 +2,9 @@
 /**
  * One child's glass dashboard (D30, mockup child.html pick A), built like the home (D21 glass, D22 grid).
  *
- *   lg up   12 columns: the child's card (3), Courses (6) with past terms at its foot, then Needs attention and
- *           Deadlines stacked (3). Long lists scroll inside their card once the shell locks to the viewport.
- *   phones  the child's card, then tabs Attention / Courses / Deadlines (components/phone-tabs); the right column
- *           dissolves (max-lg:contents) so a hidden tab's card leaves no gap.
+ *   lg up   12 columns: the child's card (3), Courses (6) with past terms at its foot, then Needs attention (3),
+ *           which holds the deadlines too (H11). Long lists scroll inside their card once the shell locks to the viewport.
+ *   phones  the child's card, then tabs Attention / Courses (components/phone-tabs).
  *
  * No child switcher: the home has one tile per child (D23).
  *
@@ -54,7 +53,6 @@ $scroll = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
     <?= view('components/phone-tabs', ['label' => 'Dashboard sections', 'active' => 'attention', 'tabs' => [
         ['key' => 'attention', 'label' => 'Attention', 'dot' => $dashboard['attention'] !== []],
         ['key' => 'courses', 'label' => 'Courses', 'dot' => false],
-        ['key' => 'deadlines', 'label' => 'Deadlines', 'dot' => false],
     ]], ['saveData' => false]) ?>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:flex-1 lg:min-h-0">
@@ -113,15 +111,9 @@ $scroll = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
             </section>
         </div>
 
-        <!-- What needs a look, and what is due. -->
-        <div class="lg:col-span-3 flex flex-col gap-5 lg:min-h-0 max-lg:contents">
-            <div class="lg:flex-1 lg:min-h-0" data-phone-panel="attention" data-phone-active>
-                <?= view('pages/parent/partials/attention', ['items' => $dashboard['attention']], ['saveData' => false]) ?>
-            </div>
-
-            <div class="lg:flex-1 lg:min-h-0" data-phone-panel="deadlines">
-                <?= view('pages/parent/partials/deadlines', ['deadlines' => $dashboard['deadlines']], ['saveData' => false]) ?>
-            </div>
+        <!-- What needs a look, and what is due (H11). -->
+        <div class="lg:col-span-3 lg:min-h-0" data-phone-panel="attention" data-phone-active>
+            <?= view('pages/parent/partials/attention', ['items' => $dashboard['attention'], 'deadlines' => $dashboard['deadlines']], ['saveData' => false]) ?>
         </div>
 
     </div>
