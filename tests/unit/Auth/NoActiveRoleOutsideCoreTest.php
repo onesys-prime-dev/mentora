@@ -6,8 +6,8 @@ use CodeIgniter\Test\CIUnitTestCase;
 
 /**
  * The role switcher is gone (Phase 6): nothing reads or writes the saved "active role" any more. Everything asks
- * where it is (ActingRole) or what the person holds (RolesHeld). Only the stored column's model and migration may
- * still name it; the allowlist shrinks again in Phase 7 when the column goes.
+ * where it is (ActingRole) or what the person holds (RolesHeld). The column itself was dropped in Phase 7; only the
+ * migrations that add and drop it and the export command that saves its values first may still name it.
  *
  * @internal
  */
@@ -17,10 +17,10 @@ final class NoActiveRoleOutsideCoreTest extends CIUnitTestCase
 
     /** Files (relative to the repo root, forward slashes) that may use the tokens anywhere. */
     private const FILES = [
-        'app/Services/Auth/RolesHeld.php',
-        'app/Services/Auth/ActingRole.php',
-        'app/Models/Users/UserProfileModel.php',
+        // Must still build the column on a fresh database, so that the drop below has something to drop.
         'app/Database/Migrations/2026-10-09-000002_AddActiveRoleToUserProfiles.php',
+        'app/Database/Migrations/2026-12-04-000006_DropActiveRoleFromUserProfiles.php',
+        'app/Commands/ExportActiveRole.php',
     ];
 
     public function testNoCodeOutsideTheCoreReadsTheActiveRole(): void

@@ -93,8 +93,8 @@ final class ProfileSchemaTest extends DatabaseTestCase
                 $migration->down();
             }
 
-            $db->query("INSERT INTO user_profiles (user_id, first_name, middle_name, last_name, suffix, student_number, active_role, created_at)
-                VALUES (?, 'Ada', 'King', 'Lovelace', 'Jr', '2026-0001', 'student', '2026-11-01 08:00:00')", [$user]);
+            $db->query("INSERT INTO user_profiles (user_id, first_name, middle_name, last_name, suffix, student_number, created_at)
+                VALUES (?, 'Ada', 'King', 'Lovelace', 'Jr', '2026-0001', '2026-11-01 08:00:00')", [$user]);
             $before = $db->table('user_profiles')->where('user_id', $user)->get()->getRowArray();
 
             foreach ($migrations as $migration) {
@@ -103,6 +103,8 @@ final class ProfileSchemaTest extends DatabaseTestCase
 
             $db->resetDataCache();
             $after = $db->table('user_profiles')->where('user_id', $user)->get()->getRowArray();
+            // Phase 7 dropped the old role switcher's saved choice.
+            $this->assertArrayNotHasKey('active_role', $after);
 
             foreach ($before as $column => $value) {
                 $this->assertSame($value, $after[$column], $column);

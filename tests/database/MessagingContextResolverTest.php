@@ -265,10 +265,9 @@ final class MessagingContextResolverTest extends DatabaseTestCase
         $this->assertNotNull($this->resolver->forStart($both, $student, null));
     }
 
-    public function testPartyIgnoresSavedActiveRole(): void
+    public function testATwoRolePartyHoldsBothRolesWithoutAChoice(): void
     {
-        $user = $this->withGroup($this->person('instructor'), 'parent');
-        db_connect()->table('user_profiles')->where('user_id', $user->id)->update(['active_role' => 'parent']);
+        $user     = $this->withGroup($this->person('instructor'), 'parent');
         $student  = $this->person('student');
         $offering = $this->offering($this->programA, 'PS1');
         CourseFactory::enroll($offering, $student);
