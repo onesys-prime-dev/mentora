@@ -18,7 +18,7 @@ use Tests\Support\RouteTestCase;
 final class InstructorDashboardTabsTest extends RouteTestCase
 {
     /** Each widget, found by what it always prints (card headings are the text-xl spans). */
-    private const HEADING = '//span[contains(concat(" ",@class," ")," text-xl ")][normalize-space()="%s"]';
+    private const HEADING = '//*[@data-card-title][normalize-space()="%s"]';
 
     private const WIDGETS = [
         'profile-card'     => '//*[@data-home-profile]',

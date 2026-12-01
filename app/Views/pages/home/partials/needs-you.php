@@ -52,13 +52,13 @@ $chips ??= $viewer !== null && \App\Services\Notifications\NotificationRoles::sh
 <!-- needs you -->
 <div class="<?= $full ? '' : 'h-full min-h-0 ' ?>flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip" aria-labelledby="needs-you-title">
 
-    <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <h2 id="needs-you-title" class="text-xl font-display font-normal">Needs you</h2>
+    <div class="card-head shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
+        <h2 id="needs-you-title" class="text-xl font-display font-normal" data-card-title><?php if ($full): ?>Needs you<?php else: ?><a class="card-head-link" href="<?= esc(site_url('needs-you')) ?>" data-card-header>Needs you</a><?php endif; ?></h2>
 
         <?php if (! $full && $needs['total'] > 0): ?>
-            <a class="inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline" href="<?= esc(site_url('needs-you')) ?>" data-needs-all>
-                See all (<?= (int) $needs['total'] ?>)
-            </a>
+            <span class="inline-flex items-center gap-1 text-xs text-blue-800 font-medium" data-needs-all>
+                See all (<?= (int) $needs['total'] ?>) <span aria-hidden="true">›</span>
+            </span>
         <?php endif; ?>
     </div>
 

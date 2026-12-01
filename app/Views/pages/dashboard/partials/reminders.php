@@ -10,14 +10,14 @@ $reminders = $data['reminders'] ?? [];
 <!-- reminders -->
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
-    <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display" data-card-title>Reminders</span>
+    <div class="card-head shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
+        <a class="card-head-link text-xl font-display" href="<?= site_url('calendar') ?>" data-card-title data-card-header>Reminders</a>
 
         <?php // Viewing as someone (D9) changes nothing, so there is nothing to add. ?>
         <?php if (! ($readOnly ?? false)): ?>
         <button
             type="button"
-            class="w-7 h-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 flex justify-center items-center rounded-full bg-white/40 border border-black/5 shadow-sm cursor-pointer transition hover:bg-white/70"
+            class="relative z-10 w-7 h-7 pointer-coarse:min-h-11 pointer-coarse:min-w-11 flex justify-center items-center rounded-full bg-white/40 border border-black/5 shadow-sm cursor-pointer transition hover:bg-white/70"
             aria-label="Add a reminder">
             <svg class="w-4 h-4 text-gray-700" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round">

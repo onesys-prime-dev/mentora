@@ -14,14 +14,10 @@ $sections = $data['sections'] ?? [];
 <!-- my sections -->
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
-    <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display" data-card-title>My Sections</span>
+    <div class="card-head shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
+        <a class="card-head-link text-xl font-display" href="<?= \App\Services\Navigation\PageBlocks::urlFor('courses', $userRole) ?? site_url($userRole . '/courses') ?>" data-card-title data-card-header>My Sections</a>
 
-        <a
-            class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs text-blue-800 font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 rounded"
-            href="<?= \App\Services\Navigation\PageBlocks::urlFor('courses', $userRole) ?? site_url($userRole . '/courses') ?>">
-            View all
-        </a>
+        <span class="inline-flex items-center gap-1 text-xs text-blue-800 font-medium">View all <span aria-hidden="true">›</span></span>
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4">

@@ -51,6 +51,8 @@ final class DashboardListCapsTest extends CIUnitTestCase
         $x = $this->render('my-courses', ['courses' => $courses]);
 
         $this->assertSame([false, false, false, false, false, true, true], $this->hidden($x, 'data-course-row'));
-        $this->assertSame(1, $x->query('//a[normalize-space()="View all"][@href="' . site_url('courses?tab=enrolled') . '"]')->length);
+        // The header is the link to the Courses page (Phase 10), "View all" its text.
+        $this->assertSame(1, $x->query('//a[@data-card-header][@href="' . site_url('courses?tab=enrolled') . '"]')->length);
+        $this->assertSame(1, $x->query('//span[starts-with(normalize-space(), "View all")]')->length);
     }
 }

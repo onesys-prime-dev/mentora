@@ -11,13 +11,13 @@ $posts = $data['posts'] ?? [];
 <!-- college announcements (dean) -->
 <div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96" data-widget="announcements">
 
-    <div class="flex items-center justify-between gap-3 px-5 py-4 bg-black/10">
+    <div class="card-head flex items-center justify-between gap-3 px-5 py-4 bg-black/10">
         <div class="flex items-center gap-2.5">
             <?= icon('message', 'w-[17px] h-[17px] text-[#0040A6]') ?>
-            <h2 class="text-[15px] font-bold text-[#0A0F1E]" data-card-title>College announcements</h2>
+            <h2 class="text-[15px] font-bold text-[#0A0F1E]" data-card-title><a class="card-head-link" href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" data-card-header>College announcements</a></h2>
         </div>
 
-        <a href="<?= esc(site_url('announcements') . '?level=posted', 'attr') ?>" class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">Manage</a>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-brand">Manage <span aria-hidden="true">›</span></span>
     </div>
 
     <?php if ($posts === []): ?>

@@ -76,7 +76,7 @@ final class MonitorSummaryTest extends RouteTestCase
         $this->assertSame(0, $x->query('//*[@data-monitor-change]')->length);
         $this->assertStringContainsString('1 department', $x->query('//*[@data-monitor-footer]')->item(0)->textContent);
         $this->assertStringContainsString('1 student', $x->query('//*[@data-monitor-footer]')->item(0)->textContent);
-        $this->assertSame(site_url('monitor?tab=college'), $x->query('//a[@data-monitor-open]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('monitor?tab=college'), $x->query('//*[@data-monitor-summary]//a[@data-card-header]')->item(0)->getAttribute('href'));
     }
 
     public function testTheChairpersonSeesTheirProgramsFigures(): void
@@ -88,7 +88,7 @@ final class MonitorSummaryTest extends RouteTestCase
         $this->assertSame(0, $x->query('//comment()[normalize-space()="program snapshot (chairperson)"]')->length);
         $this->assertSame('1', $this->figure($x, 'sections'));
         $this->assertStringContainsString('1 program', $x->query('//*[@data-monitor-footer]')->item(0)->textContent);
-        $this->assertSame(site_url('monitor?tab=program'), $x->query('//a[@data-monitor-open]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('monitor?tab=program'), $x->query('//*[@data-monitor-summary]//a[@data-card-header]')->item(0)->getAttribute('href'));
     }
 
     public function testAChangeShowsOnceTheWeeklySnapshotsHaveAHistory(): void
@@ -121,7 +121,7 @@ final class MonitorSummaryTest extends RouteTestCase
             $x = $this->home($person);
 
             $this->assertSame(0, $x->query('//*[@data-monitor-figure]')->length);
-            $this->assertSame(0, $x->query('//a[@data-monitor-open]')->length);
+            $this->assertSame(0, $x->query('//*[@data-monitor-summary]//a')->length);
             $this->assertSame(1, $x->query('//*[@data-monitor-summary][contains(., "Monitor is turned off")]')->length);
         }
     }

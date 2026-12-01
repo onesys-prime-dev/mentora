@@ -399,6 +399,36 @@ html:has(.spa-transitioning)::view-transition-new(root) {
 
 @layer components {
     /*
+     * A home card's header is a link to the card's page (Phase 10): the title is the link, and its ::after stretches
+     * over the whole bar (.card-head is the positioned box). A control in the bar that goes elsewhere (a button, a
+     * different link) sits above it with `relative z-10`. One link, no nested interactive content.
+     */
+    .card-head {
+        position: relative;
+    }
+
+    .card-head-link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transition: background-color 150ms;
+    }
+
+    .card-head-link:hover::after {
+        background-color: color-mix(in srgb, currentColor 6%, transparent);
+    }
+
+    .card-head-link:focus-visible {
+        outline: none;
+    }
+
+    .card-head-link:focus-visible::after {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand) 55%, transparent);
+    }
+}
+
+@layer components {
+    /*
      * Action bars that stay in view while a long page scrolls (course pages scroll inside their card
      * from lg up; below that the course banner is pinned, so the bars stay in the flow).
      * The negative margin and the matching padding cancel out, so the bar sits where it always did

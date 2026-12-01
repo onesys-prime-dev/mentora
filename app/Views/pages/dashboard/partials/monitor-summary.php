@@ -47,12 +47,12 @@ $footer = array_filter([
 <!-- monitor summary -->
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip" data-monitor-summary>
 
-    <div class="shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-6 py-3 bg-black/10">
+    <div class="card-head shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-6 py-3 bg-black/10">
         <span class="flex flex-col">
-            <span class="text-xl font-display" id="monitor-summary-heading" data-card-title>Monitor</span>
+            <a class="card-head-link text-xl font-display" id="monitor-summary-heading" href="<?= esc($data['url']) ?>" data-card-title data-card-header>Monitor</a>
             <span class="text-xs text-gray-700" data-monitor-scope><?= esc(implode(' · ', array_filter([$data['scope'], $data['term']]))) ?></span>
         </span>
-        <a class="inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 rounded" href="<?= esc($data['url']) ?>" data-monitor-open>Open Monitor</a>
+        <span class="inline-flex items-center gap-1 text-xs text-blue-800 font-medium" data-monitor-open>Open Monitor <span aria-hidden="true">›</span></span>
     </div>
 
     <?php // Only figures (no links) inside: focusable, so the keyboard can scroll it when the card is short. ?>

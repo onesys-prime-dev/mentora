@@ -34,7 +34,6 @@ $head = 'shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6
 $body = 'flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4';
 // A scrolling body with nothing focusable in it must take focus itself, or a keyboard cannot scroll it (axe scrollable-region-focusable).
 $region = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50';
-$link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline';
 ?>
 
 <?php if ($data['part'] === 'overview'): ?>
@@ -129,10 +128,12 @@ $link = 'inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 
 
 <!-- activity and quick access (administrator) -->
 <div class="<?= $card ?>" data-section="activity">
-    <div class="<?= $head ?>">
-        <span class="text-xl font-display" data-card-title>Recent activity</span>
+    <div class="card-head <?= $head ?>">
         <?php if ($data['canAudit']): ?>
-            <a class="<?= $link ?>" href="<?= esc(site_url('institution/audit')) ?>">Open the audit log</a>
+            <a class="card-head-link text-xl font-display" href="<?= esc(site_url('institution/audit')) ?>" data-card-title data-card-header>Recent activity</a>
+            <span class="inline-flex items-center gap-1 text-xs text-blue-800 font-medium">Open the audit log <span aria-hidden="true">›</span></span>
+        <?php else: ?>
+            <span class="text-xl font-display" data-card-title>Recent activity</span>
         <?php endif; ?>
     </div>
 

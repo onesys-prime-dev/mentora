@@ -8,9 +8,9 @@ $announcements = $data['announcements'] ?? [];
 <!-- announcements (chairperson) -->
 <div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96">
 
-    <div class="flex items-center gap-2.5 px-5 py-4 bg-black/10">
+    <div class="card-head flex items-center gap-2.5 px-5 py-4 bg-black/10">
         <?= icon('message', 'w-[17px] h-[17px] text-[#0040A6]') ?>
-        <span class="text-[15px] font-bold text-[#0A0F1E]" data-card-title>Announcements</span>
+        <a class="card-head-link text-[15px] font-bold text-[#0A0F1E]" href="<?= site_url('announcements') ?>" data-card-title data-card-header>Announcements</a>
     </div>
 
     <?php if ($announcements === []): ?>

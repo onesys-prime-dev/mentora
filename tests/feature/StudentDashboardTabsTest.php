@@ -17,7 +17,7 @@ use Tests\Support\RouteTestCase;
 final class StudentDashboardTabsTest extends RouteTestCase
 {
     /** Each student widget, found by what it always prints (card headings are the text-xl spans). */
-    private const HEADING = '//main//span[contains(concat(" ",@class," ")," text-xl ")][normalize-space()="%s"]';
+    private const HEADING = '//main//*[@data-card-title][normalize-space()="%s"]';
 
     private const WIDGETS = [
         'key-metrics'    => '//main//span[normalize-space()="Courses Enrolled"]',
