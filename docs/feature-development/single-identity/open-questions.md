@@ -88,3 +88,22 @@
 9. Phase 5: keep (200 on load errors, Reports tile, Back to home); fix the remaining hover colours that lack a dark-mode rule.
 10. Header counts: keep the 60-second cache.
 Still separate: the D33 move (runbook-d33-move.md) has not been run and needs the user's approval of a dry run.
+
+## Phase 9 home clean-up: decisions taken by the user (2026-12-01)
+
+Design: `home-cleanup-design.md`. Plan: `implementation-plan-p9-home-cleanup.md`.
+
+- H1 Needs you is the home's only "to act on" list and shows only what is urgent; full lists stay on their own pages.
+- H2 Student: Pending tasks card removed; Needs you keeps the 7-day deadlines and a student's overdue work not handed in (for 14 days, a builder's call).
+- H3 Student: My courses is the large card, drawn with the Courses page's course card in a compact size.
+- H4 Instructor: Grading queue and Needs your attention removed; grading comes into Needs you, one item per assessment.
+- H5 Instructor: Unpublished removed; drafts come into Needs you only as one heads-up per running section.
+- H6 Instructor: Teaching Load and Class Progress merged into My sections; Announcements takes the freed slot.
+- H7 Chairperson: Needs attention removed; overdue grading and quiet courses come into Needs you (heads-up).
+- H8 Dean: Needs attention removed; sections holding up sign-off (once sign-off has begun), overdue follow-ups sent, overdue grading and quiet courses by department come into Needs you (heads-up).
+- H9 Chairperson and dean: a Monitor summary replaces the snapshot cards; the snapshot counts are its footer.
+- H10 Item separators on the chairperson's and dean's cards follow the student/instructor colour.
+- H11 Parent child page: Deadlines folded into Needs attention (its 14-day window kept).
+- H12 The Apps button (and the phone's More button) carries a dot when any launcher tile has a count.
+- H13 Scrolling columns fade at the edge that has more to scroll.
+- H14 The profile card's role chips: a colour and an icon per role.

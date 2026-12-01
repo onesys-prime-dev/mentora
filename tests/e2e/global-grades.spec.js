@@ -24,8 +24,12 @@ test("TC-GGR-01 Instructor opens Grades from the Apps menu, switches sections an
     await signInAs(page, accounts.instructor, "instructor");
 
     // The Grades tile in the Apps menu leads to the page.
-    await page.getByRole("button", { name: /apps/i }).first().click();
-    await page.locator("[data-app-tile='grades']").first().click();
+    // A click that lands before the menu's script has attached does nothing, so it is repeated until the menu opens.
+    await expect(async () => {
+        await page.locator("#app-menu-button").click({ timeout: 2_000 });
+        await expect(page.locator("#app-menu-panel")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await page.locator("#app-menu-panel [data-app-tile='grades']").click();
     await expect(page).toHaveURL(/\/grades\?tab=my-sections$/);
 
     // The busiest section (most work waiting) is selected and its grid is shown.

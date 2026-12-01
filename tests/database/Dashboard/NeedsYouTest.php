@@ -504,6 +504,20 @@ final class NeedsYouTest extends DatabaseTestCase
         $this->assertContains('2 quiet courses', $titles);
     }
 
+    public function testQuietMeansWhatMonitorMeans(): void
+    {
+        // A section whose instructor posts announcements is not quiet, though no module was edited: the same
+        // definition as Monitor's "Inactive" figure, which sits beside Needs you on the home.
+        $posted = DeanFactory::offering($this->program, $this->term, 'IT998');
+        db_connect()->table('announcements')->insert([
+            'offering_id' => $posted, 'author_id' => $this->teacher->id, 'subject' => 'Welcome',
+            'message' => json_encode(['version' => 1, 'blocks' => []]), 'is_pinned' => 0, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->assertSame([], $this->itemsOf($this->chair, 'chairperson', 'quiet course'));
+        $this->assertSame([], $this->itemsOf($this->mara, 'dean', 'quiet course'));
+    }
+
     /** One piece of IT312 work handed in 30 days ago and still ungraded; one running section with no content. */
     private function overdueAndQuiet(): void
     {

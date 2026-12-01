@@ -73,10 +73,10 @@ async function deanCourseAddress(page, code, section) {
 test("TC-DEAN-01 A dean signs in and lands on the home with the college section", async ({ browser }, testInfo) => {
     const page = await signedIn(browser, DEAN_WHO_TEACHES);
 
-    // The college in numbers, and the one place that says what needs attention.
+    // The college in numbers (the Monitor summary, H9); what needs attention is in Needs you (H8).
     await expect(page.locator("[data-home-section]").first()).toHaveAttribute("data-home-section", "dean");
-    await expect(page.locator('[data-widget="snapshot"]')).toContainText("Your college");
-    await expect(page.locator('[data-widget="needs-attention"]')).toContainText("Needs Attention");
+    await expect(page.locator("[data-home-section=dean] [data-monitor-summary]")).toContainText("Monitor");
+    await expect(page.locator("[data-home-needs]")).toContainText("Needs you");
 
     // Every tool a dean has is in the Apps launcher (D23): Everyday, then Your tools.
     await page.locator("#app-menu-button").click();
@@ -611,7 +611,7 @@ test("TC-DEAN-11 The states of a dean with nothing to show, no college, or a rea
 
     // The home of a dean with nothing waiting says so, and still passes the check.
     await empty.goto("/");
-    await expect(empty.locator("[data-attention-empty]")).toBeVisible();
+    await expect(empty.locator("[data-needs-empty]")).toBeVisible();
     expect(await seriousProblems(empty), "empty dashboard").toEqual([]);
     await shot(empty, testInfo, "empty-dashboard");
 

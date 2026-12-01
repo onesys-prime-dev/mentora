@@ -164,7 +164,7 @@ class MonitorCollegeService
             'grades'     => $this->monitor->grades($offeringIds),
             'activity'   => $this->monitor->instructorActivity($offeringIds, $filters->base),
             'counts'     => $this->gradingCounts($offeringIds, $filters->base),
-            'last'       => $this->lastActivity($offeringIds),
+            'last'       => self::lastActivity($offeringIds),
             'quiet'      => [],
         ];
 
@@ -395,7 +395,7 @@ class MonitorCollegeService
      *
      * @return array<int, string>
      */
-    private function lastActivity(array $offeringIds): array
+    public static function lastActivity(array $offeringIds): array
     {
         if ($offeringIds === []) {
             return [];

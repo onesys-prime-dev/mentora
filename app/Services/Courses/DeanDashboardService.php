@@ -111,7 +111,8 @@ class DeanDashboardService
         $silentBefore  = $now->modify('-' . $thresholds['inactiveDays'] . ' days')->format('Y-m-d H:i:s');
 
         $overdue = UngradedWork::countByOffering($ids, $overdueBefore);
-        $last    = $ids === [] ? [] : (new CourseModuleModel())->retrieveLastActivityByOffering($ids);
+        // Monitor's definition (module edits, announcements, grading), so this agrees with its "Inactive" figure.
+        $last    = MonitorCollegeService::lastActivity($ids);
 
         $overdueBySub  = [];
         $inactiveBySub = [];

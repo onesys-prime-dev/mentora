@@ -316,7 +316,7 @@ final class NeedsYou
         // The dean's definitions (DeanDashboardService::oversight) over the chaired running sections, one line each.
         $days    = (new AcademicDefaults())->thresholdsForUser($user);
         $overdue = array_sum(UngradedWork::countByOffering($ids, date('Y-m-d H:i:s', strtotime('-' . $days['overdueGradingDays'] . ' days'))));
-        $last    = (new CourseModuleModel())->retrieveLastActivityByOffering($ids);
+        $last    = \App\Services\Courses\MonitorCollegeService::lastActivity($ids);
         $silent  = date('Y-m-d H:i:s', strtotime('-' . $days['inactiveDays'] . ' days'));
         $quiet   = count(array_filter($ids, static fn (int $id): bool => ($last[$id] ?? null) === null || $last[$id] < $silent));
 

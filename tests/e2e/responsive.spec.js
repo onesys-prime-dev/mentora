@@ -1744,12 +1744,11 @@ test.describe("instructor", () => {
             const tabs = page.getByRole("tablist", { name: "Home sections" });
             await expect(tabs.getByRole("tab")).toHaveText(["Needs you", "Instructor"].map((t) => new RegExp(`^\\s*${t}`)));
             await expect(needs(page)).toBeVisible();
-            await expect(card(page, "Grading Queue")).toBeHidden();
-            await expect(card(page, "Teaching Load")).toBeHidden();
+            await expect(card(page, "My Sections")).toBeHidden();
 
             await showInstructor(page);
 
-            for (const title of ["Grading Queue", "Needs Your Attention", "Teaching Load", "Class Progress", "Unpublished"]) {
+            for (const title of ["My Sections", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             await expect(needs(page)).toBeHidden();
@@ -1760,14 +1759,11 @@ test.describe("instructor", () => {
             await expectAccessible(page, "main");
         });
 
-        test("the grading queue shows at most five rows", async ({ page }) => {
+        test("work to grade waits in Needs you", async ({ page }) => {
             await open(page, dashboard, "light");
-            await showInstructor(page);
 
-            // The seed's instructor has a late submission waiting, so the queue is not empty.
-            const rows = page.locator("[data-queue-row]");
-            await expect(rows.first()).toBeVisible();
-            expect(await rows.filter({ visible: true }).count()).toBeLessThanOrEqual(5);
+            // The seed's instructor has a late submission waiting: one Needs you item per assessment (H4).
+            await expect(page.locator("main [data-needs-item]").filter({ hasText: "to grade" }).first()).toBeVisible();
         });
     });
 
@@ -1779,7 +1775,7 @@ test.describe("instructor", () => {
 
             await expect(page.locator("[data-phone-tabs]")).toBeHidden();
             await expect(needs(page)).toBeVisible();
-            for (const title of ["Grading Queue", "Needs Your Attention", "Teaching Load", "Class Progress", "Unpublished"]) {
+            for (const title of ["My Sections", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             for (const link of await page.locator("main [data-view-all]").all()) {
@@ -3236,30 +3232,26 @@ test.describe("student", () => {
             const tabs = page.getByRole("tablist", { name: "Home sections" });
             await expect(tabs.getByRole("tab")).toHaveText(["Needs you", "Student"].map((t) => new RegExp(`^\\s*${t}`)));
             await expect(needs(page)).toBeVisible();
-            await expect(card(page, "Pending Tasks")).toBeHidden();
             await expect(card(page, "My Courses")).toBeHidden();
 
             await showStudent(page);
 
-            for (const title of ["Pending Tasks", "Reminders", "My Courses", "Announcements"]) {
+            for (const title of ["Reminders", "My Courses", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             await expect(needs(page)).toBeHidden();
         });
 
-        test("the task list shows at most five rows, with View all past that", async ({ page }) => {
+        test("My courses shows course cards, at most five on a phone", async ({ page }) => {
             await open(page, dashboard, "light");
             await showStudent(page);
 
-            const rows = page.locator("[data-task-row]");
+            // The Courses page's card, compact (H3); the seed decides how many courses there are.
+            const rows = page.locator("main [data-course-row]");
             const total = await rows.count();
-            // The seed decides how many tasks there are; with more than five, View all leads to the rest.
+            expect(total).toBeGreaterThan(0);
             await expect(rows.filter({ visible: true })).toHaveCount(Math.min(total, 5));
-            const viewAll = page.locator("main [data-view-all]").filter({ hasText: "View all" }).first();
-            if (total > 5) {
-                await expect(viewAll).toBeVisible();
-                await expect(viewAll).toHaveAttribute("href", /\/student\/calendar$/);
-            }
+            await expect(rows.first().locator("a[aria-labelledby^='course-title-']")).toBeVisible();
         });
     });
 
@@ -3272,7 +3264,7 @@ test.describe("student", () => {
             await expect(page.locator("[data-phone-tabs]")).toBeHidden();
             await expect(needs(page)).toBeVisible();
             await expect(page.locator("main").getByText("Courses Enrolled", { exact: true })).toBeVisible();
-            for (const title of ["Pending Tasks", "Reminders", "My Courses", "Announcements"]) {
+            for (const title of ["Reminders", "My Courses", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             for (const link of await page.locator("main [data-view-all]").all()) {
@@ -3288,7 +3280,7 @@ test.describe("student", () => {
             await open(page, SCREENS.find((s) => s.name === "parent-dashboard"), "light");
 
             const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(["Attention", "Courses", "Deadlines"].map((t) => new RegExp(`^\\s*${t}`)));
+            await expect(tabs.getByRole("tab")).toHaveText(["Attention", "Courses"].map((t) => new RegExp(`^\\s*${t}`)));
             await expect(page.locator("[data-parent-course]").first()).toBeHidden();
 
             const courses = tabs.getByRole("tab", { name: /^Courses/ });
@@ -3298,7 +3290,7 @@ test.describe("student", () => {
             }).toPass({ timeout: 20_000 });
 
             await expect(page.locator("[data-parent-course]").first()).toBeVisible();
-            await expect(page.locator("[data-parent-deadlines]")).toBeHidden();
+            await expect(page.locator("[data-parent-attention]")).toBeHidden();
             await expectNoPageOverflow(page);
         });
     });
@@ -3810,9 +3802,9 @@ test.describe("grades breakdown", () => {
 
 // The home's phone tabs for a chairperson and a dean (D22): "Needs you" and the role below lg; the whole grid from lg up.
 for (const { role, label, others = [], screen, titles } of [
-    { role: "chairperson", label: "Chairperson", screen: "chairperson-dashboard", titles: ["Needs Attention", "Program snapshot", "Instructor workload", "Announcements", "Your Recent Actions"] },
+    { role: "chairperson", label: "Chairperson", screen: "chairperson-dashboard", titles: ["Monitor", "Instructor workload", "Announcements", "Your Recent Actions"] },
     // dean2 also teaches, so the one home gives them an Instructor section (and tab) after the Dean one (D22).
-    { role: "dean", label: "Dean", others: ["Instructor"], screen: "dean-dashboard", titles: ["Needs Attention", "Your college", "Courses running", "Chairperson activity", "College announcements"] },
+    { role: "dean", label: "Dean", others: ["Instructor"], screen: "dean-dashboard", titles: ["Monitor", "Chairperson activity", "College announcements"] },
 ]) {
     test.describe(role, () => {
         const dashboard = SCREENS.find((s) => s.name === screen);

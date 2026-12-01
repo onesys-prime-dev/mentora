@@ -44,13 +44,14 @@ $footer = array_filter([
 
     <div class="shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-6 py-3 bg-black/10">
         <span class="flex flex-col">
-            <span class="text-xl font-display" data-card-title>Monitor</span>
+            <span class="text-xl font-display" id="monitor-summary-heading" data-card-title>Monitor</span>
             <span class="text-xs text-gray-700" data-monitor-scope><?= esc(implode(' · ', array_filter([$data['scope'], $data['term']]))) ?></span>
         </span>
         <a class="inline-flex items-center pointer-coarse:min-h-11 text-xs text-blue-800 font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 rounded" href="<?= esc($data['url']) ?>" data-monitor-open>Open Monitor</a>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4 flex flex-col gap-4">
+    <?php // Only figures (no links) inside: focusable, so the keyboard can scroll it when the card is short. ?>
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" tabindex="0" role="region" aria-labelledby="monitor-summary-heading">
 
         <dl class="grid grid-cols-2 gap-3">
             <?php foreach ($figures as $metric => $figure): ?>

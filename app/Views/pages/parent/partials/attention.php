@@ -24,7 +24,8 @@ $tones = [
         <?php endif; ?>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4 flex flex-col gap-4">
+    <?php // Text only (no links): focusable, so the keyboard can scroll it when the list is long. ?>
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4 flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" tabindex="0" role="region" aria-labelledby="parent-attention">
         <?php if ($items === []): ?>
             <p class="flex items-center gap-2 text-sm text-gray-700">
                 <?= icon('check', 'h-4 w-4 shrink-0 text-success') ?>
