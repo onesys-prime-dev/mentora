@@ -91,6 +91,7 @@ final class CollegeReportPageTest extends RouteTestCase
 
         $this->assertStringContainsString('Department,Department,Courses', $body);
         $this->assertStringContainsString('College total', $body);
+        $this->assertStringContainsString('"Grading turnaround (hours)","Overdue grading","At risk"', $body);
         $this->assertStringContainsString('Department A', $body);
         $this->assertStringContainsString('Department B', $body);
         $this->assertStringNotContainsString('NX100', $body);

@@ -19,7 +19,7 @@ final class MonitorCollegeFilters
     /** What the Compare bar chart measures (D29). */
     public const METRICS = ['completion', 'at_risk', 'inactive', 'courses'];
 
-    public const SORTABLE = ['name', 'students', 'completion', 'average_grade', 'grading_progress', 'turnaround', 'at_risk', 'inactive', 'last_activity'];
+    public const SORTABLE = ['name', 'students', 'completion', 'average_grade', 'grading_progress', 'turnaround', 'overdue_grading', 'at_risk', 'inactive', 'last_activity'];
 
     public function __construct(
         public readonly MonitorProgramFilters $base = new MonitorProgramFilters(),

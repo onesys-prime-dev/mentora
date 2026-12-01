@@ -106,6 +106,7 @@ $query = http_build_query((array) service('request')->getGet());
                     <th class="num">Avg. grade</th>
                     <th class="num">Graded</th>
                     <th class="num">Turnaround</th>
+                    <th class="num">Overdue grading</th>
                     <th class="num">At risk</th>
                     <th>Last activity</th>
                 </tr>
@@ -119,6 +120,7 @@ $query = http_build_query((array) service('request')->getGet());
                         <td class="num"><?= esc($pct($g['average_grade'])) ?></td>
                         <td class="num"><?= esc($pct($g['grading_progress'])) ?></td>
                         <td class="num"><?= esc($hours($g['turnaround'])) ?></td>
+                        <td class="num"><?= esc((string) ($g['overdue_grading'] ?? 0)) ?></td>
                         <td class="num"><?= esc((string) $g['at_risk']) ?></td>
                         <td><?= esc($day($g['last_activity'])) ?></td>
                     </tr>

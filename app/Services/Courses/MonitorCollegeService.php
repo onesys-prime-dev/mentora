@@ -170,10 +170,14 @@ class MonitorCollegeService
 
         // A running section with no content update, announcement or grading for the institution's "inactive" days
         // (the threshold the dashboards use) is inactive; the last activity is the one the Compare table shows.
-        foreach ((new \App\Services\Institutions\AcademicDefaults())->thresholdsForOfferings($offeringIds) as $id => $threshold) {
+        $thresholds = (new \App\Services\Institutions\AcademicDefaults())->thresholdsForOfferings($offeringIds);
+
+        foreach ($thresholds as $id => $threshold) {
             $silentBefore       = date('Y-m-d H:i:s', strtotime('-' . $threshold['inactiveDays'] . ' days'));
             $facts['quiet'][$id] = ($facts['last'][$id] ?? null) === null || $facts['last'][$id] < $silentBefore;
         }
+
+        $facts['overdue'] = self::overdueGrading($thresholds);
 
         $atRisk = $this->monitor->atRisk($offeringIds);
 
@@ -292,6 +296,7 @@ class MonitorCollegeService
         $submitted = 0;
         $graded = 0;
         $atRisk = 0;
+        $overdue = 0;
         $inactive = 0;
         $last = null;
 
@@ -328,6 +333,7 @@ class MonitorCollegeService
             $submitted += $facts['counts'][$id]['submitted'] ?? 0;
             $graded    += $facts['counts'][$id]['graded'] ?? 0;
             $atRisk    += $facts['atRiskByOffering'][$id] ?? 0;
+            $overdue   += $facts['overdue'][$id] ?? 0;
             $inactive  += ($row['offering_status'] ?? null) === 'active' && ($facts['quiet'][$id] ?? false) ? 1 : 0;
 
             $when = $facts['last'][$id] ?? null;
@@ -345,6 +351,7 @@ class MonitorCollegeService
             'average_grade'    => $gradeWeight === 0 ? null : round($gradeSum / $gradeWeight, 1),
             'grading_progress' => $submitted === 0 ? null : round($graded / $submitted * 100, 1),
             'turnaround'       => $turnaroundWeight === 0 ? null : round($turnaroundSum / $turnaroundWeight, 1),
+            'overdue_grading'  => $overdue,
             'at_risk'          => $atRisk,
             'inactive'         => $inactive,
             'last_activity'    => $last,
@@ -383,6 +390,34 @@ class MonitorCollegeService
 
         foreach ($builder->groupBy('cm.offering_id')->get()->getResultArray() as $row) {
             $counts[(int) $row['offering_id']] = ['submitted' => (int) $row['submitted'], 'graded' => (int) $row['graded']];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Work handed in more than each section's overdueGradingDays ago and still not graded (UngradedWork, the
+     * definition Needs you counts), in sections whose term has begun.
+     *
+     * @param array<int, array{overdueGradingDays: int}> $thresholds offering id => its thresholds
+     *
+     * @return array<int, int> offering id => pieces overdue
+     */
+    private static function overdueGrading(array $thresholds): array
+    {
+        $begun  = array_flip(\App\Models\Courses\OfferingDetail::started(array_keys($thresholds)));
+        $byDays = [];
+
+        foreach ($thresholds as $id => $threshold) {
+            if (isset($begun[$id])) {
+                $byDays[$threshold['overdueGradingDays']][] = $id;
+            }
+        }
+
+        $counts = [];
+
+        foreach ($byDays as $days => $ids) {
+            $counts += UngradedWork::countByOffering($ids, date('Y-m-d H:i:s', strtotime('-' . $days . ' days')));
         }
 
         return $counts;

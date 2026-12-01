@@ -128,6 +128,7 @@ $columns = [
     'average_grade'    => 'Avg. grade',
     'grading_progress' => 'Graded',
     'turnaround'       => 'Grading turnaround',
+    'overdue_grading'  => 'Overdue grading',
     'at_risk'          => 'At risk',
     'inactive'         => 'Inactive',
     'last_activity'    => 'Last activity',
@@ -374,6 +375,10 @@ $pill = static fn (bool $on): string => 'inline-flex items-center rounded-full p
                                 'average_grade'    => $percent($group['average_grade']),
                                 'grading_progress' => $percent($group['grading_progress']),
                                 'turnaround'       => $duration($group['turnaround']),
+                                // Work handed in past the overdue days and not graded yet (what Needs you counts).
+                                'overdue_grading'  => (int) ($group['overdue_grading'] ?? 0) > 0
+                                    ? ['html' => '<span class="font-semibold text-warn" data-overdue-grading>' . (int) $group['overdue_grading'] . '</span>']
+                                    : '0',
                                 'at_risk'          => (string) $group['at_risk'],
                                 'inactive'         => (string) $group['inactive'],
                                 'last_activity'    => $when($group['last_activity']),

@@ -58,6 +58,16 @@ final class MonitorProgramPageTest extends RouteTestCase
         $this->assertStringContainsString('data-scope="program"', $result->getBody());
     }
 
+    public function testTheTableHasASortableOverdueGradingColumn(): void
+    {
+        $this->loggedInAs($this->chair);
+
+        $body = $this->get('monitor?tab=program&sort=overdue_grading&dir=desc')->getBody();
+
+        $this->assertMatchesRegularExpression('#<th[^>]*>.*?Overdue grading#s', $body);
+        $this->assertStringContainsString('sort=overdue_grading', $body, 'the header sorts by it');
+    }
+
     public function testAnInstructorIsDenied(): void
     {
         $this->loggedInAs(CourseFactory::user('instructor'));
