@@ -22,8 +22,8 @@ final class InstructorDashboardTabsTest extends RouteTestCase
 
     private const WIDGETS = [
         'profile-card'     => '//*[@data-home-profile]',
-        'teaching-load'    => 'Teaching Load',
-        'class-progress'   => 'Class Progress',
+        'my-sections'      => 'My Sections',
+        'announcements'    => 'Announcements',
     ];
 
     protected function setUp(): void
@@ -97,7 +97,7 @@ final class InstructorDashboardTabsTest extends RouteTestCase
 
         $copy = [
             'needs'      => ["You're all caught up"],
-            'instructor' => ['Nothing to measure yet'],
+            'instructor' => ["You're not teaching a section this term"],
         ];
 
         foreach ($copy as $tab => $lines) {

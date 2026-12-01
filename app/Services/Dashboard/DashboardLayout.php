@@ -21,9 +21,9 @@ final class DashboardLayout
 {
     /** Each role's widgets in their default order (DashboardController::widgets). */
     public const WIDGETS = [
-        'dean'                => ['college-snapshot', 'chairperson-activity', 'announcements'],
-        'chairperson'         => ['program-snapshot', 'instructor-workload', 'announcements', 'audit-highlights'],
-        'instructor'          => ['teaching-load', 'class-progress'],
+        'dean'                => ['monitor-summary', 'chairperson-activity', 'announcements'],
+        'chairperson'         => ['monitor-summary', 'instructor-workload', 'announcements', 'audit-highlights'],
+        'instructor'          => ['my-sections', 'announcements'],
         'institutional_admin' => ['overview', 'plan', 'activity'],
         'student'             => ['key-metrics', 'my-courses', 'announcements', 'reminders'],
         'parent'              => ['children'],

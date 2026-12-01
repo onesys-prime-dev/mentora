@@ -80,7 +80,7 @@ final class DashboardLayoutTest extends DatabaseTestCase
         $user = model(UserModel::class)->findById((int) $user->id);
 
         $this->assertSame([
-            'instructor:teaching-load', 'instructor:class-progress',
+            'instructor:my-sections', 'instructor:announcements',
             'student:reminders', 'student:key-metrics', 'student:my-courses',
         ], DashboardLayout::for($user));
         $this->assertSame(['student:announcements'], DashboardLayout::hidden($user));

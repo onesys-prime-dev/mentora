@@ -153,6 +153,9 @@ class DashboardService
             'at-risk-students' => $this->getAtRiskStudentsData($user),
             'teaching-load'    => $this->getTeachingLoadData($user),
             'class-progress'   => $this->getClassProgressData($user),
+            'my-sections'      => $this->getMySectionsData($user),
+            // The chairperson's Monitor summary (H9); a chairperson with no program yet gets the card's empty state.
+            'monitor-summary'  => \App\Services\Dashboard\MonitorSummary::for($user, 'chairperson') ?? ['none' => true],
             'content-status'   => $this->getContentStatusData($user),
             'program-snapshot' => $this->getProgramSnapshotData($user),
             'instructor-workload' => $this->getInstructorWorkloadData($user),
@@ -305,6 +308,9 @@ class DashboardService
             $itemTotals[$offeringId] = ($itemTotals[$offeringId] ?? 0) + (int) $module['item_count'];
         }
 
+        // When and where each meets: the course card shows it (H3), from the same table Teaching Load reads.
+        $blocks = $this->courseScheduleModel->groupByOffering($this->courseScheduleModel->retrieveForOfferings($offeringIds));
+
         $courses = [];
 
         foreach ($offerings as $offering) {
@@ -319,6 +325,8 @@ class DashboardService
                 'section_code' => $offering['section_code'],
                 'course_title' => $offering['course_title'],
                 'progress' => $total > 0 ? (int) round(($completed[$offeringId] ?? 0) / $total * 100) : 0,
+                'schedule' => $blocks[$offeringId]['schedule'] ?? 'No schedule set',
+                'room' => $blocks[$offeringId]['room'] ?? '--',
             ];
 
         }
@@ -780,6 +788,33 @@ class DashboardService
         return ['sections' => $shaped];
     }
 
+    /**
+     * My sections (H6): Teaching Load's rows, each with its class progress, the average of that section's module
+     * completions as Class Progress works them out (null while it has no students or published items).
+     */
+    protected function getMySectionsData(User $user): array
+    {
+        $sections = $this->getTeachingLoadData($user)['sections'];
+
+        if ($sections === []) {
+            return ['sections' => []];
+        }
+
+        $completion = [];
+
+        foreach ($this->getClassProgressData($user)['progress'] as $row) {
+            $modules = array_column($row['modules'], 'completion');
+            $completion[$row['offering_id']] = (int) round(array_sum($modules) / count($modules));
+        }
+
+        foreach ($sections as &$section) {
+            $section['completion'] = $completion[$section['offering_id']] ?? null;
+        }
+        unset($section);
+
+        return ['sections' => $sections];
+    }
+
     protected function getClassProgressData(User $user): array
     {
         $sections = $this->instructorSections($user);
@@ -827,6 +862,7 @@ class DashboardService
             }
 
             $progress[] = [
+                'offering_id' => $offeringId,
                 'course_code' => $section['course_code'],
                 'section_code' => $section['section_code'],
                 'modules' => $byOffering[$offeringId],

@@ -24,8 +24,7 @@ final class ChairpersonDashboardPageTest extends RouteTestCase
 
         $result->assertStatus(200);
         $result->assertSee('Needs you');
-        $result->assertSee('Program snapshot');
-        $result->assertSee('monitor?tab=program');
+        $result->assertSee('No program to monitor yet');
     }
 
     public function testThePageRendersForAChairpersonWithAProgram(): void

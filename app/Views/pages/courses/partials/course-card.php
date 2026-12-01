@@ -6,7 +6,9 @@
 | the same card as plain, non-clickable content), mode ('progress', the
 | default: class/your progress; 'standing': a child's grade so far + tag, D30),
 | href (overrides the link; the child dashboard opens the parent's course page),
-| past (standing mode: the course is over; shows its term and how it ended).
+| past (standing mode: the course is over; shows its term and how it ended),
+| compact (the home's My courses card, H3: a shorter cover, less padding, a
+| smaller title; same content).
 |
 | The cover is purely decorative and no text sits on it, so readability
 | never depends on the artwork. It uses the same banner image as the Course
@@ -26,6 +28,7 @@ $cover = $course['banner_image'] ?? base_url('assets/images/placeholder/course-t
 $progressLabel = ($isInstructor ?? false) ? 'Class progress' : 'Your progress';
 $titleId = 'course-title-' . (int) $course['offering_id'];
 $linked = $linked ?? true;
+$compact = $compact ?? false;
 $href = $href ?? site_url(($userRole ?? '') . '/courses/' . $course['offering_id'] . '/' . ($course['slug'] ?? ''));
 $cardClass = 'group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm';
 $linkClass = 'transition duration-200 ease-out
@@ -46,9 +49,9 @@ $linkClass = 'transition duration-200 ease-out
         alt=""
         loading="lazy"
         decoding="async"
-        class="h-28 w-full object-cover xs:h-32">
+        class="<?= $compact ? 'h-16 w-full object-cover' : 'h-28 w-full object-cover xs:h-32' ?>">
 
-    <div class="flex flex-1 flex-col gap-4 p-5">
+    <div class="flex flex-1 flex-col <?= $compact ? 'gap-3 p-4' : 'gap-4 p-5' ?>">
 
         <div class="flex flex-col gap-1">
 
@@ -57,7 +60,7 @@ $linkClass = 'transition duration-200 ease-out
             </span>
 
             <div class="flex min-w-0 items-start justify-between gap-3">
-                <span id="<?= $titleId ?>" title="<?= esc($course['course_title'], 'attr') ?>" class="line-clamp-2 h-14 min-w-0 flex-1 break-words text-xl font-bold leading-7 text-[#1A1C1E]">
+                <span id="<?= $titleId ?>" title="<?= esc($course['course_title'], 'attr') ?>" class="line-clamp-2 min-w-0 flex-1 break-words font-bold text-[#1A1C1E] <?= $compact ? 'h-12 text-base leading-6' : 'h-14 text-xl leading-7' ?>">
                     <?= esc($course['course_title']) ?>
                 </span>
                 <?php if ($linked): ?>
@@ -119,7 +122,7 @@ $linkClass = 'transition duration-200 ease-out
             </div>
         </div>
         <?php else: ?>
-        <div class="mt-auto flex flex-col gap-1.5 border-t border-gray-100 pt-4">
+        <div class="mt-auto flex flex-col gap-1.5 border-t border-gray-100 <?= $compact ? 'pt-3' : 'pt-4' ?>">
             <div class="flex justify-between text-xs text-[#646464]">
                 <span><?= $progressLabel ?></span>
                 <span class="font-semibold text-[#1A1C1E]"><?= $progress ?>%</span>

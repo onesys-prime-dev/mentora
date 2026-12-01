@@ -6,7 +6,7 @@
  *
  * @var string               $key    "role:name" (DashboardLayout)
  * @var string               $label  the role section's name
- * @var array<string, mixed> $cell   ['html', 'wide', 'widget' => [..., 'hidden', 'first', 'last']]
+ * @var array<string, mixed> $cell   ['html', 'wide', 'tall', 'widget' => [..., 'hidden', 'first', 'last']]
  * @var string               $class
  */
 $widget = $cell['widget'];
@@ -31,5 +31,5 @@ $button = static fn (string $text, string $op, bool $off = false): string => vie
             <?= $button('Move down', 'down', ! empty($widget['last'])) ?>
         </span>
     </div>
-    <div class="rounded-3xl outline-2 outline-dashed outline-brand/40 outline-offset-2<?= $cell['wide'] ? '' : ' lg:h-80' ?><?= $hidden ? ' opacity-50' : '' ?>" inert><?= $cell['html'] ?></div>
+    <div class="rounded-3xl outline-2 outline-dashed outline-brand/40 outline-offset-2<?= ! empty($cell['tall']) ? ' lg:h-[34rem]' : ($cell['wide'] ? '' : ' lg:h-80') ?><?= $hidden ? ' opacity-50' : '' ?>" inert><?= $cell['html'] ?></div>
 </div>

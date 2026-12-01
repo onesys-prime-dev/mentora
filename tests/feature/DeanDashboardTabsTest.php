@@ -17,7 +17,7 @@ final class DeanDashboardTabsTest extends RouteTestCase
 {
     /** Each widget, found by the comment its partial opens with. */
     private const WIDGETS = [
-        'college-snapshot'     => 'college snapshot (dean)',
+        'monitor-summary'      => 'monitor summary',
         'chairperson-activity' => 'chairperson activity (dean)',
         'announcements'        => 'college announcements (dean)',
     ];
@@ -75,7 +75,7 @@ final class DeanDashboardTabsTest extends RouteTestCase
             'role'     => 'dean',
             'label'    => 'Dean',
             'widgets'  => [
-                ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => null],
+                ['partial' => 'pages/dashboard/partials/monitor-summary', 'data' => null],
                 ['partial' => 'pages/dashboard/partials/dean/chairperson-activity', 'data' => ['to_review' => 0, 'entries' => []]],
             ],
             'readOnly' => false,

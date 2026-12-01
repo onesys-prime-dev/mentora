@@ -7,7 +7,7 @@
  * @var \CodeIgniter\Shield\Entities\User $user
  * @var string                            $role
  * @var string                            $label
- * @var list<array{partial: string, data: ?array, optional?: bool, strip?: bool}> $widgets
+ * @var list<array{partial: string, data: ?array, optional?: bool, strip?: bool, tall?: bool}> $widgets
  * @var string                            $layout   'stack' (the rail) or 'grid' (the right column)
  * @var bool                              $named    false for the second half of a one-role home (no second label)
  * @var bool                              $readOnly
@@ -30,7 +30,7 @@ $cells = ActingRole::within($role, static function () use ($widgets, $user, $rea
 
     foreach ($widgets as $widget) {
         if ($widget['data'] === null) {
-            $out[] = ['html' => $errorCard(), 'wide' => false, 'widget' => $widget];
+            $out[] = ['html' => $errorCard(), 'wide' => false, 'tall' => false, 'widget' => $widget];
 
             continue;
         }
@@ -48,7 +48,8 @@ $cells = ActingRole::within($role, static function () use ($widgets, $user, $rea
         }
 
         // A strip (the college's posts, a row of pills) runs full width at its own height.
-        $out[] = ['html' => $html, 'wide' => ! empty($widget['optional']) || ! empty($widget['strip']), 'widget' => $widget];
+        // A tall card (the student's My courses, H3) runs full width too, at a taller fixed height from lg up.
+        $out[] = ['html' => $html, 'wide' => ! empty($widget['optional']) || ! empty($widget['strip']) || ! empty($widget['tall']), 'tall' => ! empty($widget['tall']), 'widget' => $widget];
     }
 
     return $out;
@@ -72,7 +73,7 @@ $wide = $layout === 'stack' ? '' : ' md:col-span-2 lg:col-span-1 3xl:col-span-2'
             <?php // A fixed card height from lg up, so long lists scroll inside their card; on a phone a card sizes to its content. ?>
             <?php $key = $editing ? ($cell['widget']['key'] ?? null) : null; ?>
             <?php if ($key === null): ?>
-                <div class="min-w-0<?= $cell['wide'] ? $wide : ' lg:h-80' ?>"><?= $cell['html'] ?></div>
+                <div class="min-w-0<?= $cell['tall'] ? $wide . ' lg:h-[34rem]' : ($cell['wide'] ? $wide : ' lg:h-80') ?>"<?= $cell['tall'] ? ' data-home-tall' : '' ?>><?= $cell['html'] ?></div>
             <?php else: ?>
                 <?= view('pages/home/partials/edit-cell', ['key' => $key, 'label' => $label, 'cell' => $cell, 'class' => 'min-w-0 flex flex-col gap-2' . ($cell['wide'] ? $wide : '')], ['saveData' => false]) ?>
             <?php endif; ?>

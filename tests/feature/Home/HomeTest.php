@@ -116,6 +116,47 @@ final class HomeTest extends RouteTestCase
         $this->assertNotSame([], $this->layoutKeys($this->editHome($teacher)));
     }
 
+    public function testStudentMyCoursesUsesCourseCards(): void
+    {
+        // H3: the Courses page's card, compact, in a large card that leads the right column.
+        $student  = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $offering = CourseFactory::offering();
+        CourseFactory::enroll($offering, $student);
+
+        $x    = $this->xpath($this->home($student));
+        $card = $x->query("//*[@data-home-others]//a[@aria-labelledby='course-title-{$offering}']");
+
+        $this->assertSame(1, $card->length, 'a course card in the right column');
+        $this->assertStringContainsString('student/courses/' . $offering . '/', $card->item(0)->getAttribute('href'));
+        $this->assertSame(1, $x->query("//a[@aria-labelledby='course-title-{$offering}']//*[@role='progressbar'][@aria-label='Your progress']")->length);
+        $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-tall][.//comment()[normalize-space()="my courses"]]')->length, 'the tall, wide cell');
+    }
+
+    public function testInstructorMySectionsAndAnnouncements(): void
+    {
+        // H6: Teaching Load and Class Progress are one card; Announcements takes the freed slot.
+        $teacher  = PeopleFactory::person('instructor', 'Tea', 'Cher', null, $this->institution);
+        $offering = CourseFactory::offering();
+        CourseFactory::assignInstructor($offering, $teacher);
+        CourseFactory::items(CourseFactory::unit(CourseFactory::module($offering)), [['title' => 'One'], ['title' => 'Two']]);
+        CourseFactory::enroll($offering, PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution));
+
+        $body = $this->home($teacher);
+        $x    = $this->xpath($body);
+        $row  = $x->query('//*[@data-section-row]');
+
+        $this->assertSame(1, $row->length);
+        $this->assertMatchesRegularExpression('#^1/\d+$#', trim($x->query('.//*[@data-section-load]', $row->item(0))->item(0)->textContent));
+        $this->assertSame('0', $x->query('.//*[@role="progressbar"]', $row->item(0))->item(0)->getAttribute('aria-valuenow'));
+        $this->assertStringContainsString('<!-- announcements -->', $body);
+
+        foreach (['<!-- teaching load -->', '<!-- class progress -->'] as $old) {
+            $this->assertStringNotContainsString($old, $body);
+        }
+
+        $this->assertStringContainsString("You're not teaching a section this term", $this->home(PeopleFactory::person('instructor', 'New', 'Hire', null, $this->institution)));
+    }
+
     public function testThreeRolesInRankOrder(): void
     {
         $home = DeanFactory::college('HOMEC', $this->institution);
@@ -141,7 +182,7 @@ final class HomeTest extends RouteTestCase
         $this->assertSame(1, $x->query('//*[@data-home-others]//*[@data-home-section="parent"]')->length);
 
         // Each section is drawn as its own role: the instructor's links go to the instructor area.
-        $this->assertStringContainsString('<!-- teaching load -->', $body);
+        $this->assertStringContainsString('<!-- my sections -->', $body);
         // A parent linked to nobody sees why, in the parent section.
         $this->assertSame(1, $x->query('//*[@data-home-section="parent"]//*[@data-home-blocked][contains(., "You are not linked to a student yet")]')->length);
     }
@@ -581,7 +622,7 @@ final class HomeTest extends RouteTestCase
         $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
         $this->loggedInAs($student);
 
-        $response = $this->step('POST', 'dashboard/layout', ['op' => 'toggle|dean:college-snapshot'])->response();
+        $response = $this->step('POST', 'dashboard/layout', ['op' => 'toggle|dean:monitor-summary'])->response();
 
         $this->assertSame(422, $response->getStatusCode());
         $this->assertSame(0, db_connect()->table('dashboard_layouts')->countAllResults());

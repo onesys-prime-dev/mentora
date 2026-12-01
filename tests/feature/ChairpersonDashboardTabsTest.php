@@ -18,7 +18,7 @@ final class ChairpersonDashboardTabsTest extends RouteTestCase
 {
     /** Each widget, found by the comment its partial opens with. */
     private const WIDGETS = [
-        'program-snapshot'    => 'program snapshot (chairperson)',
+        'monitor-summary'     => 'monitor summary',
         'instructor-workload' => 'instructor workload (chairperson)',
         'announcements'       => 'announcements (chairperson)',
         'audit-highlights'    => 'audit highlights (chairperson)',

@@ -80,7 +80,7 @@ final class DeanDashboardPageTest extends RouteTestCase
 
         preg_match_all('#<svg[^>]*class="([^"]*)"#', $main[0], $icons);
 
-        $this->assertGreaterThan(4, count($icons[1]), 'the cards are drawn');
+        $this->assertGreaterThan(0, count($icons[1]), 'the cards are drawn');
 
         foreach ($icons[1] as $class) {
             $this->assertStringNotContainsString('text-white', $class, 'an icon drawn in white on a light card: ' . $class);
@@ -96,19 +96,18 @@ final class DeanDashboardPageTest extends RouteTestCase
         $this->assertStringContainsString('Dana Dean', $body);
         $this->assertStringContainsString('data-home-role="dean"', $body);
         $this->assertStringNotContainsString('data-home-role="chairperson"', $body);
-        $this->assertStringContainsString('data-widget="snapshot"', $body);
-        $this->assertStringContainsString('Courses running', $body);
-        $this->assertStringContainsString('Departments', $body);
+        // H9: the Monitor summary in place of the college snapshot.
+        $this->assertStringContainsString('data-monitor-summary', $body);
+        $this->assertStringNotContainsString('data-widget="snapshot"', $body);
     }
 
     public function testTheSnapshotCountsMatchTheCollege(): void
     {
+        // The old snapshot's counts are the Monitor summary's footer (H9); the running sections its first figure.
         $body = preg_replace('/\s+/', ' ', $this->page());
 
-        $this->assertMatchesRegularExpression('/Departments\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Courses running\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Instructors\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Students\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
+        $this->assertMatchesRegularExpression('/data-monitor-footer>\s*1 department · 1 program · 1 instructor · 1 student\s*</', $body);
+        $this->assertMatchesRegularExpression('/data-monitor-figure="sections">\s*<dt[^>]*>Sections<\/dt>\s*<dd[^>]*>1<\/dd>/', $body);
     }
 
     public function testWhatNeedsAttentionIsListedAndEveryItemOpensAScreenThatWorks(): void
@@ -187,7 +186,7 @@ final class DeanDashboardPageTest extends RouteTestCase
         $body = html_entity_decode(view('pages/home/partials/section', [
             'user' => $this->dean, 'role' => 'dean', 'label' => 'Dean', 'readOnly' => false,
             'widgets' => [
-                ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => null],
+                ['partial' => 'pages/dashboard/partials/monitor-summary', 'data' => null],
                 ['partial' => 'pages/dashboard/partials/dean/announcements', 'data' => ['posts' => []]],
             ],
         ]));

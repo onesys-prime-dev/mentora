@@ -1,9 +1,9 @@
 <?php
 /**
- * Direct entry into each enrolled course — the most common reason a student
- * opens the dashboard at all. Row shape matches pages/courses/index.php
- * (offering_id, slug, course_code, section_code, course_title) so wiring this
- * to EnrollmentModel + LearningCompletionModel is a drop-in later.
+ * Direct entry into each enrolled course, the most common reason a student opens the home: the large card that
+ * leads the right column (H3), drawn with the Courses page's course card in its compact size.
+ * Data: DashboardService::getMyCoursesData() (offering_id, slug, course_code, section_code, course_title,
+ * progress, schedule, room).
  */
 $userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
@@ -34,53 +34,15 @@ $courses = $data['courses'] ?? [];
 
         <?php else: ?>
 
-            <div class="flex flex-col gap-4">
-
-                <?php foreach ($courses as $index => $course): ?>
-
-                    <?php // Phones list the first five; the header's "View all" leads to the rest. ?>
-                    <a
-                        class="flex flex-col gap-3 p-4 bg-white/30 border border-black/5 shadow-md rounded-2xl transition hover:bg-white/50<?= $index >= 5 ? ' max-lg:hidden' : '' ?>"
-                        data-course-row
-                        href="<?= site_url($userRole . '/courses/' . $course['offering_id'] . '/' . $course['slug']) ?>">
-
-                        <div class="flex items-center gap-3">
-
-                            <div class="w-10 h-10 shrink-0 flex justify-center items-center bg-blue-800 rounded-full">
-                                <?= icon('code', 'w-5 h-5 text-white') ?>
-                            </div>
-
-                            <div class="flex flex-col min-w-0">
-                                <div class="flex gap-1 text-xs text-gray-600">
-                                    <span class="font-bold"><?= esc($course['course_code']) ?></span>
-                                    <span>-</span>
-                                    <span class="truncate"><?= esc($course['section_code']) ?></span>
-                                </div>
-
-                                <span class="text-sm font-bold leading-tight truncate">
-                                    <?= esc($course['course_title']) ?>
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="flex flex-col gap-1">
-                            <div class="flex justify-between text-[11px] text-gray-600">
-                                <span>PROGRESS</span>
-                                <span><?= esc($course['progress']) ?>%</span>
-                            </div>
-
-                            <div class="h-2 bg-black/10 rounded-full overflow-clip">
-                                <div
-                                    class="h-full bg-blue-800 rounded-full"
-                                    style="width: <?= esc($course['progress']) ?>%;"></div>
-                            </div>
-                        </div>
-
-                    </a>
-
-                <?php endforeach; ?>
-
+            <?php // The Courses page's card, compact (H3); phones list the first five, the header's "View all" leads to the rest. ?>
+            <div class="@container w-full min-w-0">
+                <ul class="grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-3" aria-label="Your courses this term">
+                    <?php foreach ($courses as $index => $course): ?>
+                        <li class="min-w-0<?= $index >= 5 ? ' max-lg:hidden' : '' ?>" data-course-row>
+                            <?= view('pages/courses/partials/course-card', ['course' => $course, 'userRole' => $userRole, 'compact' => true], ['saveData' => false]) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
 
         <?php endif; ?>

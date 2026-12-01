@@ -11,6 +11,7 @@ use App\Services\Auth\RolesHeld;
 use App\Services\Courses\DeanDashboardService;
 use App\Services\Dashboard\DashboardLayout;
 use App\Services\Dashboard\DashboardService;
+use App\Services\Dashboard\MonitorSummary;
 use App\Services\Dashboard\NeedsYou;
 use App\Services\Institutions\InstitutionHome;
 use App\Services\Parents\ParentAccessService;
@@ -43,8 +44,8 @@ class DashboardController extends BaseController
      */
     public const WIDGETS = [
         'student'     => ['key-metrics' => 'key-metrics', 'my-courses' => 'my-courses', 'announcements' => 'announcements', 'reminders' => 'reminders'],
-        'instructor'  => ['teaching-load' => 'teaching-load', 'class-progress' => 'class-progress'],
-        'chairperson' => ['chairperson/program-snapshot' => 'program-snapshot', 'chairperson/instructor-workload' => 'instructor-workload', 'chairperson/announcements' => 'announcements', 'chairperson/audit-highlights' => 'audit-highlights'],
+        'instructor'  => ['my-sections' => 'my-sections', 'announcements' => 'announcements'],
+        'chairperson' => ['monitor-summary' => 'monitor-summary', 'chairperson/instructor-workload' => 'instructor-workload', 'chairperson/announcements' => 'announcements', 'chairperson/audit-highlights' => 'audit-highlights'],
     ];
 
     /** The section names (and phone tabs): the role's label, the administrator's section is "Institution" (D8). */
@@ -143,6 +144,8 @@ class DashboardController extends BaseController
             default               => array_map(fn (string $partial, string $slug): array => [
                 'partial' => 'pages/dashboard/partials/' . $partial,
                 'data'    => $this->attempt(static fn (): array => $service->widget($slug, $user)),
+                // The student's My courses is the large card (H3): full width of its column and taller.
+                'tall'    => $partial === 'my-courses',
             ], array_keys(self::WIDGETS[$role]), self::WIDGETS[$role]),
         };
 
@@ -229,18 +232,18 @@ class DashboardController extends BaseController
         $overview = $this->attempt(static fn (): array => (new DeanDashboardService())->overview($user) ?? ['none' => true]);
 
         if ($overview === null) {
-            return [['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => null]];
+            return [['partial' => 'pages/dashboard/partials/monitor-summary', 'data' => null]];
         }
 
         if (isset($overview['none'])) {
             return [$this->blocked('You are not assigned to a college yet', "Your institution's administrator assigns a dean to a college. Once that is done, your college's courses and tools appear here.")];
         }
 
-        $college          = $overview['college']['name'];
         $this->deanFacts = $overview['facts'];
 
         return [
-            ['partial' => 'pages/dashboard/partials/dean/college-snapshot', 'data' => ['name' => $college] + $overview['snapshot']],
+            // The Monitor summary in place of the college snapshot (H9); its counts are the summary's footer.
+            ['partial' => 'pages/dashboard/partials/monitor-summary', 'data' => $this->attempt(static fn (): ?array => MonitorSummary::for($user, 'dean'))],
             ['partial' => 'pages/dashboard/partials/dean/chairperson-activity', 'data' => $overview['chairperson_activity']],
             ['partial' => 'pages/dashboard/partials/dean/announcements', 'data' => ['posts' => $overview['announcements']]],
         ];
