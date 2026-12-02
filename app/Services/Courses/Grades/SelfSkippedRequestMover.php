@@ -31,7 +31,7 @@ final class SelfSkippedRequestMover
     {
         $db   = db_connect();
         $rows = $db->table('grade_override_requests r')
-            ->select(['r.id', 'r.offering_id', 'r.requested_by', 'r.requester_role', 'r.status', 'r.endorsed_by', 'sd.id AS department_id', 'sd.name AS department_name', 'd.name AS college_name', "CONCAT(rp.first_name, ' ', rp.last_name) AS requester_name", 'd.id AS college_id', 'd.institution_id', 'c.course_code', 'c.course_title', 'co.section_code'], null, false)
+            ->select(['r.id', 'r.offering_id', 'r.requested_by', 'r.requester_role', 'r.status', 'r.endorsed_by', 'sd.id AS department_id', 'sd.name AS department_name', 'd.name AS college_name', "CONCAT(rp.first_name, ' ', rp.last_name) AS requester_name", 'd.id AS college_id', 'd.institution_id', 'c.course_code', 'c.course_title', 'co.section_code'])
             ->join('course_offerings co', 'co.id = r.offering_id')
             ->join('courses c', 'c.id = co.course_id')
             ->join('programs p', 'p.id = c.program_id')

@@ -20,7 +20,7 @@ use CodeIgniter\Shield\Entities\User;
 final class MonitorSummary
 {
     /**
-     * @return array{scope: string, totals: array<string, mixed>, trends: ?array<string, array{change: ?float, points: list<float>}>, term: string, url: string, departments: ?int, programs: int}|null
+     * @return array{scope: string, totals: array<string, mixed>, trends: ?array<string, array{change: ?float, points: list<float>}>, term: string, url: string, departments: ?int, programs: int}|array{off: true}|null
      *         null when the role has no scope here (a dean with no college, a chairperson with no program);
      *         ['off' => true] when the institution has turned Monitor off for the role (the page's own permission)
      */

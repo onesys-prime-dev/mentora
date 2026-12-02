@@ -220,7 +220,7 @@ class ChairpersonReviewService
      * Chairperson actions in these courses that the chairperson did not take as the course's own instructor,
      * within the people and dates of the filters and the review state asked for.
      *
-     * @param array<int, array<string, mixed>> $courses
+     * @param array<int, mixed> $courses keyed by offering id; only the keys are read (rows or array_flip'd ids)
      */
     private function scoped(User $dean, ChairpersonReviewFilters $filters, array $courses, string $view): BaseBuilder
     {

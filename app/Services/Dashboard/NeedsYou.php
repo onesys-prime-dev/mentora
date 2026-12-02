@@ -177,8 +177,11 @@ final class NeedsYou
         return $items;
     }
 
-    /** @return list<array<string, mixed>> */
-    /** @param array<string, mixed>|null $deanFacts DeanDashboardService::facts() when the caller already has them (the home's dean card) */
+    /**
+     * @param array<string, mixed>|null $deanFacts DeanDashboardService::facts() when the caller already has them (the home's dean card)
+     *
+     * @return list<array<string, mixed>>
+     */
     private static function all(User $user, ?array $deanFacts = null): array
     {
         $held  = RolesHeld::for($user);
