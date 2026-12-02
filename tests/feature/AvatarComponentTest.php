@@ -128,7 +128,8 @@ final class AvatarComponentTest extends RouteTestCase
 
             $x = $this->dom($this->get('/')->response()->getBody());
 
-            $this->assertGreaterThan(0, $x->query('//main//*[@data-avatar]//*[@role="img"][.="AR"]')->length, $role);
+            // Phase 10: the home card's avatar opens the person's card (interactive: the button carries the name).
+            $this->assertGreaterThan(0, $x->query('//main//button[@data-person-avatar][@aria-label="Open Ana Reyes's profile"]//*[@data-avatar][normalize-space(.)="AR"]')->length, $role);
         }
     }
 

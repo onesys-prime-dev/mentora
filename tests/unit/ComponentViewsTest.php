@@ -409,6 +409,11 @@ final class ComponentViewsTest extends CIUnitTestCase
         $hits = [];
 
         foreach ($dirs as $dir) {
+            // An area whose screens all moved out leaves no folder in git (pages/chairperson): nothing to check there.
+            if (! is_dir(APPPATH . 'Views/' . $dir)) {
+                continue;
+            }
+
             $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views/' . $dir, FilesystemIterator::SKIP_DOTS));
 
             foreach ($files as $file) {

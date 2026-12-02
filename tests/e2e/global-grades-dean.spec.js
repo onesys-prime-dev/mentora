@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { openCourse, openTab, signInAs } from "./support/course.js";
 import { submitLoginForm } from "./support/sign-in.js";
+import { openAppsMenu } from "./support/apps-menu.js";
 
 const DEAN = { email: "dean2@mentora.test", password: "Dean123!" };
 const INSTRUCTOR = { email: "instructor1@mentora.test", password: "Instructor123!" };
@@ -21,7 +22,7 @@ async function deanSignedIn(browser) {
 }
 
 async function openDeanGrades(page) {
-    await page.locator("#app-menu-button").click();
+    await openAppsMenu(page);
     await page.locator("#app-menu-panel").locator("[data-app-tile='grades']").click();
     // dean2 also teaches: the launcher (D23) opens the page's first block, own work first, so College is the next tab.
     await expect(page).toHaveURL(/\/grades\?tab=my-sections/);
@@ -72,7 +73,7 @@ test("TC-GGR-15 Instructor sees the waiting badge on Grades and 'All my sections
     const page = await (await browser.newContext()).newPage();
     await signInAs(page, INSTRUCTOR, "instructor");
 
-    await page.locator("#app-menu-button").click();
+    await openAppsMenu(page);
     const tile = page.locator("#app-menu-panel [data-app-tile='grades']");
     await expect(tile.locator("[data-app-badge]")).toBeVisible();
     await expect(tile.locator("[data-app-badge]")).toHaveAttribute("aria-label", /waiting to grade/);

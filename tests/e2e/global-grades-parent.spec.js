@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./support/course.js";
 import { accounts, submitLoginForm } from "./support/sign-in.js";
+import { openAppsMenu } from "./support/apps-menu.js";
 
 const row = (page, code) => page.locator("[data-grades-row]").filter({ hasText: code });
 
@@ -17,8 +18,8 @@ async function parentOnGrades(browser) {
 test("TC-GGR-07 Parent opens Grades from the Apps menu, sees the child's courses and expands one", async ({ browser }) => {
     const page = await parentOnGrades(browser);
 
-    await page.getByRole("button", { name: /apps/i }).first().click();
-    await page.locator("[data-app-tile='grades']").first().click();
+    await openAppsMenu(page);
+    await page.locator("#app-menu-panel [data-app-tile='grades']").click();
     await expect(page).toHaveURL(/\/grades\?tab=child/);
 
     await expect(page.getByText("Your children's grades in every course.")).toBeVisible();

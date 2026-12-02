@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { signInAs } from "./support/course.js";
 import { runSql } from "./support/database.js";
 import { accounts } from "./support/sign-in.js";
+import { openAppsMenu } from "./support/apps-menu.js";
 
 const studentId = 1;
 
@@ -45,8 +46,8 @@ test("TC-GGR-04 Student opens Grades from the Apps menu, sees the term and expan
         const page = await (await browser.newContext()).newPage();
         await signInAs(page, accounts.student1, "student");
 
-        await page.getByRole("button", { name: /apps/i }).first().click();
-        await page.locator("[data-app-tile='grades']").first().click();
+        await openAppsMenu(page);
+        await page.locator("#app-menu-panel [data-app-tile='grades']").click();
         await expect(page).toHaveURL(/\/grades\?tab=my-grades$/);
 
         await expect(page.locator("[data-term-line]")).toContainText("1st Semester");
