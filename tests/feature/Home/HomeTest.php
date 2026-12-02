@@ -163,6 +163,26 @@ final class HomeTest extends RouteTestCase
         $this->assertStringContainsString("You're not teaching a section this term", $this->home(PeopleFactory::person('instructor', 'New', 'Hire', null, $this->institution)));
     }
 
+    public function testMySectionsShowsTheClassProgressTheCoursesPageShows(): void
+    {
+        // Review I-2: the same card reads the same number on both pages (CourseService::classProgress, by item).
+        $teacher  = PeopleFactory::person('instructor', 'Tea', 'Cher', null, $this->institution);
+        $student  = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $offering = CourseFactory::offering();
+        CourseFactory::assignInstructor($offering, $teacher);
+        CourseFactory::enroll($offering, $student);
+        $done = CourseFactory::items(CourseFactory::unit(CourseFactory::module($offering)), [[], [], []]);
+        CourseFactory::items(CourseFactory::unit(CourseFactory::module($offering, 'published', 2)), [[]]);
+
+        foreach ($done as $item) {
+            CourseFactory::progress($item, $student);
+        }
+
+        // 3 of 4 items: 75%, where an average of the two modules would read 50%.
+        $bar = $this->xpath($this->home($teacher))->query('//*[@data-section-row]//*[@role="progressbar"]')->item(0);
+        $this->assertSame('75', $bar->getAttribute('aria-valuenow'));
+    }
+
     public function testTheRosterLineWarnsOnlyWhenFull(): void
     {
         // The database keeps capacity at 1 or more (chk_offerings_capacity); the card still never calls 0 "full".
@@ -207,21 +227,29 @@ final class HomeTest extends RouteTestCase
         $this->assertStringContainsString('Instr. Ina Structor', $this->home($student));
     }
 
-    public function testTheProfileCardOpensTheAccountMenu(): void
+    public function testOnlyTheProfileCardsAvatarOpensTheProfile(): void
     {
-        // Phase 10: the home's profile card does what the header's profile button does.
-        $x    = $this->xpath($this->home(PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution)));
-        $card = $x->query('//*[@data-home-profile]')->item(0);
+        // Phase 10 (user correction): the card itself does nothing on hover or click; its avatar works as an avatar
+        // does elsewhere (shared/person-card.js). The email shows under the name.
+        $student = PeopleFactory::person('student', 'Stu', 'Dent', null, $this->institution);
+        $x       = $this->xpath($this->home($student));
+        $card    = $x->query('//*[@data-home-profile]')->item(0);
 
-        $this->assertSame('button', $card->nodeName);
-        $this->assertSame('button', $card->getAttribute('type'));
-        $this->assertTrue($card->hasAttribute('data-profile-menu-trigger'));
-        $this->assertSame('profile-menu-panel', $card->getAttribute('aria-controls'));
-        $this->assertSame('menu', $card->getAttribute('aria-haspopup'));
-        $this->assertSame('false', $card->getAttribute('aria-expanded'));
-        $this->assertSame(1, $x->query('//*[@id="profile-menu-panel"]')->length, 'the panel it opens is on the page');
-        // Nothing interactive inside a button; the roles keep their markers.
-        $this->assertSame(0, $x->query('.//button | .//a | .//ul', $card)->length);
+        $this->assertSame('div', $card->nodeName);
+        $this->assertFalse($card->hasAttribute('data-person-avatar'));
+        $this->assertFalse($card->hasAttribute('data-profile-menu-trigger'));
+        $this->assertStringNotContainsString('cursor-pointer', $card->getAttribute('class'));
+
+        $avatar = $x->query('.//button[@data-person-avatar]', $card);
+        $this->assertSame(1, $avatar->length, 'the avatar is the only control');
+        $this->assertSame((string) $student->id, $avatar->item(0)->getAttribute('data-person-avatar'));
+        $this->assertSame("Open Stu Dent's profile", $avatar->item(0)->getAttribute('aria-label'));
+        $this->assertSame(1, $x->query('.//button | .//a', $card)->length);
+
+        // A student's card shows no email; anyone else's shows it under the name.
+        $this->assertSame(0, $x->query('.//*[@data-home-email]', $card)->length);
+        $teacher = PeopleFactory::person('instructor', 'Tea', 'Cher', null, $this->institution);
+        $this->assertSame((string) $teacher->email, trim($this->xpath($this->home($teacher))->query('//*[@data-home-profile]//*[@data-home-email]')->item(0)->textContent));
         $this->assertSame(1, $x->query('.//*[@data-home-roles]//*[@data-home-role="student"]', $card)->length);
     }
 

@@ -12,7 +12,7 @@ The user's feedback on the Phase 9 home. Five things, all about the home reading
    number must be findable where the link lands.
 3. Every home card's **header** is a link to the card's page (the same place "See all" / "View all" goes).
 4. **Needs you**: "it's hard to tell what's urgent, groups don't stand out." Redesign picked from mockups: **A**.
-5. The home **profile card** behaves like the header's profile button: same hover, and a click opens the account menu.
+5. On the home **profile card**, only the **avatar** behaves like a person's avatar elsewhere: hover shows their profile card, a click opens their profile. The card itself has no hover or click. (Corrected by the user on 2026-12-02: earlier builds made the whole card open the account menu, then the profile.)
 
 ## Goals, non-goals, anti-goals
 
@@ -84,10 +84,11 @@ The other three changes have one sensible way each (below), agreed in conversati
 - Counts in the tier header are the items shown in that tier on this card (on the home, of the top items).
 
 ### 5. Profile card
-- The home profile card gets the header profile button's hover (lift, brand border, white, shadow) and a pointer.
-- Click / Enter / Space opens the same account menu (`#profile-menu-panel`) the header button opens, anchored as it
-  is today; on phone widths it opens the same panel the "More" button opens. The card is a `button` with
-  `aria-controls="profile-menu-panel"` and `aria-expanded` kept in sync with the header trigger.
+- The card itself is plain: no hover look, no pointer, no click.
+- Its avatar is the interactive avatar (`components/avatar` with `interactive`, shared/person-card.js), as on course
+  pages: hover or focus shows the profile card, click / Enter / Space / a tap opens the profile in `#person-dialog`.
+  Accessible name "Open <name>'s profile".
+- The email shows under the name for everyone except students (they show their number and programme).
 
 ## Left to the builder
 - Exact tier icons (from the existing icon set), pill wording edge cases, and where the Overdue grading column sits

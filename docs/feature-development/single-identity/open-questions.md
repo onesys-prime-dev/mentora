@@ -116,7 +116,7 @@ Design: `home-polish-design.md`. Plan: `implementation-plan-p10-home-polish.md`.
 - P2 Overdue grading is a sortable column on Monitor (option 1 of 3); the chairperson's and dean's Needs you items open Monitor's sections sorted by it, and "quiet courses" sorted by Inactive.
 - P3 Every home card's header links to the card's page; "See all"/"View all" become its text.
 - P4 Needs you: design A of 3 (coloured groups with icon and count, urgency pills).
-- P5 The home profile card opens the account menu, with the header button's hover.
+- P5 On the home profile card only the avatar opens anything, as avatars do elsewhere: hover shows the person's profile card, a click their profile; the card itself has no hover or click (user corrections, 2026-12-02: it had first opened the account menu, then the whole card opened the profile). The email shows under the name for everyone except students (user, 2026-12-02).
 
 Calls made by Claude, listed to the user at approval: a section with no progress shows 0%; the roster line ("32 / 40 students", warn when full); the column also in the dean's CSV and print view; Reminders → Calendar, Instructor workload → Teaching load; edit mode keeps arranged cards inert; due pill amber within 24 hours, red when overdue; "Waiting N days" on undated items; group counts count the card's items.
-Calls made while building: a stretched link (the Reminders header holds a button); "Your children", the institution overview/plan cards and "Your Recent Actions" keep plain headers (no page); the wait moved from the meta line into the pill; the card's accessible name is "Account menu: <name>".
+Calls made while building: a stretched link (the Reminders header holds a button); "Your children", the institution overview/plan cards and "Your Recent Actions" keep plain headers (no page); the wait moved from the meta line into the pill; the avatar's accessible name is "Open <name>'s profile", as everywhere.

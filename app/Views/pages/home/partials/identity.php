@@ -12,7 +12,8 @@
 use App\Services\Users\UserFilters;
 
 $fullName = trim(($profile['first_name'] ?? '') . ' ' . ($profile['last_name'] ?? ''));
-$fullName = $fullName !== '' ? $fullName : (string) ($user->email ?? $user->username ?? '');
+$email    = (string) ($profile['email'] ?? $user->email ?? '');
+$fullName = $fullName !== '' ? $fullName : ($email !== '' ? $email : (string) ($user->username ?? ''));
 
 $detail = in_array('student', $roles, true)
     ? implode(' · ', array_filter([$profile['student_number'] ?? null, isset($profile['program_name']) ? str_replace('Bachelor of Science in', 'BS in', (string) $profile['program_name']) : null]))
@@ -33,21 +34,18 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
 ?>
 
 <!-- profile card -->
-<?php // Phase 10: it opens the account menu, as the header's profile button does (profile-menu.js takes every trigger); same hover. ?>
-<button
-    type="button"
-    class="w-full text-left flex items-center gap-4 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-4 cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:border-brand/50 hover:bg-white hover:shadow-md active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 aria-expanded:border-brand aria-expanded:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 focus-visible:ring-offset-2"
-    data-home-profile
-    data-profile-menu-trigger
-    aria-haspopup="menu"
-    aria-expanded="false"
-    aria-controls="profile-menu-panel"
-    aria-label="<?= esc('Account menu: ' . $fullName, 'attr') ?>">
+<?php // Phase 10: only the avatar opens the person's card on hover and their profile on click (shared/person-card.js). ?>
+<div class="flex items-center gap-4 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-4" data-home-profile>
 
-    <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'lg'], ['saveData' => false]) ?>
+    <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'lg', 'interactive' => true], ['saveData' => false]) ?>
 
     <span class="flex flex-col gap-1 min-w-0">
         <span class="text-lg font-bold leading-tight wrap-break-word"><?= esc($fullName) ?></span>
+
+        <?php // Students show their number and programme instead (user, 2026-12-02). ?>
+        <?php if ($email !== '' && $email !== $fullName && ! in_array('student', $roles, true)): ?>
+            <span class="text-xs text-gray-700 leading-snug break-all" data-home-email><?= esc($email) ?></span>
+        <?php endif; ?>
 
         <?php if ($detail !== ''): ?>
             <span class="text-xs text-gray-700 leading-snug"><?= esc($detail) ?></span>
@@ -61,4 +59,4 @@ $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user-
         </span>
     </span>
 
-</button>
+</div>
