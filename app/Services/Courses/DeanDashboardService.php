@@ -101,7 +101,9 @@ class DeanDashboardService
     {
         $thresholds = $this->defaults->thresholdsForUser($dean);
         // Sections whose term has not begun are neither quiet nor late with grading yet.
-        $begun      = array_flip(\App\Models\Courses\OfferingDetail::started(array_map(static fn (array $r): int => (int) $r['offering_id'], $running), $now->format('Y-m-d')));
+        $begun      = \App\Models\Courses\OfferingDetail::started(array_map(static fn (array $r): int => (int) $r['offering_id'], $running), $now->format('Y-m-d'));
+        // Only the term Monitor opens on, so each line's count is the one its sorted Monitor link shows.
+        $begun      = array_flip(MonitorTrends::inCurrentTerm($begun, (new MonitorCollegeService())->terms($dean)));
         $running    = array_values(array_filter($running, static fn (array $r): bool => isset($begun[(int) $r['offering_id']])));
         $ids        = array_map(static fn (array $r): int => (int) $r['offering_id'], $running);
 

@@ -333,7 +333,8 @@ class MonitorCollegeService
             $submitted += $facts['counts'][$id]['submitted'] ?? 0;
             $graded    += $facts['counts'][$id]['graded'] ?? 0;
             $atRisk    += $facts['atRiskByOffering'][$id] ?? 0;
-            $overdue   += $facts['overdue'][$id] ?? 0;
+            // Running sections only, as Inactive and Needs you count them.
+            $overdue   += ($row['offering_status'] ?? null) === 'active' ? ($facts['overdue'][$id] ?? 0) : 0;
             $inactive  += ($row['offering_status'] ?? null) === 'active' && ($facts['quiet'][$id] ?? false) ? 1 : 0;
 
             $when = $facts['last'][$id] ?? null;

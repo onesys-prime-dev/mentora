@@ -792,8 +792,8 @@ class DashboardService
     }
 
     /**
-     * My sections (H6): Teaching Load's rows, each with its class progress, the average of that section's module
-     * completions as Class Progress works them out (null while it has no students or published items).
+     * My sections (H6): Teaching Load's rows, each with its class progress as the Courses page's card shows it
+     * (CourseService::classProgress).
      */
     protected function getMySectionsData(User $user): array
     {
@@ -803,19 +803,11 @@ class DashboardService
             return ['sections' => []];
         }
 
-        $completion = [];
-
-        foreach ($this->getClassProgressData($user)['progress'] as $row) {
-            // A module with nothing published in it yet has nothing to finish: it does not pull the average down.
-            $modules = array_column(array_filter($row['modules'], static fn (array $m): bool => $m['items'] > 0), 'completion');
-
-            if ($modules !== []) {
-                $completion[$row['offering_id']] = (int) round(array_sum($modules) / count($modules));
-            }
-        }
+        // The Courses page's figure for the same card (items completed over roster x items; 0 with neither).
+        $completion = (new \App\Services\Courses\CourseService())->classProgress($sections);
 
         foreach ($sections as &$section) {
-            $section['completion'] = $completion[$section['offering_id']] ?? null;
+            $section['completion'] = $completion[(int) $section['offering_id']] ?? 0;
         }
         unset($section);
 

@@ -313,8 +313,10 @@ final class NeedsYou
             return $items;
         }
 
-        // The dean's definitions (DeanDashboardService::oversight) over the chaired sections whose term has begun.
-        $ids     = OfferingDetail::started($ids);
+        // The dean's definitions (DeanDashboardService::oversight) over the chaired sections whose term has begun, in
+        // the term Monitor opens on (last term's sections stay 'active' until it is closed).
+        $monitor = new \App\Services\Courses\MonitorCollegeService(programs: (new \App\Services\Courses\MonitorProgramService())->chairedProgramIds($user));
+        $ids     = \App\Services\Courses\MonitorTrends::inCurrentTerm(OfferingDetail::started($ids), $monitor->terms($user));
         $days    = (new AcademicDefaults())->thresholdsForUser($user);
         $overdue = array_sum(UngradedWork::countByOffering($ids, date('Y-m-d H:i:s', strtotime('-' . $days['overdueGradingDays'] . ' days'))));
         $last    = \App\Services\Courses\MonitorCollegeService::lastActivity($ids);

@@ -307,8 +307,9 @@ final class NeedsYouTest extends DatabaseTestCase
 
         $this->assertSame($before, $after, 'no query per row');
         // shortcut: one course only; growth with the number of courses (CalendarEventService asks per course) is not measured, add a multi-course fixture if deadlines get slow.
-        // Phase 9 added a fixed handful per role (grading, drafts, chair and dean oversight): 60 -> 75.
-        $this->assertLessThanOrEqual(75, $cold, "four roles stay within a fixed budget (was {$cold})");
+        // Phase 9 added a fixed handful per role (grading, drafts, chair and dean oversight): 60 -> 75. Phase 10: the
+        // term Monitor opens on, for the chair and the dean (terms + filter): 75 -> 78.
+        $this->assertLessThanOrEqual(78, $cold, "four roles stay within a fixed budget (was {$cold})");
     }
 
     public function testDeanReadsStayBoundedByWhatRunsNow(): void
@@ -512,6 +513,30 @@ final class NeedsYouTest extends DatabaseTestCase
         $monitor = static fn (string $sort): string => site_url('monitor') . '?' . http_build_query(['tab' => 'program', 'compare' => 'course', 'sort' => $sort, 'dir' => 'desc']);
         $this->assertSame($monitor('overdue_grading'), $overdue[0]['url']);
         $this->assertSame($monitor('inactive'), $quiet[0]['url']);
+    }
+
+    public function testOversightCountsTheTermMonitorOpensOn(): void
+    {
+        // Review I-1: last term's section is still 'active' until the term is closed. Monitor opens on the current
+        // term, so Needs you counts that term too, or its link lands on a list without the number it promised.
+        $this->overdueAndQuiet();
+        $old    = DeanFactory::offering($this->program, DeanFactory::term($this->institution, 'Old', date('Y-m-d', strtotime('-8 months'))), 'IT050');
+        CourseFactory::assignInstructor($old, $this->mara);
+        $quiz   = CourseFactory::assessment($old, $this->mara, CourseFactory::module($old));
+        db_connect()->table('assessments')->where('id', $quiz)->update(['status' => 'Published']);
+        $this->handIn($quiz, '-30 days');
+
+        $this->assertSame('1 piece of work overdue for grading', $this->itemsOf($this->chair, 'chairperson', 'overdue for grading')[0]['title']);
+        $this->assertSame('1 quiet course', $this->itemsOf($this->chair, 'chairperson', 'quiet course')[0]['title']);
+        $this->assertContains('1 piece of work overdue for grading', array_column($this->itemsOf($this->mara, 'dean', 'overdue for grading'), 'title'));
+        $this->assertContains('1 quiet course', array_column($this->itemsOf($this->mara, 'dean', 'quiet course'), 'title'));
+
+        // And it is the number Monitor shows on the term it opens on.
+        $programs = (new \App\Services\Courses\MonitorProgramService())->chairedProgramIds($this->chair);
+        $service  = new \App\Services\Courses\MonitorCollegeService(programs: $programs);
+        $term     = \App\Services\Courses\MonitorTrends::currentTermId($service->terms($this->chair));
+        $totals   = $service->overview($this->chair, \App\Services\Courses\MonitorCollegeFilters::fromInput(['term' => (string) $term]))['totals'];
+        $this->assertSame(1, $totals['overdue_grading']);
     }
 
     public function testOverdueGradingItemMatchesTheMonitorColumn(): void

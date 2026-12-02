@@ -218,6 +218,14 @@ final class MonitorCollegeServiceTest extends DatabaseTestCase
         $this->assertSame(1, $this->service->overview($this->dean, $this->filters())['totals']['overdue_grading']);
     }
 
+    public function testAClosedSectionHasNoOverdueGrading(): void
+    {
+        // Review I-1: counted over running sections, as Inactive and Needs you count them.
+        db_connect()->table('course_offerings')->where('id', $this->it101)->update(['status' => 'completed']);
+
+        $this->assertSame(0, $this->service->overview($this->dean, $this->filters())['totals']['overdue_grading']);
+    }
+
     public function testSortingByOverdueGradingPutsTheMostFirst(): void
     {
         $names = fn (array $input) => array_column($this->service->overview($this->dean, $this->filters($input))['groups'], 'name');

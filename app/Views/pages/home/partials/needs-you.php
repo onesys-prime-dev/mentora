@@ -35,11 +35,18 @@ $due = static function (string $at): array {
         return ['Overdue · ' . date('M j', $time), 'overdue', 'bg-danger-tint text-danger'];
     }
 
+    // Named by calendar day; amber only within 24 hours (tomorrow evening is still "Tomorrow", in grey).
+    $day = match (date('Y-m-d', $time)) {
+        date('Y-m-d', $now)                       => 'Today ',
+        date('Y-m-d', strtotime('+1 day', $now)) => 'Tomorrow ',
+        default                                   => null,
+    };
+
     if ($time - $now < 86400) {
-        return [(date('Y-m-d', $time) === date('Y-m-d', $now) ? 'Today ' : 'Tomorrow ') . date('g:i A', $time), 'soon', 'bg-warn-tint text-warn'];
+        return [$day . date('g:i A', $time), 'soon', 'bg-warn-tint text-warn'];
     }
 
-    return [$time - $now < 6 * 86400 ? date('D g:i A', $time) : date('M j', $time), 'later', 'bg-neutral-tint text-neutral'];
+    return [$day !== null ? $day . date('g:i A', $time) : ($time - $now < 6 * 86400 ? date('D g:i A', $time) : date('M j', $time)), 'later', 'bg-neutral-tint text-neutral'];
 };
 
 $shown = null;
@@ -92,6 +99,8 @@ $chips ??= $viewer !== null && \App\Services\Notifications\NotificationRoles::sh
                     $quiet   = (int) $item['tier'] === 3;
                     // How long it has waited, for what has no date of its own (a dated item shows its date instead).
                     $waiting = (int) $item['tier'] === 1 && $item['due'] === null && ! empty($item['since']) ? (int) floor((time() - strtotime((string) $item['since'])) / 86400) : null;
+                    // "New today" only for today's: yesterday evening's is a day old by the calendar.
+                    $waiting = $waiting === 0 && date('Y-m-d', strtotime((string) $item['since'])) !== date('Y-m-d') ? 1 : $waiting;
                     ?>
                     <li>
                         <a

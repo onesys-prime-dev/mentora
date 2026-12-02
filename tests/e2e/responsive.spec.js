@@ -1722,7 +1722,7 @@ test.describe("components", () => {
 // The home's phone tabs for an instructor (D22): "Needs you" and "Instructor" below lg; the whole grid from lg up.
 test.describe("instructor", () => {
     const dashboard = SCREENS.find((s) => s.name === "instructor-dashboard");
-    const card = (page, title) => page.locator("main span.text-xl").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const card = (page, title) => page.locator("main [data-card-title]").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
     const needs = (page) => page.locator("main h2").filter({ hasText: /^\s*Needs you\s*$/ });
 
     /** Taps the Instructor tab until the script has taken it. */
@@ -3210,7 +3210,7 @@ test.describe("sticky bars below the lock", () => {
 test.describe("student", () => {
     const dashboard = SCREENS.find((s) => s.name === "student-dashboard");
     // A card by its heading (key-metrics also has a "Pending Tasks" label, in smaller type).
-    const card = (page, title) => page.locator("main span.text-xl").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const card = (page, title) => page.locator("main [data-card-title]").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
     const needs = (page) => page.locator("main h2").filter({ hasText: /^\s*Needs you\s*$/ });
 
     /** Taps the Student tab until the script has taken it. */

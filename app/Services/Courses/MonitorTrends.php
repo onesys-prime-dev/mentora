@@ -33,6 +33,27 @@ class MonitorTrends
     }
 
     /**
+     * These sections narrowed to the term Monitor opens on (currentTermId of the scope's terms; all when there is
+     * none), so a home count and the Monitor list its link opens agree.
+     *
+     * @param list<int>                  $offeringIds
+     * @param list<array<string, mixed>> $terms the scope's terms, as MonitorCollegeService::terms gives them
+     *
+     * @return list<int>
+     */
+    public static function inCurrentTerm(array $offeringIds, array $terms): array
+    {
+        $term = self::currentTermId($terms);
+
+        if ($term === null || $offeringIds === []) {
+            return $offeringIds;
+        }
+
+        return array_map('intval', array_column(db_connect()->table('course_offerings')->select('id')
+            ->whereIn('id', $offeringIds)->where('term_id', $term)->get()->getResultArray(), 'id'));
+    }
+
+    /**
      * The current term among a scope's terms (newest first, as termsForPrograms gives them): the one containing
      * today, else the one that began most recently (as ProfileReader and RoleConflicts pick it), else none.
      *
