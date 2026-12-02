@@ -13,11 +13,11 @@ $tone = $tone ?? 'neutral';
 $icon = $icon ?? null;
 
 $classes = match ($tone) {
-    'success' => 'bg-[#E8F5EC] text-[#2B7549]',
-    'warning' => 'bg-[#FFF1D6] text-[#946200]',
-    'danger'  => 'bg-[#FDEDEC] text-[#C33939]',
-    'info'    => 'bg-[#E0E5F2] text-brand-dark',
-    default   => 'bg-gray-100 text-[#646464]',
+    'success' => 'bg-success-tint text-success',
+    'warning' => 'bg-warn-tint text-warn',
+    'danger'  => 'bg-danger-tint text-danger',
+    'info'    => 'bg-brand/10 text-brand-dark',
+    default   => 'bg-gray-100 text-neutral',
 };
 ?>
 

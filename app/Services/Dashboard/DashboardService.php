@@ -2,7 +2,6 @@
 
 namespace App\Services\Dashboard;
 
-use App\Models\Users\UserProfileModel;
 use App\Models\Users\ReminderModel;
 use App\Models\Courses\EnrollmentModel;
 use App\Models\Courses\AnnouncementModel;
@@ -22,7 +21,6 @@ use CodeIgniter\Shield\Entities\User;
 
 class DashboardService
 {
-    protected UserProfileModel $userProfileModel;
     protected EnrollmentModel $enrollmentModel;
     protected AnnouncementModel $announcementModel;
     protected CourseScheduleModel $courseScheduleModel;
@@ -50,32 +48,28 @@ class DashboardService
     /**
      * Which widget slugs a role is allowed to SEE, and nothing more.
      *
-     * A slug listed here gets its data resolved and reaches the view; where
-     * the widget then sits on the grid is decided by the $layouts map in
-     * pages/dashboard/index.php. Adding a widget means a line in both:
-     * one for access, one for placement. A slug listed here but absent from
-     * the layout is simply never rendered.
+     * getDashboardWidgets() resolves these (DashboardServiceTest pins them). The
+     * home does not read this list: it asks widget() for each slug of its own
+     * section map (Dashboard\DashboardController::WIDGETS), one role at a time.
+     * shortcut: two lists name the same widgets; fold this one into WIDGETS when
+     * DashboardServiceTest moves to widget().
      *
      * Note that a user in several groups gets the union of their lists.
      */
     protected array $widgetsByRole = [
         'student' => [
-            'profile-card',
             'key-metrics',
             'upcoming-tasks',
             'my-courses',
             'announcements',
             'reminders',
-            'quick-access',
         ],
         'instructor' => [
-            'profile-card',
             'grading-queue',
             'at-risk-students',
             'teaching-load',
             'class-progress',
             'content-status',
-            'quick-access',
         ],
 
         /*
@@ -87,19 +81,16 @@ class DashboardService
          * audit-log highlights.
          */
         'chairperson' => [
-            'profile-card',
             'program-snapshot',
             'instructor-workload',
             'needs-attention',
             'announcements',
             'audit-highlights',
-            'quick-access',
         ],
     ];
 
     public function __construct()
     {
-        $this->userProfileModel = new UserProfileModel();
         $this->enrollmentModel = new EnrollmentModel();
         $this->announcementModel = new AnnouncementModel();
         $this->institutionUserModel = new InstitutionUserModel();
@@ -117,7 +108,7 @@ class DashboardService
 
     /**
      * Returns every widget the user should see, each already
-     * carrying its own data: ['profile-card' => [...], 'key-metrics' => [...]]
+     * carrying its own data: ['key-metrics' => [...], 'upcoming-tasks' => [...]]
      */
     public function getDashboardWidgets(User $user): array
     {
@@ -140,6 +131,12 @@ class DashboardService
         return $widgets;
     }
 
+    /** One widget's data (the home asks per widget, as the section's role, so one failure stays in its card). */
+    public function widget(string $slug, User $user): array
+    {
+        return $this->resolveWidgetData($slug, $user);
+    }
+
     /**
      * Maps a widget slug to its data source.
      * Add a new `case` here whenever a new widget slug is introduced.
@@ -147,17 +144,18 @@ class DashboardService
     protected function resolveWidgetData(string $slug, User $user): array
     {
         return match ($slug) {
-            'profile-card'     => $this->getProfileCardData($user),
             'key-metrics'      => $this->getKeyMetricsData($user),
             'upcoming-tasks'   => $this->getUpcomingTasksData($user),
             'my-courses'       => $this->getMyCoursesData($user),
             'announcements'    => $this->getAnnouncementsData($user),
             'reminders'        => $this->getRemindersData($user),
-            'quick-access'     => $this->getQuickAccessData($user),
             'grading-queue'    => $this->getGradingQueueData($user),
             'at-risk-students' => $this->getAtRiskStudentsData($user),
             'teaching-load'    => $this->getTeachingLoadData($user),
             'class-progress'   => $this->getClassProgressData($user),
+            'my-sections'      => $this->getMySectionsData($user),
+            // The chairperson's Monitor summary (H9); a chairperson with no program yet gets the card's empty state.
+            'monitor-summary'  => \App\Services\Dashboard\MonitorSummary::for($user, 'chairperson') ?? ['none' => true],
             'content-status'   => $this->getContentStatusData($user),
             'program-snapshot' => $this->getProgramSnapshotData($user),
             'instructor-workload' => $this->getInstructorWorkloadData($user),
@@ -166,11 +164,6 @@ class DashboardService
             'needs-attention'  => $this->getNeedsAttentionData($user),
             default            => [],
         };
-    }
-
-    protected function getProfileCardData(User $user): array
-    {
-        return $this->userProfileModel->retrieveUserProfile($user) ?? [];
     }
 
     /** Student-only widget; instructors show Teaching Load in that slot. */
@@ -183,7 +176,9 @@ class DashboardService
         // left, or not yet started — not merely "not graded yet".
         $pending = count(array_filter(
             $assessments,
+            // A locked one due this week counts too: Needs you lists it, and earlier items stand before it.
             static fn (array $row) => !empty($row['student']['actionable'])
+                || ($row['student']['key'] === 'locked' && $row['due_ts'] !== null && $row['due_ts'] >= time() && $row['due_ts'] <= time() + NeedsYou::DEADLINE_DAYS * 86400)
         ));
 
         $percentages = [];
@@ -315,6 +310,9 @@ class DashboardService
             $itemTotals[$offeringId] = ($itemTotals[$offeringId] ?? 0) + (int) $module['item_count'];
         }
 
+        // When and where each meets: the course card shows it (H3), from the same table Teaching Load reads.
+        $blocks = $this->courseScheduleModel->groupByOffering($this->courseScheduleModel->retrieveForOfferings($offeringIds));
+
         $courses = [];
 
         foreach ($offerings as $offering) {
@@ -328,7 +326,10 @@ class DashboardService
                 'course_code' => $offering['course_code'],
                 'section_code' => $offering['section_code'],
                 'course_title' => $offering['course_title'],
+                'instructor_name' => trim((string) ($offering['instructor_name'] ?? '')),
                 'progress' => $total > 0 ? (int) round(($completed[$offeringId] ?? 0) / $total * 100) : 0,
+                'schedule' => $blocks[$offeringId]['schedule'] ?? 'No schedule set',
+                'room' => $blocks[$offeringId]['room'] ?? '--',
             ];
 
         }
@@ -397,22 +398,6 @@ class DashboardService
 
             }, (new ReminderModel())->retrieveUpcomingForUser((int) $user->id)),
         ];
-    }
-
-    /**
-     * Extra tiles the Quick Access widget adds on top of global_apps()'s
-     * shared set — for a destination that only makes sense from one
-     * role's dashboard, not the header app menu everyone sees.
-     * global_apps() stays untouched so a tile doesn't appear for every
-     * role just because one of them needs it.
-     */
-    protected function getQuickAccessData(User $user): array
-    {
-        // Monitor Program used to live here as a chairperson-only extra
-        // before global_apps() carried it for every role (inert outside
-        // chairperson) — nothing currently needs this hook, but it stays
-        // available for the next tile that's too one-off for global_apps().
-        return [];
     }
 
     /**
@@ -806,6 +791,29 @@ class DashboardService
         return ['sections' => $shaped];
     }
 
+    /**
+     * My sections (H6): Teaching Load's rows, each with its class progress as the Courses page's card shows it
+     * (CourseService::classProgress).
+     */
+    protected function getMySectionsData(User $user): array
+    {
+        $sections = $this->getTeachingLoadData($user)['sections'];
+
+        if ($sections === []) {
+            return ['sections' => []];
+        }
+
+        // The Courses page's figure for the same card (items completed over roster x items; 0 with neither).
+        $completion = (new \App\Services\Courses\CourseService())->classProgress($sections);
+
+        foreach ($sections as &$section) {
+            $section['completion'] = $completion[(int) $section['offering_id']] ?? 0;
+        }
+        unset($section);
+
+        return ['sections' => $sections];
+    }
+
     protected function getClassProgressData(User $user): array
     {
         $sections = $this->instructorSections($user);
@@ -835,6 +843,7 @@ class DashboardService
 
             $byOffering[$offeringId][] = [
                 'title' => $module['title'],
+                'items' => $items,
                 'completion' => $denominator > 0
                     ? (int) round((int) $module['completed_count'] / $denominator * 100)
                     : 0,
@@ -853,6 +862,7 @@ class DashboardService
             }
 
             $progress[] = [
+                'offering_id' => $offeringId,
                 'course_code' => $section['course_code'],
                 'section_code' => $section['section_code'],
                 'modules' => $byOffering[$offeringId],

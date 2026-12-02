@@ -22,7 +22,7 @@ $link = static fn (int $n): string => $baseUrl . '?' . http_build_query(array_me
 
 <nav class="flex flex-wrap items-center justify-between gap-3 text-sm max-sm:flex-col max-sm:items-stretch" aria-label="Pages">
 
-    <span class="text-[#646464]">
+    <span class="text-neutral">
         Page <?= esc((string) $page) ?> of <?= esc((string) $pages) ?><?= $total !== null ? ' · ' . esc(number_format((int) $total)) . ' in all' : '' ?>
     </span>
 

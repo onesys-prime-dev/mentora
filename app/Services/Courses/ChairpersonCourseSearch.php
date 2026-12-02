@@ -27,6 +27,9 @@ class ChairpersonCourseSearch
 
     protected ChairpersonAssignmentModel $assignments;
 
+    /** @var array<string, bool> atRiskKept() by user and term, so one page asks once */
+    private array $kept = [];
+
     public function __construct()
     {
         $this->assignments = new ChairpersonAssignmentModel();
@@ -60,6 +63,38 @@ class ChairpersonCourseSearch
         unset($row);
 
         return ['rows' => $rows, 'total' => $total];
+    }
+
+    /**
+     * How many offerings the My department tab holds for a term (null: every term): one COUNT query, no rows.
+     */
+    public function count(User $user, ?int $termId): int
+    {
+        return $this->filtered($user, new ChairpersonCourseFilters(termId: $termId))->countAllResults();
+    }
+
+    /**
+     * The programs of the departments this chairperson chairs, for the filter.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function programs(User $user): array
+    {
+        return db_connect()->table('chairperson_assignments')
+            ->select(['programs.id', 'programs.name'])
+            ->join('programs', 'programs.department_id = chairperson_assignments.department_id')
+            ->where('chairperson_assignments.chairperson_user_id', (int) $user->id)
+            ->where('chairperson_assignments.status', 'active')
+            ->distinct()
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /** Whether a weekly Monitor snapshot is kept yet for any of this chairperson's programs. */
+    public function atRiskKept(User $user, ?int $termId = null): bool
+    {
+        return $this->kept[$user->id . ':' . $termId] ??= MonitorTrends::keptFor(array_map('intval', array_column($this->programs($user), 'id')), $termId);
     }
 
     /**
@@ -133,6 +168,15 @@ class ChairpersonCourseSearch
 
         if ($filters->instructorId !== null) {
             $builder->where('users.id', $filters->instructorId);
+        }
+
+        if ($filters->programId !== null) {
+            $builder->where('programs.id', $filters->programId);
+        }
+
+        // No snapshot kept yet: the toggle cannot narrow anything (the page says so).
+        if ($filters->atRisk && $this->atRiskKept($user, $filters->termId)) {
+            $builder->where(MonitorTrends::atRiskSql(), null, false);
         }
 
         if ($filters->q !== null) {

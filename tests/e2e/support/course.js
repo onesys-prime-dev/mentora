@@ -1,10 +1,11 @@
 import { expect } from "@playwright/test";
 import { submitLoginForm } from "./sign-in.js";
 
-/** Signs in and waits for the role's dashboard. `role` is "student" or "instructor". */
+/** Signs in and waits for the one home (`/`, D22) with the section of `role` ("student", "instructor", "parent"). */
 export async function signInAs(page, account, role) {
     await submitLoginForm(page, account.email, account.password);
-    await expect(page).toHaveURL(new RegExp(`/${role}/dashboard$`));
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
+    await expect(page.locator(`[data-home-section="${role}"]`)).toHaveCount(1);
 }
 
 /** The card for a course section on the Courses page, such as ("IT102", "A"). */

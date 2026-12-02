@@ -132,7 +132,7 @@ final class InstitutionSettingsTest extends RouteTestCase
 
         $this->withHeaders(['Accept' => 'text/html']);
 
-        $mine = $this->step('GET', 'institution/dashboard')->response()->getBody();
+        $mine = $this->step('GET', '/')->response()->getBody();
         $this->assertStringContainsString('data-institution-branding', $mine);
         $this->assertStringContainsString('--color-brand:#8B1E3F', $mine);
         $this->assertStringContainsString('--color-accent:#1B5E20', $mine);
@@ -140,11 +140,11 @@ final class InstitutionSettingsTest extends RouteTestCase
         // A student of the same institution sees them; one of another does not.
         $own = PeopleFactory::person('student', 'Ann', 'Own', 'own@set.example', $this->institution);
         $this->signIn($own);
-        $this->assertStringContainsString('--color-brand:#8B1E3F', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringContainsString('--color-brand:#8B1E3F', $this->step('GET', 'courses')->response()->getBody());
 
         $foreign = PeopleFactory::person('student', 'Zed', 'Other', 'zed@set.example', $this->other);
         $this->signIn($foreign);
-        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', 'courses')->response()->getBody());
     }
 
     public function testAColourThatIsTooLightIsRefusedAndNothingChanges(): void
@@ -168,7 +168,7 @@ final class InstitutionSettingsTest extends RouteTestCase
         $this->step('POST', 'institution/settings/branding/reset');
 
         $this->assertNull($this->row()['brand_primary']);
-        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', 'institution/dashboard')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-branding', $this->step('GET', '/')->response()->getBody());
     }
 
     public function testTheVendorsAreaKeepsThePlatformColoursWhateverAnInstitutionPicked(): void
@@ -187,7 +187,7 @@ final class InstitutionSettingsTest extends RouteTestCase
         db_connect()->table('files')->where('id', $file['id'])->update(['status' => 'active']);
         db_connect()->table('institutions')->where('id', $this->institution)->update(['logo_file_id' => $file['id']]);
 
-        $dashboard = $this->step('GET', 'institution/dashboard')->response()->getBody();
+        $dashboard = $this->step('GET', '/')->response()->getBody();
         $this->assertStringContainsString('data-institution-logo', $dashboard);
         $this->assertStringContainsString('files/' . $file['id'], html_entity_decode($dashboard));
 
@@ -233,7 +233,7 @@ final class InstitutionSettingsTest extends RouteTestCase
 
     public function testTheSettingsTileLeadsHere(): void
     {
-        $dashboard = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $dashboard = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/settings"[^>]*data-app-tile="settings"/s', $dashboard));
     }

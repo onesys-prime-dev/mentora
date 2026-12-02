@@ -127,7 +127,9 @@ export async function expectTouchTargets(page, scope = "body") {
             .filter((el) => el.checkVisibility({ visibilityProperty: true }) && globalThis.getComputedStyle(el).display !== "inline" && !srOnly(el))
             .flatMap((el) => {
                 const label = /^(checkbox|radio)$/.test(el.type) ? el.closest("label") : null;
-                const r = (label ?? el).getBoundingClientRect();
+                // A card header's title link stretches over its whole bar (.card-head-link::after): the bar is the target.
+                const bar = el.classList.contains("card-head-link") ? el.closest(".card-head") : null;
+                const r = (label ?? bar ?? el).getBoundingClientRect();
                 // A control scrolled out of sight inside a [data-scroll-x] scroller may sit outside the window.
                 const inWindow = el.closest("[data-scroll-x]") || (r.left >= 0 && r.right <= width);
                 const ok = r.width >= 44 && r.height >= 44 && inWindow;

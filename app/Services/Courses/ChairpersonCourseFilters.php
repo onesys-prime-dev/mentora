@@ -27,10 +27,12 @@ final class ChairpersonCourseFilters
         public readonly ?int $termId = null,
         public readonly ?int $instructorId = null,
         public readonly ?string $status = null,
+        public readonly ?int $programId = null,
         public readonly string $sort = 'name',
         public readonly string $dir = 'asc',
         public readonly int $page = 1,
         public readonly int $perPage = self::DEFAULT_PER_PAGE,
+        public readonly bool $atRisk = false,
     ) {
     }
 
@@ -46,10 +48,12 @@ final class ChairpersonCourseFilters
             termId: self::positiveInt($input['term'] ?? null),
             instructorId: self::positiveInt($input['instructor'] ?? null),
             status: in_array($status, self::STATUSES, true) ? $status : null,
+            programId: self::positiveInt($input['program'] ?? null),
             sort: in_array($sort, self::SORTABLE, true) ? $sort : 'name',
             dir: $dir === 'desc' ? 'desc' : 'asc',
             page: self::positiveInt($input['page'] ?? null) ?? 1,
             perPage: min(self::MAX_PER_PAGE, max(1, self::positiveInt($input['per_page'] ?? null) ?? self::DEFAULT_PER_PAGE)),
+            atRisk: ($input['at_risk'] ?? null) === '1',
         );
     }
 
@@ -69,6 +73,8 @@ final class ChairpersonCourseFilters
             'term'       => $this->termId,
             'instructor' => $this->instructorId,
             'status'     => $this->status,
+            'program'    => $this->programId,
+            'at_risk'    => $this->atRisk ? 1 : null,
             'sort'       => $this->sort !== 'name' ? $this->sort : null,
             'dir'        => $this->dir !== 'asc' ? $this->dir : null,
             'page'       => $this->page > 1 ? $this->page : null,
@@ -81,7 +87,8 @@ final class ChairpersonCourseFilters
     /** True when any filter (not sort or paging) narrows the list. */
     public function isFiltered(): bool
     {
-        return $this->q !== null || $this->termId !== null || $this->instructorId !== null || $this->status !== null;
+        return $this->q !== null || $this->termId !== null || $this->instructorId !== null || $this->status !== null
+            || $this->programId !== null || $this->atRisk;
     }
 
     /** @param mixed $value */

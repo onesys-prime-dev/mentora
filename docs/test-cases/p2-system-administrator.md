@@ -396,7 +396,7 @@ P1 scenarios whose expected result is the code's behavior (**VCI**) or a decisio
 - **Data:** `student5`; another system administrator; a deactivated person; the impersonation time limit set to 5 minutes for the test
 - **Steps:**
   1. View as student5 without a reason, then with one (password asked). Open their courses, a quiz, a notification and a lesson.
-  2. Send every kind of change: a form, a script request, a discussion post, a role switch, the admin area.
+  2. Send every kind of change: a form, a script request, a discussion post, a dashboard layout save, the admin area.
   3. Sign out while viewing.
   4. View again; deactivate student5 from another browser; use the view. View again and wait out the time limit.
   5. Try to view another system administrator, yourself, an unknown id; start a view while already viewing.

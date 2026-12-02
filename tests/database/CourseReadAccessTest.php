@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Auth\ActiveRoleService;
 use App\Services\Courses\CourseReadAccess;
 use App\Services\Courses\CourseViewer;
 use App\Services\Institutions\DeanAssignmentService;
@@ -133,19 +132,21 @@ final class CourseReadAccessTest extends DatabaseTestCase
 
     public function testADeanWhoAlsoTeachesIsAViewerOnlyWhileActingAsDean(): void
     {
-        $dean    = $this->teachingDean();
-        $service = new ActiveRoleService();
+        $dean = $this->teachingDean();
 
-        $this->assertSame('dean', $service->resolve($dean));
-        $this->assertTrue(CourseViewer::isReadOnlyViewer($dean));
+        // The dean area acts as dean; a course they open as its instructor acts as instructor.
+        $this->assertTrue(CourseViewer::isDeanViewer($dean, 'dean'));
+        $this->assertTrue(CourseViewer::isReadOnlyViewer($dean, 'dean'));
         $this->assertSame('dean', CourseViewer::urlPrefix($dean, 'instructor'));
 
-        $service->switchTo($dean, 'instructor');
+        service('courseContext')->set(1, 'instructor');
 
         $this->assertFalse(CourseViewer::isDeanViewer($dean));
-        $this->assertFalse(CourseViewer::isReadOnlyViewer($dean));
+        $this->assertFalse(CourseViewer::isReadOnlyViewer($dean, 'instructor'));
         $this->assertSame('instructor', CourseViewer::urlPrefix($dean, 'instructor'));
         $this->assertTrue(CourseViewer::seesInstructorView($dean), 'as an instructor they see their courses as one');
+
+        service('courseContext')->clear();
     }
 
     public function testTheInstitutionsAdministratorKeepsTheirOwnViewAndPrefix(): void

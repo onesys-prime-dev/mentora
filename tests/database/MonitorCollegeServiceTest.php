@@ -202,6 +202,38 @@ final class MonitorCollegeServiceTest extends DatabaseTestCase
         $this->assertNull($empty['last_activity']);
     }
 
+    public function testOverdueGradingCountsWorkWaitingPastTheThreshold(): void
+    {
+        // IT101's latest attempt (handed in 2026-09-04) is still ungraded, far past the overdue days; the graded ones are not.
+        $overview = $this->service->overview($this->dean, $this->filters(['compare' => 'course']));
+        $byName   = $this->byName($overview['groups']);
+
+        $this->assertSame(1, $byName['IT101 A']['overdue_grading'] ?? null);
+        $this->assertSame(0, $byName['LW100 A']['overdue_grading']);
+        $this->assertSame(1, $overview['totals']['overdue_grading']);
+
+        // Handed in yesterday is not overdue yet.
+        $teacher = PeopleFactory::person('instructor', 'New', 'Work', null, $this->institution);
+        $this->populate($this->lw100, [0], [5.0], $teacher, [[date('Y-m-d H:i:s', strtotime('-1 day')), null]], '2026-10-05 10:00:00');
+        $this->assertSame(1, $this->service->overview($this->dean, $this->filters())['totals']['overdue_grading']);
+    }
+
+    public function testAClosedSectionHasNoOverdueGrading(): void
+    {
+        // Review I-1: counted over running sections, as Inactive and Needs you count them.
+        db_connect()->table('course_offerings')->where('id', $this->it101)->update(['status' => 'completed']);
+
+        $this->assertSame(0, $this->service->overview($this->dean, $this->filters())['totals']['overdue_grading']);
+    }
+
+    public function testSortingByOverdueGradingPutsTheMostFirst(): void
+    {
+        $names = fn (array $input) => array_column($this->service->overview($this->dean, $this->filters($input))['groups'], 'name');
+
+        $this->assertSame(['Department A', 'Department B', 'Department C'], $names(['sort' => 'overdue_grading', 'dir' => 'desc']));
+        $this->assertSame(['Department B', 'Department C', 'Department A'], $names(['sort' => 'overdue_grading']), 'B and C tie at none and keep name order');
+    }
+
     public function testComparingByProgramListsEveryProgramWithItsDepartment(): void
     {
         $groups = $this->byName($this->service->overview($this->dean, $this->filters(['compare' => 'program']))['groups']);

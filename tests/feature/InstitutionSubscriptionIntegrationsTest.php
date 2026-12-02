@@ -305,7 +305,7 @@ final class InstitutionSubscriptionIntegrationsTest extends RouteTestCase
 
     public function testTheTilesLeadHere(): void
     {
-        $dashboard = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $dashboard = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         foreach (['subscription', 'integrations'] as $tile) {
             $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/' . $tile . '"[^>]*data-app-tile="' . $tile . '"/s', $dashboard), $tile);

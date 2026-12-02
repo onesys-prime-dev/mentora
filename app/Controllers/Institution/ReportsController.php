@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Services\Courses\MonitorProgramFilters;
 use App\Services\Institutions\InstitutionReports;
 use App\Services\Institutions\InstitutionScope;
+use App\Services\Institutions\RoleConflicts;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -44,6 +45,30 @@ class ReportsController extends BaseController
         return $this->show('at-risk');
     }
 
+    /** People who are already both sides of a section (D17-D19): listed for the administrator, never changed. */
+    public function roleConflicts(): string
+    {
+        $institutionId = (new InstitutionScope())->requireInstitutionId();
+        $conflicts     = [];
+        $loadError     = false;
+
+        try {
+            $conflicts = (new RoleConflicts())->existingConflicts($institutionId);
+        } catch (\Throwable $e) {
+            log_message('error', 'Role conflicts report failed to load: ' . $e::class . ': ' . $e->getMessage());
+            $loadError = true;
+        }
+
+        return view('pages/institution/report-role-conflicts', [
+            'title'     => 'Role conflicts',
+            'page'      => 'institution-reports',
+            'pageTitle' => 'Reports',
+            'user'      => auth()->user(),
+            'conflicts' => $conflicts,
+            'loadError' => $loadError,
+        ]);
+    }
+
     private function show(string $tab): string
     {
         $institutionId = (new InstitutionScope())->requireInstitutionId();
@@ -52,13 +77,28 @@ class ReportsController extends BaseController
         $sort = (string) ($this->request->getGet('sort') ?? 'course_code');
         $dir  = (string) ($this->request->getGet('dir') ?? 'asc');
 
+        // A college or program of another institution stays a 404; anything else that fails shows the error state.
+        $loadError = false;
+
+        try {
+            $data    = $this->reports->report($institutionId, $filters, $college, $program, $sort, $dir);
+            $options = $this->reports->options($institutionId);
+        } catch (PageNotFoundException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            log_message('error', 'Reports failed to load: ' . $e::class . ': ' . $e->getMessage());
+            $data      = $options = null;
+            $loadError = true;
+        }
+
         return view('pages/institution/reports', [
             'title'          => 'Reports',
             'page'           => 'institution-reports',
             'pageTitle'      => 'Reports',
             'user'           => auth()->user(),
-            'reportData'     => $this->reports->report($institutionId, $filters, $college, $program, $sort, $dir),
-            'reportOptions'  => $this->reports->options($institutionId),
+            'loadError'      => $loadError,
+            'reportData'     => $data,
+            'reportOptions'  => $options,
             'reportFilters'  => $filters,
             'reportCollege' => $college,
             'reportProgram'  => $program,
@@ -74,13 +114,25 @@ class ReportsController extends BaseController
         $institutionId = (new InstitutionScope())->requireInstitutionId();
         [$filters] = $this->filters();
 
-        $detail = $this->reports->offering($institutionId, $id, $filters);
+        // A course of another institution stays a 404; anything else that fails shows the error state.
+        $loadError = false;
+
+        try {
+            $detail = $this->reports->offering($institutionId, $id, $filters);
+        } catch (PageNotFoundException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            log_message('error', 'Course report failed to load: ' . $e::class . ': ' . $e->getMessage());
+            $detail    = null;
+            $loadError = true;
+        }
 
         return view('pages/institution/report-offering', [
             'title'         => 'Course report',
             'page'          => 'institution-reports',
             'pageTitle'     => 'Reports',
             'user'          => auth()->user(),
+            'loadError'     => $loadError,
             'offeringReport' => $detail,
             'reportFilters' => $filters,
         ]);

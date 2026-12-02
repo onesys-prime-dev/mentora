@@ -180,7 +180,7 @@ final class ReadOnlyModeTest extends RouteTestCase
     {
         $this->signIn($this->userIn($role, 'read_only'));
 
-        $this->assertTrue($this->step('GET', "{$role}/dashboard")->isOK());
+        $this->assertTrue($this->step('GET', '/')->isOK());
         $this->assertTrue($this->step('GET', "{$role}/courses")->isOK());
     }
 
@@ -215,7 +215,7 @@ final class ReadOnlyModeTest extends RouteTestCase
     {
         $this->signIn($this->userIn($role, 'read_only'));
 
-        $body = $this->step('GET', "{$role}/dashboard")->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $this->assertStringContainsString('data-read-only-banner', $body);
         $this->assertStringContainsString('Read-only.', $body);
@@ -226,7 +226,7 @@ final class ReadOnlyModeTest extends RouteTestCase
     {
         $this->signIn($this->userIn('student', 'past'));
 
-        $body = $this->step('GET', 'student/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $this->assertStringContainsString('Institution no longer active.', $body);
         $this->assertStringNotContainsString('subscription has ended', $body);
@@ -237,14 +237,14 @@ final class ReadOnlyModeTest extends RouteTestCase
     {
         $this->signIn($this->userIn($role, 'active'));
 
-        $this->assertStringNotContainsString('data-read-only-banner', $this->step('GET', "{$role}/dashboard")->response()->getBody());
+        $this->assertStringNotContainsString('data-read-only-banner', $this->step('GET', '/')->response()->getBody());
     }
 
     public function testNoBannerForSomeoneWithNoInstitution(): void
     {
         $this->signIn(CourseFactory::user('student'));
 
-        $this->assertStringNotContainsString('data-read-only-banner', $this->step('GET', 'student/dashboard')->response()->getBody());
+        $this->assertStringNotContainsString('data-read-only-banner', $this->step('GET', '/')->response()->getBody());
     }
 
     /*

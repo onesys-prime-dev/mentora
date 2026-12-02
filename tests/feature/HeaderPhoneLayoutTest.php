@@ -63,7 +63,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
     {
         (new FeatureFlagOverrideModel())->insert(['flag_key' => 'messages', 'institution_id' => null, 'enabled' => 1]);
 
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         $overflow = $this->tagWith($body, 'aria-label="More: messages, apps, account"');
         $this->assertStringContainsString('data-profile-menu-trigger', $overflow);
@@ -83,7 +83,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
         $this->assertStringContainsString('<details', $block);
     }
 
-    public function testAnInstitutionAdminHasNoAppsInThePhoneBlock(): void
+    public function testAnInstitutionAdminHasTheLauncherInThePhoneBlockToo(): void
     {
         $institution = PeopleFactory::institution('HPL', 'active', 'Header Phone College');
         $admin       = PeopleFactory::person('institutional_admin', 'Ada', 'Admin', 'ada@hpl.example', $institution);
@@ -91,17 +91,17 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
         $body  = $this->page('institution/people', $admin);
         $block = $this->phoneBlock($body);
 
+        // Beside the side menu: a person who also holds another role reaches it from any institution page (D23).
         $this->assertStringContainsString('data-theme-toggle', $block);
-        $this->assertStringNotContainsString('<details', $block);
-        $this->assertStringNotContainsString('aria-label="More: messages, apps, account"', $body);
-        $this->assertStringNotContainsString('aria-label="More: apps, account"', $body);
+        $this->assertStringContainsString('<details', $block);
+        $this->assertStringContainsString('data-app-tile="administration"', $block);
     }
 
     public function testWithMessagesOffThereIsNoDotAndNoMessagesRow(): void
     {
         db_connect()->table('feature_flag_overrides')->where('flag_key', 'messages')->delete();
 
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         $this->assertStringNotContainsString('data-messages-dot', $body);
         $this->assertStringContainsString('data-profile-menu-trigger', $this->tagWith($body, 'aria-label="More: apps, account"'));
@@ -110,7 +110,7 @@ final class HeaderPhoneLayoutTest extends RouteTestCase
 
     public function testTheThreeHeaderPanelsGoFixedOnPhones(): void
     {
-        $body = $this->page('student/calendar', CourseFactory::user('student'));
+        $body = $this->page('calendar', CourseFactory::user('student'));
 
         foreach (['notifications-panel', 'app-menu-panel', 'profile-menu-panel'] as $id) {
             $tag = $this->tagWith($body, 'id="' . $id . '"');

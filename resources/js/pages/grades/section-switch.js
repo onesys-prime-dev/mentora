@@ -144,12 +144,7 @@ export async function switchSection(card)
 
     redrawActionBar(card, apiBase);
 
-    // The Gradebook tab keeps the chosen section, as a reload would have it.
-    const tab = document.querySelector("[data-grades-tab=\"gradebook\"]");
-
-    tab?.setAttribute("href", sectionHref(tab.getAttribute("href"), id));
-
-    // On the chairperson page the Gradebook sub-pill keeps it too.
+    // The Gradebook pill keeps the chosen section, as a reload would have it.
     const sub = document.querySelector("[data-grades-sub=\"gradebook\"]");
 
     sub?.setAttribute("href", sectionHref(sub.getAttribute("href"), id));

@@ -43,7 +43,7 @@ final class AccountStateTest extends RouteTestCase
 
     private function openDashboard(): CodeIgniter\Test\TestResponse
     {
-        return $this->step('GET', 'student/dashboard');
+        return $this->step('GET', '/');
     }
 
     public function testAnAccountInGoodStandingIsLetThrough(): void
@@ -107,7 +107,7 @@ final class AccountStateTest extends RouteTestCase
         $this->signedInSince(time() - 3600);
         (new AccountControl())->deactivate((int) $this->student->id);
 
-        $response = $this->withHeaders(['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'])->get('student/dashboard');
+        $response = $this->withHeaders(['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'])->get('/');
 
         $this->assertSame(401, $response->response()->getStatusCode());
         $this->assertSame('deactivated', json_decode($response->response()->getBody(), true)['error']);
@@ -158,7 +158,7 @@ final class AccountStateTest extends RouteTestCase
         $this->withSession([]);
 
         $this->step('POST', 'login', ['email' => 'lockout@example.com', 'password' => self::STRONG]);
-        $next = $this->step('GET', 'student/dashboard');
+        $next = $this->step('GET', '/');
 
         $this->assertStringEndsWith('login', $next->response()->getHeaderLine('Location'));
         $this->assertFalse(auth()->loggedIn());

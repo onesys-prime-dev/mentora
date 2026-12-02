@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Models\Audit\AuditLogModel;
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
+use CodeIgniter\Config\Services;
+use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\SiteURI;
+use CodeIgniter\HTTP\UserAgent;
+use Config\App;
 use Tests\Support\CourseFactory;
 use Tests\Support\DatabaseTestCase;
 
@@ -29,9 +33,18 @@ final class AuditLogTest extends DatabaseTestCase
         return (new AuditLogModel())->find($id);
     }
 
+    /** Database tests otherwise run as the CLI, which has no role. */
+    private function requestAt(string $path): void
+    {
+        $config = new App();
+
+        Services::injectMock('request', new IncomingRequest($config, new SiteURI($config, $path), null, new UserAgent()));
+    }
+
     protected function tearDown(): void
     {
         unset($_SESSION['impersonator_id']);
+        Services::resetSingle('request');
 
         parent::tearDown();
     }
@@ -45,6 +58,7 @@ final class AuditLogTest extends DatabaseTestCase
     public function testRecordsTheActorTheirRoleAndTheTime(): void
     {
         $user = CourseFactory::user('instructor');
+        $this->requestAt('/instructor/dashboard');
 
         $entry = $this->entry($this->logger()->log('course.updated', $user, ['target_type' => 'course', 'target_id' => 42]));
 
@@ -65,16 +79,37 @@ final class AuditLogTest extends DatabaseTestCase
         $this->assertSame('chairperson', $entry['acting_role']);
     }
 
-    public function testAMultiRoleActorIsRecordedUnderTheirActualActiveRoleNotJustAnyGroup(): void
+    public function testAuditRecordsAreaRole(): void
     {
         $user = CourseFactory::user('chairperson');
         $user->addGroup('instructor');
 
-        (new ActiveRoleService())->switchTo($user, 'instructor');
+        $this->requestAt('/instructor/dashboard');
+        $this->assertSame('instructor', $this->entry($this->logger()->log('course.updated', $user))['acting_role']);
 
-        $entry = $this->entry($this->logger()->log('course.updated', $user));
+        $this->requestAt('/chairperson/dashboard');
+        $this->assertSame('chairperson', $this->entry($this->logger()->log('course.updated', $user))['acting_role']);
+    }
 
-        $this->assertSame('instructor', $entry['acting_role'], 'the role they had active when this happened, not whichever group is first');
+    public function testCliAuditRoleIsNull(): void
+    {
+        $user = CourseFactory::user('instructor');
+        Services::injectMock('request', new \CodeIgniter\HTTP\CLIRequest(new App()));
+
+        $this->assertNull($this->entry($this->logger()->log('course.updated', $user))['acting_role']);
+    }
+
+    public function testAuditOfOtherActorDoesNotWriteTheirProfile(): void
+    {
+        $other = CourseFactory::user('chairperson');
+        $other->addGroup('instructor');
+        db_connect()->table('user_profiles')->insert(['user_id' => $other->id, 'first_name' => 'Other', 'last_name' => 'Actor']);
+        $this->requestAt('/instructor/dashboard');
+        $before = db_connect()->table('user_profiles')->where('user_id', $other->id)->get()->getRowArray();
+
+        $this->logger()->log('course.updated', $other);
+
+        $this->assertSame($before, db_connect()->table('user_profiles')->where('user_id', $other->id)->get()->getRowArray());
     }
 
     public function testTheActorsInstitutionIsFilledIn(): void
@@ -93,6 +128,7 @@ final class AuditLogTest extends DatabaseTestCase
     public function testAGivenInstitutionWinsOverTheActorsOwn(): void
     {
         $admin = CourseFactory::user('admin');
+        $this->requestAt('/admin/dashboard');
 
         $entry = $this->entry($this->logger()->log('institution.suspended', $admin, ['institution_id' => 9]));
 

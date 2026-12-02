@@ -63,7 +63,7 @@ test("TC-SA-02 Nobody but the system administrator can open the admin area", asy
     for (const account of [accounts.student, accounts.instructor]) {
         await page.context().clearCookies();
         await submitLoginForm(page, account.email, account.password);
-        await expect(page).toHaveURL(/\/(student|instructor)\/dashboard$/);
+        await expect(page).toHaveURL(/\/(index\.php)?$/);
 
         for (const path of ["/admin/dashboard", "/admin/institutions", "/admin/users", "/admin/audit-log"]) {
             await page.goto(path);
@@ -160,8 +160,8 @@ test("TC-SA-05 The invited administrator sets a password, signs in, and cannot e
     await submitLoginForm(page, principal.email, principal.password);
 
     // They land on their own home, and the export is not open while the subscription runs.
-    await expect(page).toHaveURL(/\/institution\/dashboard$/);
-    await expect(page.getByRole("heading", { name: college.name })).toBeVisible();
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
+    await expect(page.locator('[data-home-section="institutional_admin"]')).toContainText(college.name);
     await expect(page.locator("[data-read-only-banner]")).toHaveCount(0);
 
     await page.goto("/institution/export");
@@ -184,7 +184,7 @@ test("TC-SA-06 A lapsed subscription makes the institution read-only, and its ad
     spark("subscriptions:sync");
 
     await submitLoginForm(page, principal.email, principal.password);
-    await expect(page).toHaveURL(/\/institution\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await expect(page.locator("[data-read-only-banner]")).toContainText("Read-only");
 
     await page.goto("/institution/export");
@@ -234,7 +234,7 @@ test("TC-SA-07 Recording a renewal brings a read-only institution back", async (
     const context = await browser.newContext({ baseURL });
     const theirs = await context.newPage();
     await submitLoginForm(theirs, principal.email, principal.password);
-    await expect(theirs).toHaveURL(/\/institution\/dashboard$/);
+    await expect(theirs).toHaveURL(/\/(index\.php)?$/);
     await expect(theirs.locator("[data-read-only-banner]")).toHaveCount(0);
     await context.close();
 });
@@ -253,13 +253,13 @@ test("TC-SA-08 Viewing as a student is view only, always marked, and ends with o
     await page.locator("input[name=reason]").fill("E2E support check: grades not showing");
     await page.getByRole("button", { name: /^View as / }).click();
 
-    // Now on the student's side, with the banner on every page.
-    await expect(page).toHaveURL(/\/student\/dashboard$/);
+    // Now on the student's side (their home), with the banner on every page.
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     const banner = page.locator("[data-impersonation-banner]");
     await expect(banner).toContainText("view only");
     await expect(banner).toContainText(accounts.student.email);
 
-    await page.goto("/student/courses");
+    await page.goto("/courses?tab=enrolled");
     await expect(banner).toBeVisible();
 
     // One click back to being the administrator.

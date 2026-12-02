@@ -5,7 +5,7 @@
  * course.chairperson_action entries ChairpersonCourseAudit writes for every
  * mutating request.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $entries = $data['entries'] ?? [];
 ?>

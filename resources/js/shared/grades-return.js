@@ -20,7 +20,8 @@ export function safeReturn(value, origin) {
         return null;
     }
 
-    if (!/\/(instructor|chairperson)\/grades$/.test(url.pathname)) {
+    // The Grades page (/grades), or its old address (/instructor/grades, /chairperson/grades); never a course's Grades tab.
+    if (!/\/((instructor|chairperson)\/)?grades$/.test(url.pathname) || /\/courses\//.test(url.pathname)) {
         return null;
     }
 

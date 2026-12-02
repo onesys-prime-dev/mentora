@@ -201,19 +201,19 @@ final class NotificationPagesTest extends RouteTestCase
         $this->tell($student, 'Student news');
 
         // The toast beside the bell previews new ones; the strip under the header is gone.
-        $this->assertStringNotContainsString('data-notifications-strip', $this->step('GET', 'student/dashboard')->response()->getBody());
+        $this->assertStringNotContainsString('data-notifications-strip', $this->step('GET', '/')->response()->getBody());
     }
 
     public function testTheBellShowsTheUnreadCountAndHidesAtZero(): void
     {
         $student = $this->signIn('student', 'stu@example.com');
 
-        $this->assertMatchesRegularExpression('#data-notifications-badge data-count="0" hidden#', $this->step('GET', 'student/dashboard')->response()->getBody());
+        $this->assertMatchesRegularExpression('#data-notifications-badge data-count="0" hidden#', $this->step('GET', '/')->response()->getBody());
 
         $this->tell($student, 'One');
         $this->tell($student, 'Two');
 
-        $body = $this->step('GET', 'student/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $this->assertStringContainsString('data-notifications-badge data-count="2"', $body);
         $this->assertDoesNotMatchRegularExpression('#data-notifications-badge data-count="2"[^>]*hidden#', $body);

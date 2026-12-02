@@ -13,7 +13,7 @@ use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * The Grades tile's count on real pages: in the header's Apps menu and on the dashboard's Quick Access, worked
+ * The Grades tile's count on real pages: in the header's Apps launcher, worked
  * out once per page and not again within the minute; a student's count clears once their Grades page has shown
  * what changed, and viewing as them keeps it.
  *
@@ -99,27 +99,29 @@ final class GradesBadgeTileTest extends RouteTestCase
         return $out;
     }
 
-    public function testTheInstructorSeesTheCountInTheMenuAndOnQuickAccessWorkedOutOnce(): void
+    public function testTheInstructorSeesTheCountInTheLauncherWorkedOutOnce(): void
     {
         $teacher  = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
         $offering = DeanFactory::offering($this->program, $this->term, 'GT101');
         CourseFactory::assignInstructor($offering, $teacher);
         $this->waiting($offering, $teacher, 2);
 
-        $x     = $this->page($teacher, 'instructor/dashboard');
+        $x     = $this->page($teacher, '/');
         $badge = ['text' => '2', 'label' => '2 waiting to grade'];
 
         $this->assertSame([$badge], $this->badges($x, "//*[@id='app-menu-panel']//*[@data-app-tile='grades']"));
-        $this->assertSame([$badge, $badge], $this->badges($x, ''), 'the menu and Quick Access, nothing else');
-        $this->assertSame(['grades-badge-instructor-' . $teacher->id], $this->saved, 'worked out once for the page');
+        $this->assertSame([$badge], $this->badges($x, ''), 'the launcher, nothing else');
+        // The Grades count's own cache entry (the launcher's "Needs you" counts keep theirs: needs_you_counts_<id>).
+        $grades = fn (): array => array_values(array_filter($this->saved, static fn (string $k): bool => str_starts_with($k, 'grades-badge-')));
+        $this->assertSame(['grades-badge-instructor-' . $teacher->id], $grades(), 'worked out once for the page');
 
         // The next page within the minute shows the same count without working it out.
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame([$badge], $this->badges($this->page($teacher, 'instructor/courses'), "//*[@id='app-menu-panel']"));
-        $this->assertCount(1, $this->saved);
+        $this->assertSame([$badge], $this->badges($this->page($teacher, 'courses'), "//*[@id='app-menu-panel']"));
+        $this->assertCount(1, $grades());
     }
 
-    public function testTheChairpersonsQuickAccessStripCarriesTheCountToo(): void
+    public function testTheChairpersonWhoTeachesSeesTheCountInTheLauncher(): void
     {
         $chair    = DeanFactory::chair($this->department);
         $offering = DeanFactory::offering($this->program, $this->term, 'GT111');
@@ -128,7 +130,7 @@ final class GradesBadgeTileTest extends RouteTestCase
 
         $badge = ['text' => '1', 'label' => '1 waiting to grade'];
 
-        $this->assertSame([$badge, $badge], $this->badges($this->page($chair, 'chairperson/dashboard'), ''), 'the menu and the strip');
+        $this->assertSame([$badge], $this->badges($this->page($chair, '/'), "//*[@id='app-menu-panel']//*[@data-app-tile='grades']"));
     }
 
     public function testTheDeanSeesSectionsReadyToSignOff(): void
@@ -141,7 +143,7 @@ final class GradesBadgeTileTest extends RouteTestCase
 
         $this->assertSame(
             [['text' => '2', 'label' => '2 sections ready to sign off']],
-            $this->badges($this->page($dean, 'dean/dashboard'), "//*[@id='app-menu-panel']//*[@data-app-tile='grades']")
+            $this->badges($this->page($dean, '/'), "//*[@id='app-menu-panel']//*[@data-app-tile='grades']")
         );
     }
 
@@ -149,7 +151,7 @@ final class GradesBadgeTileTest extends RouteTestCase
     {
         $teacher = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
 
-        $this->assertSame([], $this->badges($this->page($teacher, 'instructor/dashboard'), ''));
+        $this->assertSame([], $this->badges($this->page($teacher, '/'), ''));
     }
 
     public function testAStudentsCountClearsOnceTheirGradesPageHasShownIt(): void
@@ -171,7 +173,7 @@ final class GradesBadgeTileTest extends RouteTestCase
         $tile  = "//*[@id='app-menu-panel']//*[@data-app-tile='grades']";
         $badge = [['text' => '1', 'label' => '1 course changed']];
 
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/dashboard'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, '/'), $tile));
 
         // Viewing as the student shows the same and remembers nothing, so the count stays.
         session()->set('impersonator_id', 1);
@@ -179,17 +181,17 @@ final class GradesBadgeTileTest extends RouteTestCase
         $this->withSession();
         \App\Services\Grades\GradesBadge::flush();
 
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/grades'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, 'grades'), $tile));
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/dashboard'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, '/'), $tile));
 
         session()->remove(['impersonator_id', 'impersonation']);
         $this->withSession();
 
         // Their own look: the page still badges what changed, then the next page has nothing left to count.
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame($badge, $this->badges($this->page($student, 'student/grades'), $tile));
+        $this->assertSame($badge, $this->badges($this->page($student, 'grades'), $tile));
         \App\Services\Grades\GradesBadge::flush();
-        $this->assertSame([], $this->badges($this->page($student, 'student/dashboard'), $tile));
+        $this->assertSame([], $this->badges($this->page($student, '/'), $tile));
     }
 }

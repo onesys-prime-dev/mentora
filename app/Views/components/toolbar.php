@@ -14,6 +14,7 @@
 |   ['type' => 'search', 'name' => 'q', 'label' => 'Search', 'placeholder' => '...', 'value' => '', 'span' => 'lg:col-span-2']
 |   ['type' => 'select', 'name' => 'role', 'label' => 'Role', 'options' => ['' => 'Any role', 'student' => 'Student'], 'value' => '']
 |   ['type' => 'date', 'name' => 'from', 'label' => 'From', 'value' => '2026-08-01']
+|   ['type' => 'checkbox', 'name' => 'at_risk', 'label' => 'Only ...', 'value' => true] (sends 1 when on)
 |
 | A field may carry 'attrs' (name => value, values escaped here), for a script that
 | works on the control, such as a dependent select.
@@ -57,6 +58,12 @@ $input = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base 
     <?php endforeach; ?>
 
     <?php foreach ($fields as $field): ?>
+        <?php if (($field['type'] ?? '') === 'checkbox'): ?>
+        <label class="flex min-w-0 items-center gap-2 self-end py-2 text-sm font-medium text-gray-600 pointer-coarse:min-h-11 <?= esc($field['span'] ?? '') ?>">
+            <input type="checkbox" name="<?= esc($field['name']) ?>" value="1" class="h-4 w-4 shrink-0 rounded border-gray-300 text-brand focus:ring-brand/40 pointer-coarse:h-6 pointer-coarse:w-6"<?= ! empty($field['value']) ? ' checked' : '' ?>>
+            <?= esc($field['label']) ?>
+        </label>
+        <?php continue; endif; ?>
         <label class="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-600 <?= esc($field['span'] ?? '') ?><?= $inline !== false && str_contains((string) ($field['span'] ?? ''), 'col-span-2') ? ' ' . $wide : '' ?>">
             <?= esc($field['label']) ?>
             <?php if (($field['type'] ?? 'search') === 'select'): ?>

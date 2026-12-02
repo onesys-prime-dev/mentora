@@ -80,7 +80,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses');
+        $result = $this->get('courses?tab=department');
 
         $result->assertStatus(200);
         $result->assertSee('IT101');
@@ -94,7 +94,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses?q=IT101');
+        $result = $this->get('courses?tab=department&q=IT101');
 
         $result->assertStatus(200);
         $result->assertSee('IT101');
@@ -107,7 +107,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses?term=999999');
+        $result = $this->get('courses?tab=department&term=999999');
 
         $result->assertStatus(200);
     }
@@ -120,7 +120,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses?per_page=2&page=2');
+        $result = $this->get('courses?tab=department&per_page=2&page=2');
 
         $result->assertStatus(200);
     }
@@ -129,7 +129,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses');
+        $result = $this->get('courses?tab=department');
 
         $result->assertStatus(200);
         $result->assertSee('No courses yet');
@@ -147,7 +147,7 @@ final class ChairpersonCoursesPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/courses');
+        $result = $this->get('courses?tab=department');
 
         $result->assertStatus(200);
         $result->assertDontSee('XX999');

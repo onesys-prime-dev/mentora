@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
 use CodeIgniter\Shield\Entities\User;
 
 /**
@@ -76,10 +76,10 @@ final class CourseViewer
      * Someone looking at courses, never changing them: the institutional
      * administrator, or the dean while acting as dean.
      */
-    public static function isReadOnlyViewer(?User $user): bool
+    public static function isReadOnlyViewer(?User $user, ?string $asRole = null): bool
     {
         // Nobody signed in (a page drawn outside a request, such as a test) is nobody's read-only view.
-        return $user !== null && (self::isInstitutionViewer($user) || self::isDeanViewer($user));
+        return $user !== null && (self::isInstitutionViewer($user) || self::isDeanViewer($user, $asRole));
     }
 
     /** The institutional administrator (who does not also teach). */
@@ -93,9 +93,9 @@ final class CourseViewer
      * instructor is not a viewer: they see their own courses as their
      * instructor does.
      */
-    public static function isDeanViewer(User $user): bool
+    public static function isDeanViewer(User $user, ?string $asRole = null): bool
     {
-        return $user->inGroup('dean') && (new ActiveRoleService())->resolve($user) === 'dean';
+        return $user->inGroup('dean') && ($asRole ?? ActingRole::current($user)) === 'dean';
     }
 
     /**

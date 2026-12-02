@@ -134,4 +134,89 @@ final class OfferingDetail
 
         return $programIds === [] ? $builder->where('1 = 0', null, false) : $builder->whereIn('programs.id', $programIds);
     }
+
+    /**
+     * Just the ids of inPrograms()' offerings (the same joins, so the same set), without the shared shape's
+     * per-row subqueries: for a caller that only counts. The caller narrows by status or term.
+     *
+     * @param list<int> $programIds
+     *
+     * @return list<int>
+     */
+    public static function idsInPrograms(array $programIds, ?string $status = null, ?int $termId = null): array
+    {
+        $programIds = array_values(array_unique(array_filter(array_map('intval', $programIds))));
+
+        if ($programIds === []) {
+            return [];
+        }
+
+        $builder = db_connect()->table('course_offerings')->select('course_offerings.id')
+            ->join('courses', 'courses.id = course_offerings.course_id')
+            ->join('programs', 'programs.id = courses.program_id')
+            ->join('departments', 'departments.id = programs.department_id')
+            ->join('colleges', 'colleges.id = departments.college_id')
+            ->join('academic_terms', 'academic_terms.id = course_offerings.term_id AND academic_terms.institution_id = colleges.institution_id')
+            ->whereIn('programs.id', $programIds);
+
+        if ($status !== null) {
+            $builder->where('course_offerings.status', $status);
+        }
+
+        if ($termId !== null) {
+            $builder->where('course_offerings.term_id', $termId);
+        }
+
+        return array_map('intval', array_column($builder->get()->getResultArray(), 'id'));
+    }
+
+    /**
+     * Of these sections, the ones whose term has begun (one query): a section set up ahead for next term is 'active'
+     * too, but is neither quiet nor late with its drafts until its term starts.
+     *
+     * @param list<int>   $offeringIds
+     * @param string|null $today       Y-m-d; today when null
+     *
+     * @return list<int>
+     */
+    public static function started(array $offeringIds, ?string $today = null): array
+    {
+        $offeringIds = array_values(array_unique(array_filter(array_map('intval', $offeringIds))));
+
+        if ($offeringIds === []) {
+            return [];
+        }
+
+        return array_map('intval', array_column(db_connect()->table('course_offerings co')->select('co.id')
+            ->join('academic_terms t', 't.id = co.term_id')
+            ->whereIn('co.id', $offeringIds)
+            ->where('t.start_date <=', $today ?? date('Y-m-d'))
+            ->get()->getResultArray(), 'id'));
+    }
+
+    /**
+     * The running ('active') sections of these programs with their department, ids only (no per-row subqueries):
+     * what the dean's oversight counts by department.
+     *
+     * @param list<int> $programIds
+     *
+     * @return list<array{offering_id: int, department_id: int}>
+     */
+    public static function runningDepartments(array $programIds): array
+    {
+        $programIds = array_values(array_unique(array_filter(array_map('intval', $programIds))));
+
+        if ($programIds === []) {
+            return [];
+        }
+
+        $rows = db_connect()->table('course_offerings')->select(['course_offerings.id AS offering_id', 'programs.department_id'])
+            ->join('courses', 'courses.id = course_offerings.course_id')
+            ->join('programs', 'programs.id = courses.program_id')
+            ->whereIn('programs.id', $programIds)
+            ->where('course_offerings.status', 'active')
+            ->get()->getResultArray();
+
+        return array_map(static fn (array $r): array => ['offering_id' => (int) $r['offering_id'], 'department_id' => (int) $r['department_id']], $rows);
+    }
 }

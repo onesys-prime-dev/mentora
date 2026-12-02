@@ -28,6 +28,7 @@ class GradebookRecordModel extends Model
         'overridden_grade_scale_item_id',
         'override_reason',
         'overridden_by',
+        'graded_by_parent',
         'remarks',
         'inc_set_at',
         'inc_set_by',

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Services\Courses\ChairpersonCourseFilters;
 use App\Services\Courses\DeanCourseFilters;
 use App\Services\Courses\MonitorCollegeFilters;
-use App\Services\Courses\MonitorProgramFilters;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\View\View;
 
@@ -74,33 +73,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
         }
     }
 
-    /** The comparison grid sits in the pinned scroller: focusable, named, the first cell of every row pinned. */
-    private function assertPinnedGrid(DOMXPath $x, string $table, string $what): void
-    {
-        $scroller = $x->query('//*[@data-scroll-x][@data-sticky-first][.//table[' . $table . ']]');
-        $this->assertSame(1, $scroller->length, "{$what}: in the pinned scroller");
-        $this->assertSame('0', $scroller->item(0)->getAttribute('tabindex'), $what);
-        $this->assertSame('region', $scroller->item(0)->getAttribute('role'), $what);
-        $this->assertNotSame('', $scroller->item(0)->getAttribute('aria-label'), $what);
-
-        $rows = $x->query('//table[' . $table . ']//tr');
-        $this->assertGreaterThan(1, $rows->length, $what);
-
-        foreach ($rows as $row) {
-            $first = $x->query('./*[1]', $row)->item(0);
-            $this->assertContains('sticky', $this->classes($first), "{$what}: the first cell is pinned");
-            $this->assertContains('left-0', $this->classes($first), $what);
-        }
-    }
-
     /** The "days silent" badge uses the chair/dean danger pair, which passes contrast and has a dark mapping. */
-    private function assertBadge(DOMXPath $x): void
-    {
-        $badge = $this->classes($x->query('//li//span[contains(., "days silent")]')->item(0));
-        $this->assertContains('bg-[#FBE8E2]', $badge);
-        $this->assertContains('text-[#A63A18]', $badge);
-    }
-
     private function course(int $id): array
     {
         return ['offering_id' => $id, 'slug' => 'course-' . $id, 'course_code' => 'IT10' . $id, 'section_code' => 'A', 'course_title' => 'Computing ' . $id, 'progress' => 40];
@@ -108,12 +81,13 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheChairpersonCoursesFiltersStackAndAreTouchSized(): void
     {
-        $x = $this->page('pages/courses/chairperson-index', [
+        // The chairperson's list is the My department block of the one Courses page (D25).
+        $x = $this->page('pages/courses/partials/department-block', [
             'filters' => ChairpersonCourseFilters::fromInput(['q' => 'it']), 'terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']],
-            'instructors' => [['id' => 2, 'name' => 'Ana']], 'statuses' => ['active'], 'total' => 2, 'courses' => [$this->course(1), $this->course(2)], 'pages' => 3,
+            'programs' => [['id' => 3, 'name' => 'BSIT']], 'instructors' => [['id' => 2, 'name' => 'Ana']], 'statuses' => ['active'], 'total' => 2, 'courses' => [$this->course(1), $this->course(2)], 'pages' => 3,
         ]);
 
-        $form = $x->query('//form[@action[contains(., "chairperson/courses")]]')->item(0);
+        $form = $x->query('//form[@data-toolbar][.//input[@name="tab"][@value="department"]]')->item(0);
         // One column below sm: no unprefixed column count.
         $this->assertSame([], preg_grep('/^grid-cols-(?!1$)/', $this->classes($form)));
         $this->assertTouch($x, '//form//input[@type="search"] | //form//select', 'a filter control', true);
@@ -124,7 +98,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheDeanCoursesSortLinksAreTouchSized(): void
     {
-        $x = $this->page('pages/dean/courses', [
+        $x = $this->page('pages/courses/partials/college-block', [
             'filters' => DeanCourseFilters::fromInput([]), 'terms' => [], 'departments' => [], 'programs' => [], 'instructors' => [], 'statuses' => [],
             'total' => 1, 'courses' => [$this->course(1)], 'pages' => 1,
         ]);
@@ -132,78 +106,89 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
         $this->assertTouch($x, '//a[contains(@href, "sort=")]', 'a sort link');
     }
 
-    public function testMonitorProgramFiltersFitAPhoneAndTheComparisonIsAPinnedGrid(): void
-    {
-        $x = $this->page('pages/courses/monitor-program', [
-            'filters' => MonitorProgramFilters::fromInput(['from' => '2026-08-01']), 'sort' => 'course_code', 'dir' => 'asc', 'terms' => [],
-            'snapshot' => ['courses' => 2, 'instructors' => 1, 'students' => 30],
-            'comparison' => [
-                ['offering_id' => 1, 'slug' => 'a', 'course_code' => 'IT101', 'section_code' => 'A', 'enrolled' => 20, 'completion_percentage' => 50.0, 'average_percentage' => 80.0, 'avg_grading_turnaround_hours' => 4.0, 'instructor_name' => 'Ana'],
-                ['offering_id' => 2, 'slug' => 'b', 'course_code' => 'IT102', 'section_code' => 'B', 'enrolled' => 10, 'completion_percentage' => null, 'average_percentage' => null, 'avg_grading_turnaround_hours' => null, 'instructor_name' => null],
-            ],
-            'gradeDistribution' => [], 'atRisk' => [
-                ['offering_id' => 1, 'slug' => 'a', 'name' => 'Stu Dent', 'course_code' => 'IT101', 'section_code' => 'A', 'reason' => 'inactive', 'days_since' => 9, 'progress' => 0],
-            ],
-            'audit' => ['rows' => [], 'total' => 0], 'auditPage' => 1, 'auditPages' => 1,
-        ]);
-
-        $this->assertTouch($x, '//form//select | //form//input[@type="date"]', 'a filter control', true);
-        $this->assertTouch($x, '//form//button[@type="submit"] | //form//a[normalize-space()="Clear"] | //a[@data-grade-records]', 'Apply, Clear and View grade records');
-
-        // The From/To pair stacks on a phone instead of pushing the page sideways.
-        $dates = $x->query('//form//input[@name="from"]/ancestor::div[1]')->item(0);
-        $this->assertContains('max-sm:flex-col', $this->classes($dates));
-        $this->assertNotContains('min-w-72', $this->classes($dates), 'no 18rem floor on a phone');
-
-        $this->assertPinnedGrid($x, '@data-course-comparison', 'the course comparison');
-        $this->assertSame(2, $x->query('//a[@data-course-comparison-link]')->length);
-        $this->assertTouch($x, '//a[@data-course-comparison-link] | //li//a', 'a course or student link');
-
-        $this->assertBadge($x);
-    }
-
-    public function testMonitorCollegeComparesInAPinnedGridAndListsTheAuditAsPhoneRows(): void
+    /** @param array<string, mixed> $extra */
+    private function monitorPage(string $tab, array $extra = []): DOMXPath
     {
         $group = static fn (int $id, string $name): array => [
-            'id' => $id, 'name' => $name, 'context' => '', 'students' => 10, 'completion' => 50.0, 'average_grade' => 80.0,
-            'grading_progress' => 90.0, 'turnaround' => 5.0, 'at_risk' => 1, 'last_activity' => '2026-11-01 10:00:00',
+            'id' => $id, 'name' => $name, 'context' => 'Computing ' . $id, 'students' => 10, 'completion' => 50.0, 'average_grade' => 80.0,
+            'grading_progress' => 90.0, 'turnaround' => 5.0, 'at_risk' => 1, 'inactive' => 0, 'last_activity' => '2026-11-01 10:00:00', 'courses' => 1,
         ];
         $entry = static fn (int $id): array => [
             'id' => $id, 'actor' => 'Carla Chair', 'description' => 'Changed a grade', 'offering_id' => 1, 'slug' => 'a',
             'course_code' => 'IT101', 'section_code' => 'A', 'acting_role' => 'chairperson', 'created_at' => '2026-11-01 10:00',
         ];
+        $isDean = $tab === 'college';
 
-        $x = $this->page('pages/dean/monitor-college', [
-            'filters' => MonitorCollegeFilters::fromInput(['compare' => 'program']), 'collegeName' => 'College B', 'terms' => [], 'departments' => [], 'programs' => [],
-            'totals' => ['courses' => 2, 'students' => 20, 'instructors' => 2, 'completion' => 50.0, 'average_grade' => 80.0, 'grading_progress' => 90.0, 'at_risk' => 1],
+        return $this->page('pages/monitor/index', $extra + [
+            'blocks' => [['key' => $tab, 'label' => 'X', 'role' => $isDean ? 'dean' : 'chairperson', 'url' => site_url('monitor?tab=' . $tab)]],
+            'active' => ['key' => $tab, 'label' => 'X', 'role' => $isDean ? 'dean' : 'chairperson', 'url' => site_url('monitor?tab=' . $tab)],
+            'tab' => $tab, 'scopeName' => 'College B', 'courseBase' => $isDean ? 'dean' : 'chairperson', 'gradesUrl' => site_url('grades'),
+            'filters' => MonitorCollegeFilters::fromInput(['compare' => $isDean ? 'program' : 'course', 'from' => '2026-08-01']),
+            'terms' => [], 'departments' => [], 'programs' => [['id' => 1, 'name' => 'BSIT'], ['id' => 2, 'name' => 'BSCS']],
+            'totals' => ['courses' => 2, 'students' => 20, 'instructors' => 2, 'completion' => 50.0, 'average_grade' => 80.0, 'grading_progress' => 90.0, 'at_risk' => 1, 'inactive' => 0],
             'groups' => [$group(1, 'BSIT'), $group(2, 'BSCS')], 'gradeDistribution' => [], 'instructorActivity' => [],
             'atRisk' => [['offering_id' => 1, 'slug' => 'a', 'student_id' => 5, 'name' => 'Stu Dent', 'course_code' => 'IT101', 'section_code' => 'A', 'reason' => 'inactive', 'days_since' => 9, 'progress' => 0]],
             'audit' => ['rows' => [$entry(1), $entry(2), $entry(3)], 'total' => 3], 'auditPage' => 1, 'auditPages' => 1,
+            'avatars' => [], 'trends' => null, 'trendNote' => 'new',
         ]);
+    }
+
+    public function testMonitorComparesInAPinnedGridAndListsAtRiskAndActivityAsPhoneRows(): void
+    {
+        $x = $this->monitorPage('college');
 
         $this->assertSame(1, $x->query('//*[@data-section="totals"]')->length);
+        $this->assertTouch($x, '//form//select | //form//input[@type="date"]', 'a filter control', true);
+        $this->assertTouch($x, '//form//button[@type="submit"] | //form//a[normalize-space()="Clear"]', 'Apply and Clear');
 
-        $this->assertPinnedGrid($x, '@data-college-comparison', 'the college comparison');
-        $this->assertSame(2, $x->query('//table[@data-college-comparison]//tr[@data-group]')->length);
+        // The chart's table, behind "Show as table": the data-table, so a phone gets rows.
+        $this->assertSame(1, $x->query('//*[@data-college-comparison]//*[@data-table][@data-phone-rows]')->length, 'the comparison is phone rows');
+        $this->assertSame(2, $x->query('//*[@data-college-comparison]//tr[@data-row]')->length);
         $this->assertSame(2, $x->query('//a[@data-program-link]')->length);
-        $this->assertTouch($x, '//a[@data-program-link] | //*[@data-section="at-risk"]//a | //*[@data-section="audit"]//td[@data-role="secondary"]//a', 'a program, student or course link');
-        $this->assertBadge($x);
-        $this->assertSame('Details for Changed a grade, Carla Chair, 2026-11-01 10:00', $x->query('(//*[@data-section="audit"]//button[@data-row-actions-open])[1]')->item(0)->getAttribute('aria-label'));
+        $this->assertSame(2, $x->query('//*[@data-compare-chart]//li[@data-compare-bar]')->length, 'a bar per row');
+        $this->assertTouch($x, '//button[@data-compare-toggle]', 'Show as table');
+        $this->assertTouch($x, '//*[@aria-label="Compare by"]//a | //*[@aria-label="Measure"]//a', 'a Compare pill');
+        $this->assertTouch($x, '//a[@data-program-link] | //*[@data-section="at-risk"]//td[@data-role="primary"]//a | //*[@data-section="audit"]//td[@data-role="secondary"]//a', 'a program, student or course link');
+        $this->assertTouch($x, '//a[@data-export] | //a[@data-grade-records]', 'an export link');
+        $this->assertTouch($x, '//a[@data-follow-up-link]', 'the follow-up link');
 
-        // The audit log is a data table with phone rows; each entry is counted once (the hook is not in the row sheet).
-        $audit = $x->query('//*[@data-section="audit"]//*[@data-table][@data-phone-rows]');
-        $this->assertSame(1, $audit->length, 'the audit log is on components/data-table');
+        // At-risk students and the recent activity are data tables with phone rows.
+        $this->assertSame(1, $x->query('//*[@data-section="at-risk"]//*[@data-table][@data-phone-rows]')->length, 'at-risk students are on components/data-table');
+        $this->assertSame(1, $x->query('//*[@data-section="at-risk"]//*[@data-status-badge][contains(., "9 days silent")]')->length);
+        $this->assertSame(1, $x->query('//*[@data-section="audit"]//*[@data-table][@data-phone-rows]')->length, 'the activity is on components/data-table');
         $this->assertSame(3, $x->query('//*[@data-section="audit"]//*[@data-audit-entry]')->length);
-        // Who, What and Course show in the row; Acting as and When are in the row sheet.
+        $this->assertSame('Details for Changed a grade, Carla Chair, 2026-11-01 10:00', $x->query('(//*[@data-section="audit"]//button[@data-row-actions-open])[1]')->item(0)->getAttribute('aria-label'));
         $this->assertSame(['status', 'primary', 'secondary'], array_map(
             static fn ($td) => $td->getAttribute('data-role'),
             iterator_to_array($x->query('(//*[@data-section="audit"]//tr[@data-row])[1]/td[@data-role="status" or @data-role="primary" or @data-role="secondary"]'))
         ));
-        $this->assertSame(3, $x->query('//*[@data-section="audit"]//button[@data-row-actions-open]')->length);
+    }
 
-        $this->assertTouch($x, '//a[@data-export] | //a[@data-grade-records]', 'an export link');
-        $this->assertTouch($x, '//*[@aria-label="Compare by"]//a', 'a Compare pill');
-        $this->assertTouch($x, '//a[@data-follow-up-link]', 'the follow-up link');
+    public function testTheProgramTabComparesSectionsAndHasNoCollegeExports(): void
+    {
+        $x = $this->monitorPage('program');
+
+        $this->assertSame(2, $x->query('//a[@data-course-comparison-link]')->length);
+        $this->assertSame(0, $x->query('//a[@data-export]')->length, 'the college report is the dean\'s');
+        $this->assertSame(0, $x->query('//select[@name="department"]')->length);
+        $this->assertTouch($x, '//a[@data-course-comparison-link]', 'a section link');
+    }
+
+    public function testMonitorCardsShowTheTrendInWordsAndALine(): void
+    {
+        $x = $this->monitorPage('college', ['trendNote' => null, 'trends' => [
+            'sections'     => ['change' => 1.0, 'points' => [1.0, 2.0]],
+            'avg_progress' => ['change' => -2.5, 'points' => [52.5, 50.0]],
+            'at_risk'      => ['change' => 0.0, 'points' => [1.0, 1.0]],
+            'inactive'     => ['change' => null, 'points' => []],
+        ]]);
+
+        $this->assertSame('Up 1 vs last week', trim($x->query('//*[@data-trend="sections"]//*[@data-trend-change]')->item(0)->textContent));
+        $this->assertSame('Down 2.5 pts vs last week', trim($x->query('//*[@data-trend="avg_progress"]//*[@data-trend-change]')->item(0)->textContent));
+        $this->assertContains('text-danger', $this->classes($x->query('//*[@data-trend="avg_progress"]//*[@data-trend-change]')->item(0)), 'less progress is bad news; the words say so too');
+        $this->assertSame('Same as last week', trim($x->query('//*[@data-trend="at_risk"]//*[@data-trend-change]')->item(0)->textContent));
+        $this->assertSame(3, $x->query('//*[@data-section="totals"]//*[local-name()="svg"][@data-sparkline][@role="img"][@aria-label]')->length, 'a named line wherever two weeks are kept');
+        $this->assertSame(0, $x->query('//*[@data-trend="inactive"]//*[@data-sparkline]')->length);
     }
 
     /** A reason or comment box: named by its label, 16px on a phone. */
@@ -242,7 +227,8 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheDeanApprovalsReviewDialogPinsApproveAndRejectOnAPhone(): void
     {
-        $x = $this->page('pages/dean/approvals', [
+        $x = $this->page('pages/approvals/index', [
+            'area' => 'dean', 'blocks' => [], 'active' => ['key' => 'college', 'label' => 'College', 'role' => 'dean', 'url' => ''], 
             'filters' => App\Services\Courses\Grades\OverrideApprovalFilters::fromInput([]), 'requests' => [$this->overrideRequest(7)], 'pending' => 1, 'programs' => [], 'requesters' => [],
         ]);
 
@@ -272,9 +258,10 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
             'students' => 3, 'blockers' => ['Not finalized.'], 'grades_url' => '/dean/courses/' . $id, 'counts' => ['open_requests' => 1], 'signed_at' => '2026-11-01', 'signed_by_name' => 'Dee',
         ];
 
-        $x = $this->page('pages/dean/signoff', [
+        $x = $this->page('pages/signoff/index', [
+            'area' => 'dean', 'blocks' => [], 'active' => ['key' => 'college', 'label' => 'College', 'role' => 'dean', 'url' => ''], 
             'board' => ['terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']], 'term' => 1, 'programs' => [[
-                'id' => 1, 'name' => 'BSIT', 'counts' => ['ready' => 1, 'blocked' => 1, 'signed_off' => 1], 'own_ready' => 0,
+                'id' => 1, 'name' => 'BSIT', 'counts' => ['ready' => 1, 'blocked' => 1, 'signed_off' => 1],
                 'sections' => [$section(1, 'blocked'), $section(2, 'ready'), $section(3, 'signed_off')],
             ]]],
         ]);
@@ -288,7 +275,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheDeanTeachingLoadSortHeadersAndLinksAreTouchSized(): void
     {
-        $x = $this->page('pages/dean/teaching-load', [
+        $x = $this->page('pages/teaching-load/index', [
             'filters' => App\Services\Courses\TeachingLoadFilters::fromInput([]), 'term' => 1, 'terms' => [['id' => 1, 'name' => '1st', 'academic_year' => '2026']], 'departments' => [], 'highLoadUnits' => 24,
             'instructors' => [['id' => 5, 'name' => 'Ana Instructor', 'high_load' => true, 'sections' => 2, 'students' => 40, 'units' => 6.0, 'ungraded' => 3, 'turnaround' => 30.0]],
         ]);
@@ -298,7 +285,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
         $this->assertSame(6, $x->query('//th//a[contains(@href, "sort=")]')->length);
         $this->assertTouch($x, '//td//a[contains(@href, "teaching-load/5")]', 'the instructor link');
 
-        $x = $this->page('pages/dean/teaching-load-instructor', [
+        $x = $this->page('pages/teaching-load/instructor', [
             'instructor' => ['id' => 5, 'name' => 'Ana Instructor', 'high_load' => false, 'units' => 6.0, 'sections' => 1, 'students' => 20, 'ungraded' => 0, 'turnaround' => null],
             'term' => 1, 'terms' => [], 'highLoadUnits' => 24,
             'sections' => [['offering_id' => 4, 'slug' => 'it201-a', 'course_code' => 'IT201', 'section_code' => 'A', 'course_title' => 'Data', 'student_ids' => [1, 2], 'units' => 3.0, 'ungraded' => 0, 'turnaround' => null]],
@@ -321,11 +308,12 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheDeanAnnouncementsButtonsAreTouchSizedAndTheFormsPinned(): void
     {
-        $x = $this->page('pages/dean/announcements', [
-            'tab' => 'active', 'scopes' => ['college:1' => 'The college'],
-            'list' => ['counts' => ['active' => 1, 'ended' => 0], 'rows' => [[
+        $x = $this->page('pages/announcements/index', [
+            'level' => 'posted', 'query' => '', 'counts' => ['posted' => 1], 'platform' => '', 'institution' => null, 'college' => [], 'courses' => [],
+            'posting' => ['course' => [], 'college' => true],
+            'posted' => ['status' => 'active', 'scopes' => ['college:1' => 'The college'], 'list' => ['counts' => ['active' => 1, 'ended' => 0], 'rows' => [[
                 'id' => 4, 'status' => 'active', 'showing' => true, 'title' => 'Exams', 'message' => 'Week 9.', 'scope_label' => 'The college', 'audience_label' => 'Everyone', 'reach' => 30, 'ends_on' => null, 'ended_at' => null,
-            ]]],
+            ]]]],
         ]);
 
         $this->assertTouch($x, '//button[@data-dialog-open="announcement-new"] | //button[@data-dialog-open="edit-4"] | //button[@data-dialog-open="end-4"]', 'New, Edit and End');
@@ -335,7 +323,8 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
 
     public function testTheChairpersonOverrideRequestsPillsActionsAndDialogsAreTouchSized(): void
     {
-        $x = $this->page('pages/chairperson/override-requests', [
+        $x = $this->page('pages/approvals/index', [
+            'blocks' => [], 'active' => ['key' => 'department', 'label' => 'Department', 'role' => 'chairperson', 'url' => ''], 
             'view' => 'pending', 'requests' => [['status' => 'awaiting_chair'] + $this->overrideRequest(8)],
         ]);
 
@@ -350,7 +339,7 @@ final class StaffPagesResponsiveTest extends CIUnitTestCase
     public function testTheFollowUpsPillsButtonsAndDialogsAreTouchSized(): void
     {
         $x = $this->page('pages/follow-ups/index', [
-            'area' => 'chairperson', 'boxes' => ['received', 'sent'], 'box' => 'received', 'tab' => 'open', 'received' => 1, 'canSend' => true,
+            'area' => 'chairperson', 'boxes' => ['received', 'sent'], 'box' => 'received', 'status' => 'open', 'received' => 1, 'canSend' => true,
             'offerings' => [['id' => 1, 'label' => 'IT101 A']], 'recipients' => [['id' => 6, 'name' => 'Ana', 'role' => 'instructor']], 'passTo' => [3 => [['id' => 6, 'name' => 'Ana', 'role' => 'instructor']]],
             'prefill' => ['offering' => 1, 'student' => 0, 'label' => 'IT101 A', 'student_name' => '', 'reason' => 'other', 'title' => 'About IT101 A'],
             'list' => ['counts' => ['open' => 1, 'overdue' => 0, 'done' => 0], 'rows' => [[

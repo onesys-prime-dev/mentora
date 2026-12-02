@@ -1,14 +1,12 @@
 <?php
 $userRoles = array_values(array_filter($user->getGroups(), 'is_string'));
-$activeRole = active_role();
-$userRole = $activeRole !== '' ? $activeRole : ($userRoles[0] ?? '');
+$pageRole = \App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) ?? '';
+$userRole = $pageRole !== '' ? $pageRole : ($userRoles[0] ?? '');
 $userRole = esc($userRole);
-$canSwitchRole = count($userRoles) > 1;
 
 /*
-| Account menu identity. A student is identified by number and program; an
-| instructor has no number, so the role chip carries it. No avatar column
-| yet — everyone gets the placeholder photo (same as the dashboard card).
+| Account menu identity (D24): the name, every role held, and a student's
+| number and program.
 */
 $profile = current_user_profile($user);
 
@@ -26,14 +24,29 @@ $studentMeta = $userRole === 'student'
 $avatarPerson = (new \App\Services\Profiles\AvatarData())->forMany([(int) $user->id])[(int) $user->id]
     ?? ['id' => (int) $user->id, 'name' => $displayName];
 
-// The Apps menu and the phone block draw the same tiles; work them (and their badges) out once.
-$headerApps = $userRole === 'institutional_admin' ? [] : global_apps($userRole);
+// The Apps launcher (D23) and the phone block draw the same tiles; work them (and their counts) out once.
+$launcher = launcher_groups($user);
+// The group headings only when there are two groups; Messages has its own header button.
+$launcherGroups = array_filter([
+    'Everyday'   => array_values(array_filter($launcher['everyday'], static fn (array $app): bool => $app['key'] !== 'messages')),
+    'Your tools' => $launcher['tools'],
+]);
 
-// "My Profile" and Settings are real for every role; Help & Support is not built.
+// A count on any tile shows as a dot on the Apps button too (H12), so it is seen without opening the launcher.
+$appsDot = array_filter(array_merge(...array_values($launcherGroups)), static fn (array $app): bool => (int) ($app['badge'] ?? 0) > 0) !== [];
+
+// Every role held, highest first (D12, D24); the system administrator holds none of them.
+$roleLabels = array_map(static fn (string $r): string => \App\Services\Users\UserFilters::ROLE_LABELS[$r], \App\Services\Auth\RolesHeld::for($user));
+$roleLabels = $roleLabels !== [] ? $roleLabels : array_values(array_filter([\App\Services\Users\UserFilters::ROLE_LABELS[$userRole] ?? null]));
+
+// The red dot (D15, D24) on the avatar and on "My profile": teaching this term with hours or office missing.
+$profileDot = \App\Services\Profiles\ProfileNudge::needsDot($user);
+
+// The account menu (D24); Help is shown but not built yet (UP D23).
 $accountLinks = [
-    ['label' => 'My Profile', 'icon' => 'user', 'url' => site_url('profile')],
-    ['label' => 'Settings', 'icon' => 'settings', 'url' => site_url('settings')],
-    ['label' => 'Help & Support', 'icon' => 'help', 'soon' => 'Coming soon'],
+    ['label' => 'My profile', 'icon' => 'user', 'url' => site_url('profile'), 'dot' => $profileDot],
+    ['label' => 'Account settings', 'icon' => 'settings', 'url' => site_url('settings')],
+    ['label' => 'Help', 'icon' => 'help', 'soon' => 'Coming soon'],
 ];
 ?>
 <header
@@ -65,7 +78,7 @@ $accountLinks = [
         <?php endif; ?>
         <a
             class="flex gap-1 items-center self-center"
-            href="<?= site_url(role_home($userRole) . '/dashboard') ?>"
+            href="<?= site_url('/') ?>"
             data-brand-logo>
             <?php // Phones get the mark alone; the wordmark needs the width the title wants. The span makes the 32px mark a 44px touch target. ?>
             <span class="flex items-center justify-center sm:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11">
@@ -168,47 +181,35 @@ $accountLinks = [
             <?= icon('night', 'h-5 w-5 text-current') ?>
         </button>
 
-        <?php // The institutional administrator has a sidebar instead of the Apps menu. ?>
-        <?php if ($userRole !== 'institutional_admin'): ?>
         <span class="h-5 w-px bg-black/10 max-sm:hidden" aria-hidden="true"></span>
         <div class="relative">
             <button
                 id="app-menu-button"
                 type="button"
-                aria-label="Apps"
+                aria-label="<?= $appsDot ? 'Apps, something needs you' : 'Apps' ?>"
                 aria-haspopup="menu"
                 aria-expanded="false"
                 aria-controls="app-menu-panel"
-                class="max-sm:hidden h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white aria-expanded:hover:text-white">
+                class="max-sm:hidden relative h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white aria-expanded:hover:text-white">
                 <?= icon('apps', 'h-5 w-5 text-current') ?>
+                <?php if ($appsDot): ?>
+                    <?php // The label says it; the dot is for the eye (the same red as the other badges). ?>
+                    <span data-apps-dot aria-hidden="true" class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"></span>
+                <?php endif; ?>
             </button>
 
-            <!-- Global apps — same list as the dashboard's Quick Access (global_apps()) -->
+            <!-- The launcher (D23): Everyday, then Your tools with counts (launcher_groups()) -->
             <div
                 id="app-menu-panel"
                 data-header-panel
-                class="hidden z-50 absolute right-0 top-full mt-2 w-72 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-lg max-sm:fixed max-sm:inset-x-2.5 max-sm:top-[calc(var(--app-header-h,4.75rem)+0.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-h-[60dvh] max-sm:overflow-y-auto">
+                class="hidden z-50 absolute right-0 top-full mt-2 w-72 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-lg max-sm:fixed max-sm:inset-x-2.5 max-sm:top-[calc(var(--app-header-h,4.75rem)+0.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-h-[60dvh] max-sm:overflow-y-auto max-h-[calc(100dvh-6rem)] overflow-y-auto">
 
                 <span class="text-md font-display">Apps</span>
 
-                <nav class="grid grid-cols-3 gap-x-3 gap-y-4" aria-label="Apps">
-
-                    <?php foreach ($headerApps as $app): ?>
-                        <?php if ($app['key'] === 'messages') { continue; } ?>
-
-                        <?= view('components/app-tile', [
-                            'app' => $app,
-                            'variant' => 'menu',
-                            'active' => $app['key'] === ($page ?? null),
-                        ], ['saveData' => false]) ?>
-
-                    <?php endforeach; ?>
-
-                </nav>
+                <?= view('layouts/partials/launcher-groups', ['groups' => $launcherGroups, 'page' => $page ?? null], ['saveData' => false]) ?>
 
             </div>
         </div>
-        <?php endif; ?>
         </div>
 
         <div class="relative">
@@ -216,12 +217,18 @@ $accountLinks = [
                 id="profile-menu-button"
                 data-profile-menu-trigger
                 type="button"
-                aria-label="Account menu"
+                aria-label="<?= $profileDot ? 'Account menu, profile incomplete' : 'Account menu' ?>"
                 aria-haspopup="menu"
                 aria-expanded="false"
                 aria-controls="profile-menu-panel"
                 class="max-sm:hidden h-11 flex items-center gap-5 p-1 pr-3 border border-gray-300 rounded-4xl cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:border-brand/50 hover:bg-white hover:shadow-md active:translate-y-0 active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 aria-expanded:border-brand aria-expanded:bg-brand/10 aria-expanded:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 focus-visible:ring-offset-2">
-                <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'sm'], ['saveData' => false]) ?>
+                <span class="relative flex">
+                    <?= view('components/avatar', ['person' => $avatarPerson, 'size' => 'sm'], ['saveData' => false]) ?>
+                    <?php if ($profileDot): ?>
+                        <?php // The label says it; the dot is for the eye (the same red as the notification badges). ?>
+                        <span data-profile-dot aria-hidden="true" class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"></span>
+                    <?php endif; ?>
+                </span>
 
                 <!-- arrow-down svg -->
                 <svg
@@ -247,13 +254,17 @@ $accountLinks = [
                 aria-controls="profile-menu-panel"
                 aria-haspopup="menu"
                 aria-expanded="false"
-                aria-label="More: <?= implode(', ', array_merge($messagesTile !== null ? ['messages'] : [], $userRole !== 'institutional_admin' ? ['apps'] : [], ['account'])) ?>"
+                aria-label="More: <?= implode(', ', array_merge($messagesTile !== null ? ['messages'] : [], ['apps', 'account'])) ?><?= $appsDot ? ', something needs you' : '' ?><?= $profileDot ? ', profile incomplete' : '' ?>"
                 class="sm:hidden relative h-11 w-11 flex justify-center items-center rounded-full cursor-pointer transition duration-150 text-brand hover:bg-brand-tint hover:text-brand-dark active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 aria-expanded:bg-brand aria-expanded:text-white">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
                 </svg>
                 <?php if ($messagesTile !== null): ?>
                     <span data-messages-dot <?= (int) $messagesTile['badge'] > 0 ? '' : 'hidden' ?> class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"><span class="sr-only">unread messages</span></span>
+                <?php endif; ?>
+                <?php if ($profileDot || $appsDot): ?>
+                    <?php // Where the messages dot sits: one red dot either way (the launcher lives in this menu on a phone, H12); the label names each. ?>
+                    <span data-profile-dot aria-hidden="true" class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#C33939] ring-2 ring-white"></span>
                 <?php endif; ?>
             </button>
 
@@ -280,7 +291,6 @@ $accountLinks = [
                         <span class="flex-1">Dark mode</span>
                     </button>
 
-                    <?php if ($userRole !== 'institutional_admin'): ?>
                         <details class="group/apps">
                             <summary class="<?= $phoneRow ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                                 <?= icon('apps', 'h-4 w-4 text-brand') ?>
@@ -288,19 +298,10 @@ $accountLinks = [
                                 <svg class="h-4 w-4 text-gray-500 transition group-open/apps:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                             </summary>
 
-                            <nav class="grid grid-cols-3 gap-x-3 gap-y-4 px-3 pb-2 pt-3" aria-label="Apps">
-                                <?php foreach ($headerApps as $app): ?>
-                                    <?php if ($app['key'] === 'messages') { continue; } ?>
-
-                                    <?= view('components/app-tile', [
-                                        'app' => $app,
-                                        'variant' => 'menu',
-                                        'active' => $app['key'] === ($page ?? null),
-                                    ], ['saveData' => false]) ?>
-                                <?php endforeach; ?>
-                            </nav>
+                            <div class="flex flex-col gap-4 px-3 pb-2 pt-3">
+                                <?= view('layouts/partials/launcher-groups', ['groups' => $launcherGroups, 'page' => $page ?? null], ['saveData' => false]) ?>
+                            </div>
                         </details>
-                    <?php endif; ?>
                 </div><!-- /phone block -->
 
                 <!-- Identity -->
@@ -314,19 +315,14 @@ $accountLinks = [
                             <?= esc($displayName) ?>
                         </span>
 
-                        <div class="flex min-w-0 items-center gap-1.5">
+                        <?php // Every role held, highest first (D24); the place picks which one acts. ?>
+                        <span class="text-xs font-semibold text-brand" data-profile-roles><?= esc(implode(' · ', $roleLabels)) ?></span>
 
-                            <span class="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand" data-profile-role>
-                                <?= esc(ucfirst($userRole)) ?>
+                        <?php if ($studentMeta !== ''): ?>
+                            <span class="truncate text-xs text-gray-600" data-profile-student-meta>
+                                <?= esc($studentMeta) ?>
                             </span>
-
-                            <?php if ($studentMeta !== ''): ?>
-                                <span class="truncate text-xs text-gray-600" data-profile-student-meta>
-                                    <?= esc($studentMeta) ?>
-                                </span>
-                            <?php endif; ?>
-
-                        </div>
+                        <?php endif; ?>
 
                         <?php if ($email !== '' && $email !== $displayName): ?>
                             <span class="truncate text-xs text-gray-400" title="<?= esc($email, 'attr') ?>">
@@ -337,35 +333,6 @@ $accountLinks = [
                     </div>
 
                 </div>
-
-                <?php if ($canSwitchRole): ?>
-                    <div class="border-b border-gray-100 px-4 py-3">
-                        <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                            Switch role
-                        </p>
-
-                        <div
-                            class="flex flex-col gap-1"
-                            data-role-switch
-                            data-role-switch-url="<?= esc(site_url('role/switch'), 'attr') ?>">
-                            <?php foreach ($userRoles as $role): ?>
-                                <button
-                                    type="button"
-                                    class="flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-brand-tint disabled:cursor-wait disabled:opacity-60"
-                                    data-role-switch-button
-                                    data-role="<?= esc($role, 'attr') ?>"
-                                    <?= $role === $activeRole ? 'aria-current="true" disabled' : '' ?>>
-                                    <span><?= esc(ucfirst($role)) ?></span>
-                                    <?php if ($role === $activeRole): ?>
-                                        <span class="text-xs font-semibold text-brand">Active</span>
-                                    <?php endif; ?>
-                                </button>
-                            <?php endforeach; ?>
-                        </div>
-
-                        <p class="mt-2 hidden text-xs text-red-600" data-role-switch-error role="alert"></p>
-                    </div>
-                <?php endif; ?>
 
                 <!-- Links -->
                 <nav class="flex flex-col p-2" aria-label="Account">
@@ -381,6 +348,10 @@ $accountLinks = [
                                 <?= icon($link['icon'], 'h-4 w-4 text-brand') ?>
 
                                 <span class="flex-1"><?= esc($link['label']) ?></span>
+
+                                <?php if (! empty($link['dot'])): ?>
+                                    <span class="h-2.5 w-2.5 rounded-full bg-[#C33939]" data-profile-dot><span class="sr-only">, profile incomplete</span></span>
+                                <?php endif; ?>
 
                             </a>
 
@@ -416,7 +387,7 @@ $accountLinks = [
 
                             <?= icon('logout', 'h-4 w-4') ?>
 
-                            Log out
+                            Sign out
 
                         </button>
 

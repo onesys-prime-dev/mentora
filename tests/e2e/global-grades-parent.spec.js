@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./support/course.js";
 import { accounts, submitLoginForm } from "./support/sign-in.js";
+import { openAppsMenu } from "./support/apps-menu.js";
 
 const row = (page, code) => page.locator("[data-grades-row]").filter({ hasText: code });
 
@@ -17,11 +18,11 @@ async function parentOnGrades(browser) {
 test("TC-GGR-07 Parent opens Grades from the Apps menu, sees the child's courses and expands one", async ({ browser }) => {
     const page = await parentOnGrades(browser);
 
-    await page.getByRole("button", { name: /apps/i }).first().click();
-    await page.locator("[data-app-tile='grades']").first().click();
-    await expect(page).toHaveURL(/\/parent\/children\/\d+\/grades$/);
+    await openAppsMenu(page);
+    await page.locator("#app-menu-panel [data-app-tile='grades']").click();
+    await expect(page).toHaveURL(/\/grades\?tab=child/);
 
-    await expect(page.getByText("Your child's grades in every course.")).toBeVisible();
+    await expect(page.getByText("Your children's grades in every course.")).toBeVisible();
     await expect(page.locator("[data-term-line]")).toContainText("1st Semester");
     await expect(page.locator("[data-grades-summary]")).toBeVisible();
 
@@ -46,16 +47,15 @@ test("TC-GGR-07 Parent opens Grades from the Apps menu, sees the child's courses
 
 test("TC-GGR-08 Parent with two children switches child", async ({ browser }) => {
     const page = await parentOnGrades(browser);
-    await page.goto("/parent/grades");
-    await expect(page).toHaveURL(/\/parent\/children\/\d+\/grades$/);
+    await page.goto("/grades");
 
+    // One tab per child (the page-blocks tabs); the other child's tab is a link.
     const first = page.url();
-    const switcher = page.locator("[data-child-switcher]");
-    await expect(page.getByLabel("Showing")).toBeVisible();
-    await expect(switcher.locator("option")).toHaveCount(2);
+    const childTabs = page.getByRole("navigation", { name: "Grades" }).getByRole("link");
+    await expect(childTabs).toHaveCount(2);
 
-    await switcher.selectOption({ index: (await switcher.evaluate((s) => s.selectedIndex)) === 0 ? 1 : 0 });
-    await expect(page).toHaveURL(/\/parent\/children\/\d+\/grades$/);
+    await childTabs.and(page.locator(":not([aria-current])")).click();
+    await expect(page).toHaveURL(/\/grades\?tab=child-\d+/);
     expect(page.url()).not.toBe(first);
 
     // The other child's page is the same page: summary, term line and the shared IT101-A row.
@@ -80,14 +80,13 @@ test("TC-GGR-09 With the parent portal off the parent sees the portal-off page",
 
     await setPortal(false);
     try {
-        await page.goto("/parent/grades");
+        await page.goto("/grades");
         await expect(page.getByText("The parent portal is switched off")).toBeVisible();
         await expect(page.locator("[data-grades-row]")).toHaveCount(0);
     } finally {
         await setPortal(true);
     }
 
-    await page.goto("/parent/grades");
-    await expect(page).toHaveURL(/\/parent\/children\/\d+\/grades$/);
+    await page.goto("/grades");
     await expect(page.locator("[data-grades-row]").first()).toBeVisible();
 });

@@ -6,9 +6,17 @@ $max = max(1, ...array_column($instructors, 'sections') ?: [1]);
 ?>
 
 <!-- instructor workload (chairperson) -->
-<div class="flex flex-col gap-3 bg-white rounded-3xl p-5 shadow-md ring-1 ring-black/5 border-t-4 border-t-[#1E8A4C] h-full min-h-0">
+<div class="flex flex-col gap-3 bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl p-5 h-full min-h-0">
 
-    <span id="instructor-workload-heading" class="text-xs font-bold uppercase tracking-wide text-[#4A5468]">Instructor workload</span>
+    <?php $loadUrl = \App\Services\Navigation\PageBlocks::urlFor('teachingload', 'chairperson'); ?>
+    <?php if ($loadUrl !== null): ?>
+        <div class="card-head flex items-center justify-between gap-3 pointer-coarse:min-h-11">
+            <a id="instructor-workload-heading" class="card-head-link text-xs font-bold uppercase tracking-wide text-[#4A5468]" href="<?= esc($loadUrl) ?>" data-card-title data-card-header>Instructor workload</a>
+            <span class="text-xs font-semibold text-brand" aria-hidden="true">›</span>
+        </div>
+    <?php else: ?>
+        <span id="instructor-workload-heading" class="text-xs font-bold uppercase tracking-wide text-[#4A5468]" data-card-title>Instructor workload</span>
+    <?php endif; ?>
 
     <?php if ($instructors === []): ?>
 

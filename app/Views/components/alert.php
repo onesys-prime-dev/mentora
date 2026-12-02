@@ -18,9 +18,9 @@ $tone  = $tone ?? 'info';
 $title = $title ?? '';
 
 [$surface, $iconName, $word] = match ($tone) {
-    'success' => ['border-[#2E7D4F]/30 bg-[#E8F5EC] text-[#1F5A38]', 'check', 'Done'],
-    'warning' => ['border-[#946200]/30 bg-[#FFF1D6] text-[#6F4A00]', 'attention', 'Warning'],
-    'danger'  => ['border-[#C33939]/30 bg-[#FDEDEC] text-[#8E2424]', 'warning', 'Problem'],
+    'success' => ['border-success/30 bg-success-tint text-[#1F5A38]', 'check', 'Done'],
+    'warning' => ['border-warn/30 bg-warn-tint text-[#6F4A00]', 'attention', 'Warning'],
+    'danger'  => ['border-danger/30 bg-danger-tint text-[#8E2424]', 'warning', 'Problem'],
     default   => ['border-brand/20 bg-brand-tint text-brand-dark', 'info', 'Note'],
 };
 

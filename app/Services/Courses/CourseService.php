@@ -47,9 +47,9 @@ class CourseService
      * The cards for a person's courses: the current ones, or with $past the ones
      * whose term has been closed (they can be looked at, not changed).
      */
-    public function getCourseOfferings(User $user, bool $past = false): array
+    public function getCourseOfferings(User $user, bool $past = false, ?string $asRole = null): array
     {
-        $as = self::listRole($user);
+        $as = self::listRole($user, $asRole);
 
         if ($as === 'student') {
 
@@ -82,13 +82,12 @@ class CourseService
     /**
      * Whose list of courses a person sees: the role they are acting as, when it
      * is one that has courses; otherwise (a dean or an administrator who also
-     * teaches) the first such role they hold. Only the signed-in person has a
-     * role they act as: a parent looking at a child's courses must not resolve
-     * (and so save) one for the child.
+     * teaches) the first such role they hold. Only the signed-in person acts as
+     * the place's role: a parent looking at a child's courses names no role.
      */
-    public static function listRole(User $user): ?string
+    public static function listRole(User $user, ?string $asRole = null): ?string
     {
-        $active = (int) auth()->id() === (int) $user->id ? (new \App\Services\Auth\ActiveRoleService())->resolve($user) : '';
+        $active = $asRole ?? ((int) auth()->id() === (int) $user->id ? \App\Services\Auth\ActingRole::current($user) : null);
 
         if (in_array($active, CourseMembership::ROLES, true)) {
             return $active;

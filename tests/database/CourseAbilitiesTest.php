@@ -52,7 +52,7 @@ final class CourseAbilitiesTest extends DatabaseTestCase
         $this->assertFalse(CourseAbilities::viewOnly($teacher, 'content'));
     }
 
-    public function testSomeoneWithTwoRolesIsJudgedByTheOneTheyAreActingAs(): void
+    public function testCourseAbilitiesFollowCourseRoleNotHighestRole(): void
     {
         $institution = PeopleFactory::institution('ABLD');
         db_connect()->table('role_permissions')->insert(['institution_id' => $institution, 'role' => 'chairperson', 'permission' => 'courses.manage', 'granted' => 0]);
@@ -61,13 +61,14 @@ final class CourseAbilitiesTest extends DatabaseTestCase
         $both = PeopleFactory::person('chairperson', institutionId: $institution);
         $both->addGroup('instructor');
 
-        session()->set('active_role', 'chairperson');
+        // The course they open picks the role (CourseMembershipFilter), not their highest role.
+        service('courseContext')->set(1, 'chairperson');
         $this->assertTrue(CourseAbilities::viewOnly($both, 'content'));
 
-        session()->set('active_role', 'instructor');
+        service('courseContext')->set(1, 'instructor');
         $this->assertFalse(CourseAbilities::viewOnly($both, 'content'));
 
-        session()->remove('active_role');
+        service('courseContext')->clear();
     }
 
     public function testAReadOnlyViewerAndNobodyChangeNothing(): void

@@ -13,3 +13,13 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+if (! function_exists('query_str')) {
+    /** One query-string value as a string; `?key[]=x` (an array) counts as absent. */
+    function query_str(string $key): string
+    {
+        $value = service('request')->getGet($key);
+
+        return is_string($value) ? $value : '';
+    }
+}

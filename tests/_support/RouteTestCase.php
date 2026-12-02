@@ -82,6 +82,8 @@ abstract class RouteTestCase extends DatabaseTestCase
 
         // A fresh security service, so it reads the token from the session this request is given.
         Services::resetSingle('security');
+        // A request starts outside any course; the last one's course must not leak into it.
+        Services::resetSingle('courseContext');
 
         return $this->featureCall($method, $path, $params);
     }

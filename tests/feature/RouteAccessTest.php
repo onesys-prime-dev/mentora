@@ -22,7 +22,7 @@ final class RouteAccessTest extends RouteTestCase
      * Top-level route prefixes that may exist: public pages, Shield's auth pages, and the role areas.
      * `people`: other people's profiles, for signed-in users of any role; every read goes through ProfilePolicy, invisible = 404.
      */
-    private const KNOWN_PREFIXES = ['', 'register', 'login', 'logout', 'auth', 'health', 'invitation', 'reset-password', 'email-change', 'impersonation', 'notifications', 'profile', 'settings', 'people', 'files', 'student', 'instructor', 'chairperson', 'dean', 'parent', 'institution', 'reauth', 'ui-kit', 'admin', 'role', 'internal', 'messages'];
+    private const KNOWN_PREFIXES = ['', 'register', 'login', 'logout', 'auth', 'health', 'invitation', 'reset-password', 'email-change', 'impersonation', 'notifications', 'profile', 'settings', 'people', 'files', 'courses', 'grades', 'approvals', 'signoff', 'calendar', 'schedule', 'monitor', 'announcements', 'follow-ups', 'teaching-load', 'needs-you', 'dashboard', 'student', 'instructor', 'chairperson', 'dean', 'parent', 'institution', 'reauth', 'ui-kit', 'admin', 'role', 'internal', 'messages'];
 
     /**
      * Every registered route as [verb, example URL, role area].
@@ -136,15 +136,16 @@ final class RouteAccessTest extends RouteTestCase
         $this->assertStringNotContainsString('/login', $response->getHeaderLine('Location'), 'they are signed in, so this is a role refusal, not a login prompt');
     }
 
-    public function testAUserWithBothRolesCanOnlyReachTheActiveRoleArea(): void
+    public function testAUserWithBothRolesReachesEitherAreaWithoutSwitching(): void
     {
         $user = CourseFactory::user('chairperson');
         $user->addGroup('instructor');
         $this->loggedInAs($user);
 
+        // The instructor area's old dashboard lets them in (its filter passes) and sends them to the one home.
         $response = $this->call('GET', '/instructor/dashboard?role=instructor')->response();
 
-        $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringNotContainsString('/instructor/dashboard', $response->getHeaderLine('Location'));
+        $this->assertSame(301, $response->getStatusCode());
+        $this->assertSame(site_url('/'), $response->getHeaderLine('Location'));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CodeIgniter\Shield\Entities\User;
 use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
+use Tests\Support\MovedPage;
 use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
@@ -17,6 +18,8 @@ use Tests\Support\RouteTestCase;
  */
 final class TeachingLoadPageTest extends RouteTestCase
 {
+    use MovedPage;
+
     private int $institution;
     private int $college;
     private int $departmentA;
@@ -52,7 +55,10 @@ final class TeachingLoadPageTest extends RouteTestCase
     private function page(string $uri, ?User $as = null): string
     {
         $this->loggedInAs($as ?? $this->dean);
-        $response = $this->call('get', $uri)->response();
+        // The dean's pages moved to the College tab of the one Teaching load page (D31): follow the 301 as a browser would.
+        $response = str_starts_with($uri, 'dean/teaching-load/')
+            ? $this->getMoved($uri, substr($uri, 5, (strpos($uri, '?') ?: strlen($uri)) - 5))->response()
+            : (str_starts_with($uri, 'dean/teaching-load') ? $this->getMoved($uri, 'teaching-load')->response() : $this->call('get', $uri)->response());
 
         $this->assertSame(200, $response->getStatusCode(), $uri);
 
@@ -69,7 +75,7 @@ final class TeachingLoadPageTest extends RouteTestCase
         $this->assertStringContainsString('A high load is 30 units or more', $body);
         $this->assertSame(1, substr_count($body, 'High load</span>') , 'only Leo (33 units) is marked');
         $this->assertStringContainsString('Waiting to be graded', $body);
-        $this->assertStringContainsString('dean/teaching-load/' . $this->leo->id, $body);
+        $this->assertStringContainsString('teaching-load/' . $this->leo->id . '?tab=college', $body, 'the name opens the instructor on the same tab');
     }
 
     public function testEachInstructorHasAGatedAvatarBesideTheLegalNameFromOneLookup(): void
@@ -166,7 +172,8 @@ final class TeachingLoadPageTest extends RouteTestCase
 
         foreach ([$stranger->id, 999999] as $id) {
             try {
-                $status = $this->call('get', 'dean/teaching-load/' . $id)->response()->getStatusCode();
+                $this->assertSame(301, $this->call('get', 'dean/teaching-load/' . $id)->response()->getStatusCode(), 'the old address moved');
+                $status = $this->call('get', 'teaching-load/' . $id . '?tab=college')->response()->getStatusCode();
                 $this->fail("instructor {$id} must be a 404 (got {$status})");
             } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
                 $this->addToAssertionCount(1);
@@ -214,6 +221,41 @@ final class TeachingLoadPageTest extends RouteTestCase
 
     public function testTheAppsMenuHasTheTile(): void
     {
-        $this->assertStringContainsString('dean/teaching-load', $this->page('dean/dashboard'));
+        $this->assertStringContainsString(site_url('teaching-load?tab=college'), $this->page('/'));
+    }
+
+    public function testThePageHasItsHeadingAndNoRawHexColours(): void
+    {
+        // The shared components carry their own colours; this screen's own markup must have none.
+        foreach (['index', 'instructor'] as $view) {
+            $this->assertDoesNotMatchRegularExpression('/(?:text|bg|border)-\[#/', file_get_contents(APPPATH . 'Views/pages/teaching-load/' . $view . '.php'), $view);
+        }
+
+        foreach (['teaching-load', 'teaching-load/' . $this->tess->id . '?tab=college'] as $uri) {
+            $body = $this->page($uri);
+
+            $this->assertSame(1, substr_count($body, '<h1'), $uri);
+            $this->assertStringContainsString('Teaching load', $body);
+        }
+    }
+
+    public function testALoadFailureRendersTheErrorStateOnBothPages(): void
+    {
+        $this->loggedInAs($this->dean);
+        $level = ob_get_level();
+        $user  = $this->dean;
+        $base  = ['title' => 'Teaching load', 'page' => 'teaching-load', 'previousPage' => 'dashboard', 'user' => $user, 'blocks' => [], 'tabKey' => 'college', 'blocked' => null, 'terms' => [], 'term' => null, 'highLoadUnits' => 0, 'loadError' => true];
+        $index = view('pages/teaching-load/index', $base + ['filters' => \App\Services\Courses\TeachingLoadFilters::fromInput([]), 'departments' => [], 'instructors' => [], 'loadAvatars' => []]);
+        $show  = view('pages/teaching-load/instructor', $base + ['instructor' => ['id' => 1, 'name' => 'Teaching load'], 'sections' => [], 'backUrl' => '/teaching-load', 'retryUrl' => '/teaching-load/1']);
+
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+
+        foreach ([$index, $show] as $html) {
+            $this->assertStringContainsString('role="alert"', $html);
+            $this->assertStringContainsString('Try again', $html);
+            $this->assertStringContainsString('<h1', $html);
+        }
     }
 }

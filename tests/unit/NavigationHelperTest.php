@@ -27,9 +27,12 @@ final class NavigationHelperTest extends CIUnitTestCase
         $this->assertSame([...array_column($student, 'key'), 'follow-ups'], array_column($instructor, 'key'));
         $this->assertSame(['courses', 'calendar', 'schedule', 'grades', 'announcements'], array_column($student, 'key'));
 
-        $this->assertSame(site_url('student/courses'), $student[0]['url']);
-        $this->assertSame(site_url('instructor/calendar'), $instructor[1]['url']);
-        $this->assertSame(site_url('instructor/schedule'), $instructor[2]['url']);
+        // Courses is the one page for every role, opened on that role's tab (D25).
+        $this->assertSame(site_url('courses?tab=enrolled'), $student[0]['url']);
+        $this->assertSame(site_url('courses?tab=teaching'), $instructor[0]['url']);
+        // Calendar and Schedule are one page each for every role (D28).
+        $this->assertSame(site_url('calendar'), $instructor[1]['url']);
+        $this->assertSame(site_url('schedule'), $instructor[2]['url']);
     }
 
     public function testNoInboxTileAnyMoreAndNoMessagesTileWhileTheFlagIsOff(): void
@@ -45,17 +48,17 @@ final class NavigationHelperTest extends CIUnitTestCase
     public function testFollowUpsAreLinkedForTheDeanTheChairpersonAndTheInstructorOnly(): void
     {
         foreach (['dean', 'chairperson', 'instructor'] as $role) {
-            $this->assertSame(site_url($role . '/follow-ups'), array_column(global_apps($role), 'url', 'key')['follow-ups'], $role);
+            $this->assertSame(site_url('follow-ups?tab=' . $role), array_column(global_apps($role), 'url', 'key')['follow-ups'], $role);
         }
 
         $this->assertArrayNotHasKey('follow-ups', array_column(global_apps('student'), 'url', 'key'));
-        $this->assertSame('Requests', array_column(global_apps('instructor'), 'label', 'key')['follow-ups']);
+        $this->assertSame('Follow-ups', array_column(global_apps('instructor'), 'label', 'key')['follow-ups']);
     }
 
     public function testAnnouncementsLeadToTheOneListForTheRolesThatHaveIt(): void
     {
         foreach (['student', 'instructor', 'chairperson', 'dean'] as $role) {
-            $this->assertSame(site_url($role . '/announcements'), array_column(global_apps($role), 'url', 'key')['announcements'], $role);
+            $this->assertSame(site_url('announcements'), array_column(global_apps($role), 'url', 'key')['announcements'], $role);
         }
     }
 
@@ -71,26 +74,26 @@ final class NavigationHelperTest extends CIUnitTestCase
 
     public function testTheTileOpensTheGradesPage(): void
     {
-        $this->assertStringEndsWith('instructor/grades', (string) array_column(global_apps('instructor'), 'url', 'key')['grades']);
+        $this->assertSame(site_url('grades?tab=my-sections'), array_column(global_apps('instructor'), 'url', 'key')['grades']);
     }
 
     public function testTheTileOpensTheGradesPageForChairpersons(): void
     {
         $url = array_column(global_apps('chairperson'), 'url', 'key')['grades'];
 
-        $this->assertSame(site_url('chairperson/grades'), $url);
+        $this->assertSame(site_url('grades'), $url, 'no tab: the page opens on the first block (own work first)');
 
         $collection = \Config\Services::routes(false);
         $collection->loadRoutes();
 
-        $this->assertArrayHasKey('chairperson/grades', $collection->getRoutes('GET'));
+        $this->assertArrayHasKey('grades', $collection->getRoutes('GET'));
     }
 
     public function testTheTileOpensTheGradesPageForDeans(): void
     {
         $tile = array_column(global_apps('dean'), null, 'key')['grades'];
 
-        $this->assertSame(['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => site_url('dean/grades')], $tile);
+        $this->assertSame(['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => site_url('grades?tab=college')], $tile);
 
         // Beside Courses: the dean's lists of the college's sections sit together.
         $keys = array_column(global_apps('dean'), 'key');
@@ -99,19 +102,19 @@ final class NavigationHelperTest extends CIUnitTestCase
         $collection = \Config\Services::routes(false);
         $collection->loadRoutes();
 
-        $this->assertArrayHasKey('dean/grades', $collection->getRoutes('GET'));
+        $this->assertArrayHasKey('grades', $collection->getRoutes('GET'));
     }
 
     public function testTheTileOpensTheGradesPageForStudents(): void
     {
-        $this->assertSame(site_url('student/grades'), array_column(global_apps('student'), 'url', 'key')['grades']);
+        $this->assertSame(site_url('grades?tab=my-grades'), array_column(global_apps('student'), 'url', 'key')['grades']);
     }
 
     public function testTheParentsGradesTileOpensTheParentsGradesPage(): void
     {
         $tile = array_column(global_apps('parent'), null, 'key')['grades'];
 
-        $this->assertSame(['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => site_url('parent/grades')], $tile);
+        $this->assertSame(['key' => 'grades', 'label' => 'Grades', 'icon' => 'grades', 'url' => site_url('grades?tab=children')], $tile);
     }
 
     public function testAParentOnlyGetsTilesThatLeadSomewhere(): void
@@ -119,9 +122,9 @@ final class NavigationHelperTest extends CIUnitTestCase
         $apps = global_apps('parent');
 
         $this->assertSame(['dashboard', 'calendar', 'grades', 'notifications', 'profile'], array_column($apps, 'key'));
-        $this->assertSame(site_url('parent/dashboard'), $apps[0]['url']);
-        $this->assertSame(site_url('parent/calendar'), $apps[1]['url']);
-        $this->assertSame(site_url('parent/grades'), $apps[2]['url']);
+        $this->assertSame(site_url('/'), $apps[0]['url']);
+        $this->assertSame(site_url('calendar'), $apps[1]['url']);
+        $this->assertSame(site_url('grades?tab=children'), $apps[2]['url']);
         $this->assertSame(site_url('notifications'), $apps[3]['url']);
         $this->assertSame(site_url('profile'), $apps[4]['url']);
 
@@ -129,10 +132,18 @@ final class NavigationHelperTest extends CIUnitTestCase
         $collection->loadRoutes();
 
         foreach ($apps as $app) {
-            $path = trim(str_replace(rtrim(site_url(), '/'), '', $app['url']), '/');
+            $path = trim(str_replace(rtrim(site_url(), '/'), '', strtok($app['url'], '?')), '/');
 
-            $this->assertArrayHasKey($path, $collection->getRoutes('GET'), $app['key']);
+            $this->assertArrayHasKey($path === '' ? '/' : $path, $collection->getRoutes('GET'), $app['key']);
         }
+    }
+
+    public function testTileNamesMatchThePageTitles(): void
+    {
+        $chair = array_column(global_apps('chairperson'), 'label', 'key');
+        $this->assertSame('Monitor', $chair['monitor-program']);
+        $this->assertSame('Approvals', $chair['override-requests']);
+        $this->assertSame('Monitor', array_column(global_apps('dean'), 'label', 'key')['monitor-college']);
     }
 
     public function testMonitorProgramIsOnlyLinkedForAChairperson(): void
@@ -143,11 +154,11 @@ final class NavigationHelperTest extends CIUnitTestCase
 
         $url = array_column(global_apps('chairperson'), 'url', 'key')['monitor-program'];
 
-        $this->assertSame(site_url('chairperson/monitor-program'), $url);
+        $this->assertSame(site_url('monitor?tab=program'), $url);
 
         $collection = \Config\Services::routes(false);
         $collection->loadRoutes();
-        $path = trim(str_replace(rtrim(site_url(), '/'), '', $url), '/');
+        $path = trim((string) strtok(str_replace(rtrim(site_url(), '/'), '', $url), '?'), '/');
 
         $this->assertArrayHasKey($path, $collection->getRoutes('GET'));
     }
@@ -175,7 +186,7 @@ final class NavigationHelperTest extends CIUnitTestCase
                     continue;
                 }
 
-                $path = trim(str_replace(rtrim(site_url(), '/'), '', $app['url']), '/');
+                $path = trim((string) parse_url(str_replace(rtrim(site_url(), '/'), '', $app['url']), PHP_URL_PATH), '/');
 
                 $this->assertArrayHasKey($path, $routes, "{$role} {$app['key']} -> {$path}");
             }

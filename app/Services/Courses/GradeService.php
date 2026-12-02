@@ -9,7 +9,6 @@ use App\Services\Courses\Assessments\AssessmentOverviewService;
 use App\Services\Courses\Grades\GradingSchemeService;
 use App\Services\Courses\Grades\GradingEngineService;
 use App\Models\Grades\GradeScaleItemModel;
-use App\Services\Auth\ActiveRoleService;
 
 use CodeIgniter\Shield\Entities\User;
 
@@ -85,15 +84,16 @@ class GradeService
 
         if (! CourseViewer::seesInstructorView($user)) {
             return CourseViewer::isStudentHere($user, $offeringId)
-                ? ['href' => site_url('student/grades?term=' . $term), 'label' => 'All my grades →']
+                ? ['href' => site_url('grades?tab=my-grades&term=' . $term), 'label' => 'All my grades →']
                 : null;
         }
 
-        $actsAsInstructor = (new CourseMembership())->roleIn($user, $offeringId) === 'instructor'
-            && (new ActiveRoleService())->resolve($user) === 'instructor';
+        // The course's role for this request (the area they opened it in), else what they are in it.
+        $context          = service('courseContext');
+        $actsAsInstructor = ($context->offeringId() === $offeringId ? $context->role() : (new CourseMembership())->roleIn($user, $offeringId)) === 'instructor';
 
         return $actsAsInstructor
-            ? ['href' => site_url('instructor/grades?term=' . $term . '&section=' . $offeringId), 'label' => 'All my sections →']
+            ? ['href' => site_url('grades?tab=my-sections&term=' . $term . '&section=' . $offeringId), 'label' => 'All my sections →']
             : null;
     }
 

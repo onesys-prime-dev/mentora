@@ -40,7 +40,7 @@ $field = static fn (array $spec): string => view('components/form-field', $spec 
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('institution/dashboard'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white shadow-sm <?= $hasBar ? 'px-5 pt-5 sm:px-8 sm:pt-8' : 'p-5 sm:p-8' ?>" data-page-panel>
 

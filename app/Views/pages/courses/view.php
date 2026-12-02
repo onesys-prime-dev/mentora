@@ -1,6 +1,6 @@
 <?php
 // A parent looks at a child's course: the controller gives the role, the tabs it may have and a note.
-$userRole = $courseRole ?? esc($user->getGroups()[0]);
+$userRole = $courseRole ?? esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $features = $courseFeatures ?? [
     'overview' => 'Overview',
@@ -27,7 +27,10 @@ if (! empty($groupsTab) && ! isset($courseFeatures)) {
 <div class="flex flex-col lg:h-full lg:min-h-0">
 
 <div class="flex justify-between items-center">
-    <?= $this->include('components/back') ?>
+    <?php // The controller gives the way back (a child's dashboard, a Courses tab); an area with no Courses tab goes home. ?>
+    <?= view('components/back-link', isset($courseBackUrl)
+        ? ['backUrl' => $courseBackUrl, 'backLabel' => 'Back to ' . ($previousPage ?? 'courses')]
+        : ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 </div>
 
 <div class="flex flex-col gap-5 lg:min-h-0 lg:flex-1">

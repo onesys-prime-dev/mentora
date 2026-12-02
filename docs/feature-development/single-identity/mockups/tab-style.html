@@ -1,0 +1,47 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:10px}
+  .h1{font-size:16px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9.5px;margin:2px 0 8px}
+  .tintbar{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid rgba(0,64,166,.2);background:#F2F7FF;border-radius:12px;padding:6px}
+  .pt{display:inline-block;border-radius:99px;padding:4px 11px;font-weight:600;font-size:9.5px;background:#fff;color:#002068;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-right:4px}
+  .pt.on{background:#0040A6;color:#fff}
+  .sel{background:#fff;border:1px solid #D1D5DB;border-radius:8px;padding:3px 8px;font-size:9px}
+  .subs{display:flex;gap:5px;margin:8px 0}
+  .sp{border:1px solid #E3E6EE;border-radius:99px;padding:2px 9px;font-weight:600;font-size:9px;color:#646464}
+  .sp.on{border-color:#0040A6;color:#002068;box-shadow:0 0 0 1px #0040A6}
+  .sp b{background:#F1F3F7;border-radius:99px;padding:0 5px;margin-left:3px}
+  .ul{display:flex;gap:16px;border-bottom:1px solid #E3E6EE;margin-bottom:6px}
+  .ul span{padding:4px 0;color:#646464;font-weight:500}
+  .ul .on{color:#0040A6;border-bottom:2px solid #0040A6;font-weight:600}
+  .rowr{display:flex;justify-content:flex-end;gap:6px;margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;font-size:9px}
+  td,th{padding:4px 5px;border-bottom:1px solid #EEF0F4;text-align:left}
+  th{color:#646464;font-weight:500}
+</style>
+
+<h2>One tab style for every combined page</h2>
+<p class="subtitle">Grades already works the D25 way for chairpersons ("My sections" + "Program", and with one tab its name replaces the bar). The app has two tab looks today: the brand-tint pill bar on instructor/chair Grades, and the underline tabs (components/tabs) on announcements, follow-ups and chairperson review. Combined pages (Courses, Grades, Approvals, Sign-off, Reports) should share one. Shown: Grades for a dean who teaches.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-pill-bar" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Grades</div><div class="desc">Grades in the sections you teach and across your college.</div>
+      <div class="tintbar"><span><span class="pt">My sections</span><span class="pt on">College</span></span><span><span class="sel">All programs ▾</span> <span class="sel">1st term 2026-27 ▾</span></span></div>
+      <div class="subs"><span class="sp on">Sections <b>142</b></span><span class="sp">At risk <b>9</b></span></div>
+      <table><tr><th>Section</th><th>Instructor</th><th>Grades in</th><th>Signed off</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td><td>Yes</td></tr><tr><td>IT 205 C</td><td>L. Santos</td><td>21/40</td><td>—</td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>A. The Grades pill bar, everywhere</h3><p>Role tabs as filled pills in the brand-tint bar with term and filters beside them; lists below as lighter pills. Already what instructors and chairs use on Grades, so Courses, Approvals and the rest would adopt it. Pickers and tabs share one bar, which suits pages with term/program filters.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-underline" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Grades</div><div class="desc">Grades in the sections you teach and across your college.</div>
+      <div class="ul"><span>My sections</span><span class="on">College</span></div>
+      <div class="rowr"><span class="sel">All programs ▾</span> <span class="sel">1st term 2026-27 ▾</span></div>
+      <div class="subs"><span class="sp on">Sections <b>142</b></span><span class="sp">At risk <b>9</b></span></div>
+      <table><tr><th>Section</th><th>Instructor</th><th>Grades in</th><th>Signed off</th></tr><tr><td>CS 101 A</td><td>J. Cruz</td><td>38/38</td><td>Yes</td></tr><tr><td>IT 205 C</td><td>L. Santos</td><td>21/40</td><td>—</td></tr></table>
+    </div></div></div>
+    <div class="card-body"><h3>B. Underline tabs (components/tabs), everywhere</h3><p>Role tabs as the quiet underline component; pickers move to a row under them; lists stay as pills. Lighter, clearly "page sections" rather than buttons. Instructor and chair Grades change from the pill bar to this.</p></div>
+  </div>
+</div>

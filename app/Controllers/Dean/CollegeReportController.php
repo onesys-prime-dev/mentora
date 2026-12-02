@@ -44,8 +44,17 @@ class CollegeReportController extends BaseController
 
     public function print(): string
     {
-        $user   = auth()->user();
-        $report = (new CollegeReportService())->build($user, $this->query());
+        $user = auth()->user();
+
+        try {
+            $report = (new CollegeReportService())->build($user, $this->query());
+        } catch (PageNotFoundException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            log_message('error', 'College report failed to load: ' . $e::class . ': ' . $e->getMessage());
+
+            return view('pages/dean/report-print', ['report' => null, 'sections' => CollegeReportService::SECTIONS, 'loadError' => true]);
+        }
 
         if ($report === null) {
             throw PageNotFoundException::forPageNotFound();

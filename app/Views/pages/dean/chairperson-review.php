@@ -30,8 +30,6 @@ foreach ([['unreviewed', 'To review', $counts['unreviewed']], ['reviewed', 'Revi
 
 $back = http_build_query($filters->toQuery() + ($pageNumber > 1 ? ['page' => $pageNumber] : []));
 
-$primary = 'rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/55 focus-visible:ring-offset-2 inline-flex items-center pointer-coarse:min-h-11';
-
 $rows = [];
 
 foreach ($entries as $e) {
@@ -39,7 +37,7 @@ foreach ($entries as $e) {
         ? ($e['slug'] !== null
             ? '<a class="font-semibold text-brand hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center" href="' . esc(site_url('dean/courses/' . (int) $e['offering_id'] . '/' . $e['slug'])) . '">' . esc(trim($e['course_code'] . ' ' . $e['section_code'])) . '</a>'
             : esc(trim($e['course_code'] . ' ' . $e['section_code'])))
-        . ($e['department'] ? '<span class="block text-xs text-[#646464]">' . esc((string) $e['department']) . '</span>' : '')
+        . ($e['department'] ? '<span class="block text-xs text-neutral">' . esc((string) $e['department']) . '</span>' : '')
         : '—';
 
     $rows[] = [
@@ -54,7 +52,7 @@ foreach ($entries as $e) {
         'actions' => $e['reviewed_at'] === null
             ? '<form method="post" action="' . esc(site_url('dean/chairperson-review/reviewed'), 'attr') . '">' . csrf_field()
                 . '<input type="hidden" name="id" value="' . (int) $e['id'] . '"><input type="hidden" name="back" value="' . esc($back, 'attr') . '">'
-                . '<button type="submit" class="' . esc($primary, 'attr') . '" data-mark-reviewed>Mark reviewed</button></form>'
+                . view('components/button', ['label' => 'Mark reviewed', 'type' => 'submit', 'size' => 'sm', 'attrs' => ['data-mark-reviewed' => true]], ['saveData' => false]) . '</form>'
             : view('components/status-badge', ['label' => 'Reviewed ' . date('M j', strtotime((string) $e['reviewed_at'])), 'tone' => 'success', 'icon' => 'check'], ['saveData' => false]),
     ];
 }
@@ -76,7 +74,7 @@ $unreviewedOnPage = array_filter($entries, static fn (array $e): bool => $e['rev
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('dean/dashboard'), 'backLabel' => 'Back to dashboard'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 
@@ -86,7 +84,7 @@ $unreviewedOnPage = array_filter($entries, static fn (array $e): bool => $e['rev
         'description' => 'What chairpersons changed in courses they do not teach, in your college. You can look and mark what you have reviewed; nothing here blocks or reverts a change.',
         'actions'     => $unreviewedOnPage === [] ? '' : '<form method="post" action="' . esc(site_url('dean/chairperson-review/reviewed'), 'attr') . '">' . csrf_field()
             . implode('', array_map(static fn (array $e): string => '<input type="hidden" name="ids[]" value="' . (int) $e['id'] . '">', $unreviewedOnPage))
-            . '<input type="hidden" name="back" value="' . esc($back, 'attr') . '"><button type="submit" class="' . esc($primary, 'attr') . '" data-mark-page>Mark these ' . count($unreviewedOnPage) . ' reviewed</button></form>',
+            . '<input type="hidden" name="back" value="' . esc($back, 'attr') . '">' . view('components/button', ['label' => 'Mark these ' . count($unreviewedOnPage) . ' reviewed', 'type' => 'submit', 'size' => 'sm', 'attrs' => ['data-mark-page' => true]], ['saveData' => false]) . '</form>',
     ], ['saveData' => false]) ?>
 
     <?= view('components/tabs', ['tabs' => $tabs, 'ariaLabel' => 'Review state'], ['saveData' => false]) ?>
@@ -107,11 +105,12 @@ $unreviewedOnPage = array_filter($entries, static fn (array $e): bool => $e['rev
 
     <?php if ($loadError): ?>
 
-        <div class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#C33939]/30 bg-white px-8 py-14 text-center" role="alert" data-load-error>
-            <?= icon('warning', 'h-10 w-10 text-[#C33939]') ?>
-            <span class="text-sm font-semibold text-[#1A1C1E]">We could not load the changes</span>
-            <span class="text-xs text-[#646464]">Something went wrong on our side. Nothing has been marked.</span>
-            <a href="<?= esc($base) ?>" class="<?= esc($primary, 'attr') ?>">Try again</a>
+        <div data-load-error>
+            <?= view('components/error-state', [
+                'title'    => 'We could not load the changes',
+                'text'     => 'Something went wrong on our side. Nothing has been marked.',
+                'retryUrl' => $base,
+            ], ['saveData' => false]) ?>
         </div>
 
     <?php else: ?>

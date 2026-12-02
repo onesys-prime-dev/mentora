@@ -88,7 +88,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
     private function cost(string $query): int
     {
         $this->loggedInAs($this->instructor);
-        $this->get('instructor/grades?' . $query)->assertStatus(200);
+        $this->get('grades?tab=my-sections&' . $query)->assertStatus(200);
 
         $queries  = 0;
         $listener = static function () use (&$queries): void {
@@ -96,7 +96,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
         };
 
         Events::on('DBQuery', $listener);
-        $this->get('instructor/grades?' . $query)->assertStatus(200);
+        $this->get('grades?tab=my-sections&' . $query)->assertStatus(200);
         Events::removeListener('DBQuery', $listener);
 
         return $queries;
@@ -104,7 +104,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
 
     public function testThePageCostsTheSameForThreeOrFifteenSections(): void
     {
-        $tabs = ['tab=gradebook', 'tab=to-grade', 'tab=at-risk'];
+        $tabs = ['sub=gradebook', 'sub=to-grade', 'sub=at-risk'];
 
         $this->sections(3);
         $three = array_map(fn (string $tab): int => $this->cost($tab), $tabs);
@@ -167,11 +167,11 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
         $term    = DeanFactory::term($unit['institution']);
         $chair   = DeanFactory::chair($department);
 
-        $views = ['tab=mine', 'tab=mine&sub=to-grade', 'tab=mine&sub=at-risk', 'tab=program', 'tab=program&sub=at-risk', 'tab=program&sort=average&dir=desc&q=IT'];
+        $views = ['tab=my-sections', 'tab=my-sections&sub=to-grade', 'tab=my-sections&sub=at-risk', 'tab=program', 'tab=program&sub=at-risk', 'tab=program&sort=average&dir=desc&q=IT'];
 
         $cost = function (string $query) use ($chair): int {
             $this->loggedInAs($chair);
-            $this->get('chairperson/grades?' . $query)->assertStatus(200);
+            $this->get('grades?' . $query)->assertStatus(200);
 
             $queries  = 0;
             $listener = static function () use (&$queries): void {
@@ -179,7 +179,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
             };
 
             Events::on('DBQuery', $listener);
-            $result = $this->get('chairperson/grades?' . $query);
+            $result = $this->get('grades?' . $query);
             Events::removeListener('DBQuery', $listener);
 
             $result->assertStatus(200);
@@ -214,7 +214,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
 
         $cost = function (string $query) use ($dean): int {
             $this->loggedInAs($dean);
-            $this->get('dean/grades?' . $query)->assertStatus(200);
+            $this->get('grades?tab=college&' . $query)->assertStatus(200);
 
             $queries  = 0;
             $listener = static function () use (&$queries): void {
@@ -222,7 +222,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
             };
 
             Events::on('DBQuery', $listener);
-            $result = $this->get('dean/grades?' . $query);
+            $result = $this->get('grades?tab=college&' . $query);
             Events::removeListener('DBQuery', $listener);
 
             $result->assertStatus(200);
@@ -278,7 +278,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
 
         $cost = function () use ($student): int {
             $this->loggedInAs($student);
-            $this->get('student/grades')->assertStatus(200);
+            $this->get('grades?tab=my-grades')->assertStatus(200);
 
             $queries  = 0;
             $listener = static function () use (&$queries): void {
@@ -286,7 +286,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
             };
 
             Events::on('DBQuery', $listener);
-            $result = $this->get('student/grades');
+            $result = $this->get('grades?tab=my-grades');
             Events::removeListener('DBQuery', $listener);
 
             $result->assertStatus(200);
@@ -320,7 +320,7 @@ final class GlobalGradesQueryBudgetTest extends RouteTestCase
             'institution_id' => $institution, 'parent_user_id' => $parent->id, 'student_user_id' => $student->id, 'created_at' => date('Y-m-d H:i:s'),
         ]);
 
-        $path = 'parent/children/' . $student->id . '/grades';
+        $path = 'grades?tab=child-' . $student->id;
         $cost = function () use ($parent, $path): int {
             $this->loggedInAs($parent);
             $this->get($path)->assertStatus(200);

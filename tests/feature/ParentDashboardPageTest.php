@@ -109,19 +109,24 @@ final class ParentDashboardPageTest extends RouteTestCase
         }
     }
 
-    public function testTheFirstChildByNameIsShownByDefault(): void
+    public function testTheHomeListsEveryChildEachOpeningTheirDashboard(): void
     {
-        $this->child('Ben');
-        $this->course($this->child('Ann'));
+        $ben = $this->child('Ben');
+        $ann = $this->child('Ann');
+        $this->course($ann);
         $this->loggedInAs($this->parent);
 
-        [$status, $body] = $this->open('/parent/dashboard');
+        [$status, $body] = $this->open('/');
 
         $this->assertSame(200, $status);
         $this->assertStringContainsString('Ann Lee', $body);
+        $this->assertStringContainsString('Ben Lee', $body);
+        $this->assertStringContainsString('1 course', $body, 'how the child stands, at a glance');
+        $this->assertStringContainsString('data-home-child="' . $ann->id . '"', $body);
+        $this->assertStringContainsString(site_url('parent/children/' . $ben->id), $body);
     }
 
-    public function testTheChosenChildIsShownAndBothAreInTheSwitcher(): void
+    public function testTheChosenChildIsShownWithNoSwitcher(): void
     {
         $this->child('Ann');
         $ben = $this->child('Ben');
@@ -129,19 +134,10 @@ final class ParentDashboardPageTest extends RouteTestCase
 
         [$status, $body] = $this->open('/parent/children/' . $ben->id);
 
+        // One tile per child on the home, so the child page has no switcher (D30) and names only its child.
         $this->assertSame(200, $status);
-        $this->assertStringContainsString('data-child-switcher', $body);
-        $this->assertStringContainsString('Ann Lee', $body);
-        $this->assertMatchesRegularExpression('/<option[^>]*value="[^"]*parent\/children\/' . $ben->id . '"[^>]*selected/s', $body);
-    }
-
-    public function testOneChildHasNoSwitcher(): void
-    {
-        $this->child('Ann');
-        $this->loggedInAs($this->parent);
-
-        [, $body] = $this->open('/parent/dashboard');
-
+        $this->assertStringContainsString('Ben Lee', $body);
+        $this->assertStringNotContainsString('Ann Lee', $body);
         $this->assertStringNotContainsString('data-child-switcher', $body);
     }
 
@@ -151,7 +147,7 @@ final class ParentDashboardPageTest extends RouteTestCase
         $this->course($ann, 'A', 5.0, true);
         $this->loggedInAs($this->parent);
 
-        [, $body] = $this->open('/parent/dashboard');
+        [, $body] = $this->open('/parent/children/' . $ann->id);
 
         $this->assertStringContainsString('Needs attention', $body);
         $this->assertStringContainsString('At risk in', $body);
@@ -169,17 +165,18 @@ final class ParentDashboardPageTest extends RouteTestCase
         $offering = $this->course($ann);
         $this->loggedInAs($this->parent);
 
-        [, $body] = $this->open('/parent/dashboard');
+        [, $body] = $this->open('/parent/children/' . $ann->id);
 
         $this->assertStringContainsString('parent/children/' . $ann->id . '/courses/' . $offering . '/', $body);
     }
 
     public function testNoScoreOfASingleItemEverReachesThePage(): void
     {
-        $this->course($this->child('Ann'));
+        $ann = $this->child('Ann');
+        $this->course($ann);
         $this->loggedInAs($this->parent);
 
-        [, $body] = $this->open('/parent/dashboard');
+        [, $body] = $this->open('/parent/children/' . $ann->id);
 
         $this->assertStringNotContainsString('7.37', $body);
         $this->assertStringNotContainsString('Gradebook quiz', $body);
@@ -187,14 +184,14 @@ final class ParentDashboardPageTest extends RouteTestCase
 
     public function testEmptyStatesSaySoPlainly(): void
     {
-        $this->child('Ann');
+        $ann = $this->child('Ann');
         $this->loggedInAs($this->parent);
 
-        [, $body] = $this->open('/parent/dashboard');
+        [, $body] = $this->open('/parent/children/' . $ann->id);
 
         $this->assertStringContainsString('Nothing needs attention right now', $body);
         $this->assertStringContainsString('Ann is not enrolled in any course this term', $body);
-        $this->assertStringContainsString('No deadlines in the next 14 days', $body);
+        $this->assertStringContainsString('Nothing due.', $body);
     }
 
     public function testPastTermsAreListedWhenThereAreSome(): void
@@ -205,7 +202,7 @@ final class ParentDashboardPageTest extends RouteTestCase
         CourseFactory::enroll($old, $ann, 'completed');
         $this->loggedInAs($this->parent);
 
-        [, $body] = $this->open('/parent/dashboard');
+        [, $body] = $this->open('/parent/children/' . $ann->id);
 
         $this->assertStringContainsString('Past terms (1)', $body);
         $this->assertStringContainsString('Completed', $body);

@@ -6,7 +6,8 @@ namespace App\Services\Courses\Grades;
 
 use App\Models\Assessments\GradeSignoffModel;
 use App\Models\Courses\OfferingDetail;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
+use App\Services\Auth\RolesHeld;
 use App\Services\Auth\RolePermissions;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\MonitorProgramService;
@@ -111,9 +112,10 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string}
      */
-    public function signOff(User $dean, int $offeringId): array
+    public function signOff(User $dean, int $offeringId, ?string $asRole = null): array
     {
-        $refusal = $this->mayDecide($dean, $offeringId);
+        $asRole ??= ActingRole::current($dean, false);
+        $refusal = $this->mayDecide($dean, $offeringId, $asRole);
 
         if ($refusal !== null) {
             return $this->refused($refusal);
@@ -129,11 +131,15 @@ class GradeSignoffService
             return $this->refused($status['blockers'][0]);
         }
 
+        // A section they teach: allowed, recorded as self-reviewed (D3, D6).
+        $self = in_array((int) $dean->id, $this->instructorsOf($offeringId), true);
+
         try {
             $id = (int) (new GradeSignoffModel())->insert([
                 'offering_id' => $offeringId,
                 'signed_by'   => (int) $dean->id,
                 'signed_at'   => date('Y-m-d H:i:s'),
+                'signed_self' => (int) $self,
                 'open_marker' => 1,
             ], true);
         } catch (\Throwable) {
@@ -141,9 +147,9 @@ class GradeSignoffService
             return $this->refused('These grades are already signed off.');
         }
 
-        GradeAudit::record('grades.signed_off', $offeringId, ['new' => ['signoff_id' => $id]], $dean);
+        GradeAudit::record('grades.signed_off', $offeringId, ['new' => ['signoff_id' => $id] + ($self ? ['self_reviewed' => true] : [])], $dean);
 
-        $this->tell($offeringId, $dean, "grade-signoff:{$id}:signed", 'Grades signed off', 'the ' . $this->who($dean) . ' signed off the final grades.');
+        $this->tell($offeringId, $dean, "grade-signoff:{$id}:signed", 'Grades signed off', 'the ' . $this->who($asRole) . ' signed off the final grades.');
 
         return ['success' => true, 'message' => 'Signed off.'];
     }
@@ -153,9 +159,11 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string, signed: int, left: int}
      */
-    public function signOffProgram(User $dean, int $programId, int $termId): array
+    public function signOffProgram(User $dean, int $programId, int $termId, ?string $asRole = null): array
     {
-        $mine = (new ActiveRoleService())->resolve($dean) === 'institutional_admin'
+        $asRole ??= ActingRole::current($dean, false);
+        $admin  = $asRole === 'institutional_admin';
+        $mine   = $admin
             ? in_array($programId, $this->adminProgramIds($dean), true)
             : (new DeanAccessService())->canAccessProgram($dean, $programId);
 
@@ -165,8 +173,6 @@ class GradeSignoffService
 
         $signed = 0;
         $left   = 0;
-        $own    = 0;
-        $admin  = (new ActiveRoleService())->resolve($dean) === 'institutional_admin';
 
         foreach (array_column(OfferingDetail::inPrograms([$programId])->where('academic_terms.id', $termId)->get()->getResultArray(), 'offering_id') as $offeringId) {
             $offeringId = (int) $offeringId;
@@ -175,22 +181,14 @@ class GradeSignoffService
                 continue;
             }
 
-            // An administrator's own section is another administrator's to sign off (D4), not one "not ready".
-            if ($admin && in_array((int) $dean->id, $this->instructorsOf($offeringId), true)) {
-                $own++;
-
-                continue;
-            }
-
-            $this->signOff($dean, $offeringId)['success'] ? $signed++ : $left++;
+            $this->signOff($dean, $offeringId, $asRole)['success'] ? $signed++ : $left++;
         }
 
-        $rest = ($left > 0 ? ", {$left} not ready were left" : '')
-            . ($own > 0 ? ", {$own} you teach " . ($own === 1 ? 'was' : 'were') . ' left for another administrator' : '');
+        $rest = $left > 0 ? ", {$left} not ready were left" : '';
 
         return [
             'success' => true,
-            'message' => $signed === 0 ? 'Nothing was ready to sign off' . ($own > 0 ? ' that you may sign off' : '') . '.' : "Signed off {$signed} " . ($signed === 1 ? 'section' : 'sections') . $rest . '.',
+            'message' => $signed === 0 ? 'Nothing was ready to sign off.' : "Signed off {$signed} " . ($signed === 1 ? 'section' : 'sections') . $rest . '.',
             'signed'  => $signed,
             'left'    => $left,
         ];
@@ -202,9 +200,10 @@ class GradeSignoffService
      *
      * @return array{success: bool, message: string}
      */
-    public function reopen(User $dean, int $offeringId, string $reason): array
+    public function reopen(User $dean, int $offeringId, string $reason, ?string $asRole = null): array
     {
-        $refusal = $this->mayDecide($dean, $offeringId);
+        $asRole ??= ActingRole::current($dean, false);
+        $refusal = $this->mayDecide($dean, $offeringId, $asRole);
 
         if ($refusal !== null) {
             return $this->refused($refusal);
@@ -230,7 +229,7 @@ class GradeSignoffService
 
         GradeAudit::record('grades.signoff_reopened', $offeringId, ['new' => ['signoff_id' => (int) $current['id'], 'reason' => trim($reason)]], $dean);
 
-        $this->tell($offeringId, $dean, "grade-signoff:{$current['id']}:reopened", 'Sign-off reopened', 'the ' . $this->who($dean) . ' reopened the sign-off of the final grades. Reason: ' . trim($reason));
+        $this->tell($offeringId, $dean, "grade-signoff:{$current['id']}:reopened", 'Sign-off reopened', 'the ' . $this->who($asRole) . ' reopened the sign-off of the final grades. Reason: ' . trim($reason));
 
         return ['success' => true, 'message' => 'Sign-off ended. The grades stay finalized.'];
     }
@@ -250,10 +249,10 @@ class GradeSignoffService
 
         $dean = GradeAuthority::deanFor((int) $section['college_id'], 'grades.signoff');
 
-        // With no dean who may sign off, the administrators who may (2.1), never one who teaches it (D4).
+        // With no dean who may sign off, the administrators who may (2.1), one who teaches it included (D6).
         $people = $dean !== null
             ? [$dean => 'dean/signoff']
-            : array_fill_keys(GradeAuthority::institutionAdmins((int) $section['institution_id'], 'grades.signoff', $this->instructorsOf($offeringId)), 'institution/signoff');
+            : array_fill_keys(GradeAuthority::institutionAdmins((int) $section['institution_id'], 'grades.signoff'), 'institution/signoff');
 
         foreach ($people as $userId => $page) {
             $this->notifications->send(
@@ -278,8 +277,23 @@ class GradeSignoffService
      */
     public function counts(User $dean, ?int $termId = null): array
     {
-        $none       = ['term' => null, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0];
-        $programIds = (new DeanAccessService())->programIds($dean);
+        $counts = $this->countsFor((new DeanAccessService())->programIds($dean), $termId);
+        unset($counts['ready_since']);
+
+        return $counts;
+    }
+
+    /**
+     * counts() for a set of programs: the dean's college, or what an administrator signs off (adminProgramIds).
+     * `ready_since` is when the longest-waiting ready section was finalized.
+     *
+     * @param list<int> $programIds
+     *
+     * @return array{term: ?int, ready: int, blocked: int, signed_off: int, ready_since: ?string}
+     */
+    public function countsFor(array $programIds, ?int $termId = null): array
+    {
+        $none       = ['term' => null, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0, 'ready_since' => null];
         $terms      = (new MonitorProgramService())->termsForPrograms($programIds);
 
         $known  = array_map(static fn (array $t): int => (int) $t['id'], $terms);
@@ -289,7 +303,7 @@ class GradeSignoffService
             return $none;
         }
 
-        $ids = array_map('intval', array_column(OfferingDetail::inPrograms($programIds)->where('academic_terms.id', $termId)->get()->getResultArray(), 'offering_id'));
+        $ids = OfferingDetail::idsInPrograms($programIds, null, $termId);
 
         if ($ids === []) {
             return ['term' => $termId] + $none;
@@ -297,18 +311,23 @@ class GradeSignoffService
 
         $db     = db_connect();
         $signed = array_flip(array_map('intval', array_column($db->table('grade_signoffs')->select('offering_id')->whereIn('offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'offering_id')));
-        $final  = array_flip(array_map('intval', array_column($db->table('grade_finalizations')->select('course_offering_id')->whereIn('course_offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'course_offering_id')));
+        $final  = array_column($db->table('grade_finalizations')->select('course_offering_id, finalized_at')->whereIn('course_offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'finalized_at', 'course_offering_id');
         $open   = array_flip(array_map('intval', array_column($db->table('grade_override_requests')->select('offering_id')->whereIn('offering_id', $ids)->where('open_marker', 1)->get()->getResultArray(), 'offering_id')));
 
-        $counts = ['term' => $termId, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0];
+        $counts = ['term' => $termId, 'ready' => 0, 'blocked' => 0, 'signed_off' => 0, 'ready_since' => null];
 
         foreach ($ids as $id) {
             if (isset($signed[$id])) {
                 $counts['signed_off']++;
-            } elseif (! isset($final[$id]) || isset($open[$id])) {
+            } elseif (! array_key_exists($id, $final) || isset($open[$id])) {
                 $counts['blocked']++;
             } else {
                 $counts['ready']++;
+
+                // A missing finalized_at (NULL, or the zero date non-strict MySQL stores for it) has no age.
+                if ((string) $final[$id] > '0000-00-00 00:00:00') {
+                    $counts['ready_since'] = min($counts['ready_since'] ?? $final[$id], $final[$id]);
+                }
             }
         }
 
@@ -323,18 +342,20 @@ class GradeSignoffService
      */
     public function board(User $dean, ?int $termId): array
     {
-        return $this->boardFor((new DeanAccessService())->programIds($dean), $termId, 'dean');
+        return $this->boardFor((new DeanAccessService())->programIds($dean), $termId, 'dean', (int) $dean->id);
     }
 
     /**
      * The sign-off board for a set of programs: the dean's college, or the administrator's colleges with
      * no dean who may sign off (adminProgramIds). Its course links point into the area ('dean', 'institution').
+     * With a viewer, each section says whether they teach it (`self_review`): signing it off is then
+     * self-reviewed, by the same check signOff() stores as `signed_self` (D6).
      *
      * @param list<int> $programIds
      *
      * @return array{terms: list<array<string, mixed>>, term: ?int, programs: list<array<string, mixed>>}
      */
-    public function boardFor(array $programIds, ?int $termId, string $area): array
+    public function boardFor(array $programIds, ?int $termId, string $area, ?int $viewerId = null): array
     {
         $terms = (new MonitorProgramService())->termsForPrograms($programIds);
 
@@ -356,15 +377,9 @@ class GradeSignoffService
             $programId = (int) $row['program_id'];
             $status    = $this->status((int) $row['offering_id']);
 
-            $own                  = $area === 'institution' && in_array((int) auth()->id(), $this->instructorsOf((int) $row['offering_id']), true);
-            $programs[$programId] ??= ['id' => $programId, 'name' => (string) $row['program_name'], 'sections' => [], 'counts' => [self::READY => 0, self::BLOCKED => 0, self::SIGNED_OFF => 0], 'own_ready' => 0];
+            $programs[$programId] ??= ['id' => $programId, 'name' => (string) $row['program_name'], 'sections' => [], 'counts' => [self::READY => 0, self::BLOCKED => 0, self::SIGNED_OFF => 0]];
 
             $programs[$programId]['counts'][$status['state']]++;
-
-            // Ready, but the administrator's own: another administrator signs it off (D4).
-            if ($own && $status['state'] === self::READY) {
-                $programs[$programId]['own_ready']++;
-            }
 
             $programs[$programId]['sections'][] = [
                 'offering_id'    => (int) $row['offering_id'],
@@ -378,23 +393,30 @@ class GradeSignoffService
                 'blockers'       => $status['blockers'],
                 'counts'         => $status['counts'],
                 'grades_url'     => site_url($area . '/courses/' . (int) $row['offering_id'] . '/' . url_title((string) $row['course_title'], '-', true) . '/grades'),
-                'own_section'    => $own,
                 'signed_by_name' => $status['signoff']['signed_by_name'] ?? null,
                 'signed_at'      => $status['signoff']['signed_at'] ?? null,
+                'signed_self'    => (bool) ($status['signoff']['signed_self'] ?? false),
+                'self_review'    => $viewerId !== null && in_array($viewerId, $this->instructorsOf((int) $row['offering_id']), true),
             ];
         }
 
         return ['terms' => $terms, 'term' => $termId, 'programs' => array_values($programs)];
     }
 
-    /** Why this person may not decide on this offering, or null when they may: the dean of its college, acting as dean. */
-    private function mayDecide(User $user, int $offeringId): ?string
+    /**
+     * Why this person may not decide on this offering, or null when they may: the dean of its college, acting as
+     * dean, or an administrator; a section they teach included (D3, D6). The role must be one they hold.
+     */
+    private function mayDecide(User $user, int $offeringId, ?string $role): ?string
     {
         if (! $this->appliesTo($offeringId)) {
             return 'Sign-off is not used in this institution.';
         }
 
-        $role        = (new ActiveRoleService())->resolve($user);
+        if ($role === null || ! RolesHeld::holds($user, $role)) {
+            return 'That section is not one you sign off.';
+        }
+
         $permissions = new RolePermissions();
 
         // The dean of the college, who may sign off a section they teach (D3).
@@ -412,11 +434,6 @@ class GradeSignoffService
             || GradeAuthority::deanFor((int) $section['college_id'], 'grades.signoff') !== null
             || ! $permissions->allows($user, 'grades.signoff', 'institutional_admin')) {
             return 'That section is not one you sign off.';
-        }
-
-        // Never their own section: another administrator signs it off (D4).
-        if (in_array((int) $user->id, $this->instructorsOf($offeringId), true)) {
-            return 'You teach this section, so another administrator signs it off.';
         }
 
         return null;
@@ -521,9 +538,9 @@ class GradeSignoffService
     }
 
     /** Who signed off or reopened, in the words the instructor reads. */
-    private function who(User $user): string
+    private function who(?string $role): string
     {
-        return (new ActiveRoleService())->resolve($user) === 'institutional_admin' ? 'administrator' : 'dean';
+        return $role === 'institutional_admin' ? 'administrator' : 'dean';
     }
 
     /** @return array<string, mixed>|null */

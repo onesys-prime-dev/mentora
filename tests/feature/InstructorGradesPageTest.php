@@ -12,6 +12,7 @@ use Tests\Support\AssessmentFactory;
 use Tests\Support\CourseFactory;
 use Tests\Support\GradeFactory;
 use Tests\Support\PeopleFactory;
+use Tests\Support\MovedGradesPage;
 use Tests\Support\RouteTestCase;
 
 /**
@@ -23,6 +24,8 @@ use Tests\Support\RouteTestCase;
  */
 final class InstructorGradesPageTest extends RouteTestCase
 {
+    use MovedGradesPage;
+
     private int $institution;
 
     private User $instructor;
@@ -108,7 +111,7 @@ final class InstructorGradesPageTest extends RouteTestCase
     {
         $this->loggedInAs($as ?? $this->instructor);
 
-        $result = $this->get('instructor/grades' . ($query !== '' ? '?' . $query : ''));
+        $result = $this->getMovedGrades('instructor/grades' . ($query !== '' ? '?' . $query : ''));
         $result->assertStatus(200);
 
         return $result;
@@ -268,7 +271,7 @@ final class InstructorGradesPageTest extends RouteTestCase
         $this->loggedInAs($this->instructor);
 
         $this->expectException(PageNotFoundException::class);
-        $this->get('instructor/grades?section=' . $someoneElses);
+        $this->getMovedGrades('instructor/grades?section=' . $someoneElses);
     }
 
     public function testANonNumericSectionIs404(): void
@@ -278,7 +281,7 @@ final class InstructorGradesPageTest extends RouteTestCase
         $this->loggedInAs($this->instructor);
 
         $this->expectException(PageNotFoundException::class);
-        $this->get('instructor/grades?section=abc');
+        $this->getMovedGrades('instructor/grades?section=abc');
     }
 
     public function testToGradeListsOldestFirstWithAReturnAddress(): void
@@ -315,14 +318,14 @@ final class InstructorGradesPageTest extends RouteTestCase
         $this->assertStringStartsWith(site_url("instructor/courses/{$b}/{$slug}/assessments") . '?assessment=' . $older . '&grade=1&student=' . $firstStudent . '&return=', $href);
 
         parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
-        // This page's own path (under a sub-folder install, the sub-folder too): /instructor/grades?….
-        $this->assertStringStartsWith(parse_url(site_url('instructor/grades'), PHP_URL_PATH) . '?', $query['return']);
-        $this->assertStringEndsWith('/instructor/grades', (string) parse_url($query['return'], PHP_URL_PATH));
-        $this->assertStringContainsString('tab=to-grade', $query['return']);
+        // This page's own path (under a sub-folder install, the sub-folder too): /grades?tab=my-sections&sub=to-grade….
+        $this->assertStringStartsWith(parse_url(site_url('grades'), PHP_URL_PATH) . '?tab=my-sections&sub=to-grade', $query['return']);
+        $this->assertStringEndsWith('/grades', (string) parse_url($query['return'], PHP_URL_PATH));
+        $this->assertStringContainsString('sub=to-grade', $query['return']);
         $this->assertStringContainsString('term=' . $this->term, $query['return']);
 
         // The tab shows how much is waiting.
-        $this->assertSame('5', $this->text($x->query("//*[@data-tab-count='to-grade']")->item(0)));
+        $this->assertSame('5', $this->text($x->query("//*[@data-department-count='to-grade']")->item(0)));
     }
 
     public function testToGradeFiltersBySectionTypeAndLate(): void
@@ -351,7 +354,7 @@ final class InstructorGradesPageTest extends RouteTestCase
 
         parse_str((string) parse_url($x->query('//*[@data-grade-link]')->item(0)->getAttribute('href'), PHP_URL_QUERY), $query);
         parse_str((string) parse_url($query['return'], PHP_URL_QUERY), $back);
-        $this->assertSame(['tab' => 'to-grade', 'term' => (string) $this->term, 'qsection' => (string) $b, 'late' => '1'], $back);
+        $this->assertSame(['tab' => 'my-sections', 'sub' => 'to-grade', 'term' => (string) $this->term, 'qsection' => (string) $b, 'late' => '1'], $back);
 
         // Nothing matches: the empty state.
         $this->open('tab=to-grade&qsection=' . $a . '&late=1')->assertSee('Nothing waiting to grade');
@@ -410,7 +413,7 @@ final class InstructorGradesPageTest extends RouteTestCase
         $this->assertStringContainsString('INC', $this->text($rows->item(1)));
         $this->assertStringContainsString('Never active', $this->text($rows->item(2)));
         $this->assertSame(['grade', 'inc', 'activity'], $this->attributes($x, '//*[@data-reason]', 'data-reason'));
-        $this->assertSame('3', $this->text($x->query("//*[@data-tab-count='at-risk']")->item(0)));
+        $this->assertSame('3', $this->text($x->query("//*[@data-department-count='at-risk']")->item(0)));
 
         $names = fn (string $query): array => array_map(
             fn (DOMNode $row): string => $this->text((new DOMXPath($row->ownerDocument))->query('.//*[@data-risk-name]', $row)->item(0)),

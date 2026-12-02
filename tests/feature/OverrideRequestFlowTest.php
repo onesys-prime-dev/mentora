@@ -20,6 +20,8 @@ use Tests\Support\RouteTestCase;
  */
 final class OverrideRequestFlowTest extends RouteTestCase
 {
+    use \Tests\Support\MovedPage;
+
     private int $institution;
     private int $college;
     private int $department;
@@ -192,7 +194,7 @@ final class OverrideRequestFlowTest extends RouteTestCase
         $id = $this->openRequestId();
 
         $this->loggedInAs($this->chair);
-        $page = $this->call('get', 'chairperson/override-requests')->response();
+        $page = $this->getMoved('chairperson/override-requests', 'approvals')->response();
         $body = html_entity_decode($page->getBody());
 
         $this->assertSame(200, $page->getStatusCode());
@@ -210,10 +212,43 @@ final class OverrideRequestFlowTest extends RouteTestCase
 
         $this->assertSame(200, $result->response()->getStatusCode());
         $this->assertStringContainsString('waits for the dean', $json['message']);
-        $this->assertStringEndsWith('/chairperson/override-requests', $json['redirect']);
+        $this->assertStringEndsWith('/approvals?tab=department', $json['redirect']);
         $this->assertSame('awaiting_dean', $this->requestStatus($id));
 
-        $this->assertStringContainsString('Nothing waiting for you', $this->call('get', 'chairperson/override-requests')->response()->getBody());
+        $this->assertStringContainsString('Nothing waiting for you', $this->getMoved('chairperson/override-requests', 'approvals')->response()->getBody());
+    }
+
+    public function testASoleChairpersonCanEndorseTheirOwnRequestAsSelfReviewed(): void
+    {
+        $this->chair->addGroup('instructor');
+        $this->chair = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($this->chair->id);
+        CourseFactory::assignInstructor($this->offering, $this->chair);
+
+        $this->loggedInAs($this->chair);
+        $result = $this->override('instructor');
+        $this->assertTrue($result['success'], $result['message'] ?? '');
+        $this->assertSame('awaiting_chair', $result['request']['status'], 'their own step: never skipped (D32)');
+        $id = $this->openRequestId();
+
+        $body = html_entity_decode($this->getMoved('chairperson/override-requests', 'approvals')->response()->getBody());
+
+        $this->assertStringContainsString('data-dialog-open="endorse-' . $id . '"', $body);
+        $this->assertStringContainsString('id="endorse-' . $id . '"', $body);
+        $this->assertStringContainsString('id="send-back-' . $id . '"', $body);
+        $this->assertStringContainsString('Endorse as self-reviewed', $body);
+        $this->assertStringContainsString('You raised this request. Endorsing it is recorded as self-reviewed and shown to the dean.', $body);
+    }
+
+    public function testAnotherRequestersRowKeepsThePlainEndorse(): void
+    {
+        $this->loggedInAs($this->teacher);
+        $this->override();
+
+        $this->loggedInAs($this->chair);
+        $body = html_entity_decode($this->getMoved('chairperson/override-requests', 'approvals')->response()->getBody());
+
+        $this->assertStringNotContainsString('as self-reviewed', $body);
+        $this->assertStringNotContainsString('You raised this request', $body);
     }
 
     public function testSendingBackNeedsACommentAndTheRequesterCanThenEditAndSendAgain(): void
@@ -253,7 +288,7 @@ final class OverrideRequestFlowTest extends RouteTestCase
         $response = $this->call('post', "chairperson/override-requests/{$id}/endorse", ['comment' => ''])->response();
 
         $this->assertSame(302, $response->getStatusCode());
-        $this->assertStringEndsWith('/chairperson/override-requests', $response->getHeaderLine('Location'));
+        $this->assertStringEndsWith('/approvals?tab=department', $response->getHeaderLine('Location'));
         $this->assertSame('awaiting_dean', $this->requestStatus($id));
     }
 
@@ -281,7 +316,7 @@ final class OverrideRequestFlowTest extends RouteTestCase
         $elsewhere = DeanFactory::chair(DeanFactory::department($this->college, 'Other'), 'Olga');
         $this->loggedInAs($elsewhere);
 
-        $this->assertStringNotContainsString('Ann Lee', $this->call('get', 'chairperson/override-requests?view=all')->response()->getBody());
+        $this->assertStringNotContainsString('Ann Lee', $this->getMoved('chairperson/override-requests?view=all', 'approvals')->response()->getBody());
 
         $result = $this->withHeaders(['Accept' => 'application/json'])->call('post', "chairperson/override-requests/{$id}/endorse", ['comment' => '']);
         $this->assertSame(422, $result->response()->getStatusCode());
@@ -318,9 +353,9 @@ final class OverrideRequestFlowTest extends RouteTestCase
     public function testOnlyTheChairpersonHasTheOverrideRequestsTile(): void
     {
         $this->loggedInAs($this->chair);
-        $this->assertStringContainsString('chairperson/override-requests', html_entity_decode($this->call('get', 'chairperson/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('approvals?tab=department'), html_entity_decode($this->call('get', '/')->response()->getBody()));
 
         $this->loggedInAs($this->teacher);
-        $this->assertStringNotContainsString('override-requests', html_entity_decode($this->call('get', 'instructor/dashboard')->response()->getBody()));
+        $this->assertStringNotContainsString('approvals?tab=department', html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

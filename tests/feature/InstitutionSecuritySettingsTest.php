@@ -104,13 +104,13 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
 
         $own = PeopleFactory::person('student', 'Ann', 'Own', 'own@ssf.example', $this->institution);
         $this->signIn($own);
-        $mine = $this->step('GET', 'student/courses')->response()->getBody();
+        $mine = $this->step('GET', 'courses')->response()->getBody();
         $this->assertStringContainsString('data-institution-announcement', $mine);
         $this->assertStringContainsString('Enrolment closes Friday.', $mine);
 
         $foreign = PeopleFactory::person('student', 'Zed', 'Other', 'zed@ssf.example', $this->other);
         $this->signIn($foreign);
-        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'student/courses')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'courses')->response()->getBody());
     }
 
     public function testItShowsUnderThePlatformsAnnouncement(): void
@@ -118,7 +118,7 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
         (new \App\Services\Admin\PlatformSettings())->set('announcement', 'Maintenance tonight.');
         (new InstitutionAnnouncement())->save($this->institution, 'Enrolment closes Friday.', '');
 
-        $body = $this->step('GET', 'institution/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $platform = strpos($body, 'Maintenance tonight.');
         $school   = strpos($body, 'Enrolment closes Friday.');
@@ -134,7 +134,7 @@ final class InstitutionSecuritySettingsTest extends RouteTestCase
         db_connect()->table('settings')->insert(['class' => \Config\Platform::class, 'key' => 'institutionAnnouncementUntil', 'value' => '2001-01-01', 'type' => 'string', 'context' => 'institution:' . $this->institution, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
         Services::resetSingle('settings');
 
-        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', 'institution/dashboard')->response()->getBody());
+        $this->assertStringNotContainsString('data-institution-announcement', $this->step('GET', '/')->response()->getBody());
         $this->assertStringContainsString('is no longer shown', $this->step('GET', 'institution/settings/announcement')->response()->getBody());
     }
 

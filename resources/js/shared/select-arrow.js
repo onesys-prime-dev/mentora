@@ -50,7 +50,7 @@ document.addEventListener("keydown", (event) => {
 | follows it when it is resized or shown (in a dialog, say).
 */
 
-const SCOPE = ["courses", "monitor-program"];
+const SCOPE = ["courses", "monitor-program", "monitor"];
 const NS = "http://www.w3.org/2000/svg";
 
 const place = (select, arrow) => {

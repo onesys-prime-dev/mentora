@@ -7,11 +7,13 @@ namespace App\Services\Courses\Grades;
 use App\Models\Assessments\GradebookRecordModel;
 use App\Models\Assessments\GradeOverrideRequestModel;
 use App\Models\Assignments\InstructorAssignmentModel;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
+use App\Services\Auth\RolesHeld;
 use App\Services\Auth\RolePermissions;
 use App\Services\Courses\ChairpersonAccessService;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Notifications\NotificationService;
+use App\Services\Parents\InstructorChild;
 use App\Services\Subscriptions\PlanLimits;
 use CodeIgniter\Shield\Entities\User;
 
@@ -56,9 +58,9 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string, request?: array<string, mixed>}
      */
-    public function request(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason): array
+    public function request(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason, ?string $asRole = null): array
     {
-        $role = $this->requesterRole($user, $offeringId);
+        $role = $this->requesterRole($user, $offeringId, $asRole);
 
         if ($role === null) {
             return $this->refused('You cannot request an override in this course.');
@@ -85,7 +87,7 @@ class GradeOverrideRequestService
         }
 
         $context = $this->context($offeringId);
-        $status  = OverrideRequestChain::first((int) $user->id, $role, $this->chairIds((int) $context['department_id']), $this->deanId((int) $context['college_id']));
+        $status  = OverrideRequestChain::first($role, $this->chairIds((int) $context['department_id']), $this->deanId((int) $context['college_id']));
 
         try {
             $id = (int) $this->requests->insert([
@@ -97,6 +99,7 @@ class GradeOverrideRequestService
                 'reason'                => trim($reason),
                 'requested_by'          => (int) $user->id,
                 'requester_role'        => $role,
+                'requester_is_parent'   => (int) InstructorChild::isParentOf((int) $user->id, $studentId),
                 'status'                => $status,
                 'open_marker'           => 1,
             ], true);
@@ -108,7 +111,7 @@ class GradeOverrideRequestService
         $this->audit('grade.override_requested', $user, $id, $context, null, ['status' => $status, 'requested_percentage' => $percentage, 'student_id' => $studentId]);
 
         if ($status === OverrideRequestChain::AWAITING_CHAIR) {
-            foreach (array_diff($this->chairIds((int) $context['department_id']), [(int) $user->id]) as $chairId) {
+            foreach ($this->chairIds((int) $context['department_id']) as $chairId) {
                 $this->tell($chairId, "grade-override:{$id}:chair", 'Grade override to endorse', $this->label($context) . ': a final-grade override is waiting for you.', (int) $context['institution_id'], site_url('chairperson/override-requests'));
             }
         }
@@ -117,7 +120,7 @@ class GradeOverrideRequestService
 
         return [
             'success' => true,
-            'message' => 'Request sent. The grade stays as it is until it is approved.' . $this->whyItWaits($id, $status, $context, $user),
+            'message' => 'Request sent. The grade stays as it is until it is approved.' . $this->whyItWaits($status, $context),
             'request' => $this->present($this->requests->find($id)),
         ];
     }
@@ -154,7 +157,7 @@ class GradeOverrideRequestService
         }
 
         $context = $this->context($offeringId);
-        $status  = OverrideRequestChain::first((int) $user->id, (string) $row['requester_role'], $this->chairIds((int) $context['department_id']), $this->deanId((int) $context['college_id']));
+        $status  = OverrideRequestChain::first((string) $row['requester_role'], $this->chairIds((int) $context['department_id']), $this->deanId((int) $context['college_id']));
 
         $this->requests->update($requestId, [
             'requested_percentage' => $percentage,
@@ -168,14 +171,14 @@ class GradeOverrideRequestService
         $this->audit('grade.override_resubmitted', $user, $requestId, $context, ['requested_percentage' => $row['requested_percentage']], ['status' => $status, 'requested_percentage' => $percentage]);
 
         if ($status === OverrideRequestChain::AWAITING_CHAIR) {
-            foreach (array_diff($this->chairIds((int) $context['department_id']), [(int) $user->id]) as $chairId) {
+            foreach ($this->chairIds((int) $context['department_id']) as $chairId) {
                 $this->tell($chairId, "grade-override:{$requestId}:chair:" . date('YmdHis'), 'Grade override to endorse', $this->label($context) . ': a request you sent back was edited and sent again.', (int) $context['institution_id'], site_url('chairperson/override-requests'));
             }
         }
 
         $this->tellDeanIfWaiting($requestId, $status, $context, 'resubmitted:' . date('YmdHis'));
 
-        return ['success' => true, 'message' => 'Request sent again.' . $this->whyItWaits($requestId, $status, $context, $user), 'request' => $this->present($this->requests->find($requestId))];
+        return ['success' => true, 'message' => 'Request sent again.' . $this->whyItWaits($status, $context), 'request' => $this->present($this->requests->find($requestId))];
     }
 
     /**
@@ -218,23 +221,24 @@ class GradeOverrideRequestService
         }
 
         $context = $this->context((int) $row['offering_id']);
-        $status  = OverrideRequestChain::afterChair((int) $row['requested_by'], $this->deanId((int) $context['college_id']));
+        $status  = OverrideRequestChain::afterChair($this->deanId((int) $context['college_id']));
+        $self    = $this->isOwn($row, $chair);
 
         $moved = $this->moveOn($requestId, OverrideRequestChain::AWAITING_CHAIR, [
             'status'          => $status,
             'endorsed_by'     => (int) $chair->id,
             'endorsed_at'     => date('Y-m-d H:i:s'),
             'endorse_comment' => trim($comment) !== '' ? trim($comment) : null,
+            'endorsed_self'   => (int) $self,
         ]);
 
         if (! $moved) {
             return $this->refused(self::JUST_ACTED_ON);
         }
 
-        $this->audit('grade.override_endorsed', $chair, $requestId, $context, ['status' => $row['status']], ['status' => $status, 'comment' => trim($comment)]);
+        $this->audit('grade.override_endorsed', $chair, $requestId, $context, ['status' => $row['status']], ['status' => $status, 'comment' => trim($comment)] + $this->selfReviewed($self));
 
-        $this->tell(
-            (int) $row['requested_by'],
+        $this->tellRequester($row, $chair,
             "grade-override:{$requestId}:endorsed",
             'Override request endorsed',
             $this->label($context) . ': the chairperson endorsed your request. It now waits for ' . OverrideRequestChain::waitingFor($status) . '.',
@@ -277,10 +281,9 @@ class GradeOverrideRequestService
             return $this->refused(self::JUST_ACTED_ON);
         }
 
-        $this->audit('grade.override_returned', $chair, $requestId, $context, ['status' => $row['status']], ['status' => OverrideRequestChain::RETURNED, 'comment' => trim($comment)]);
+        $this->audit('grade.override_returned', $chair, $requestId, $context, ['status' => $row['status']], ['status' => OverrideRequestChain::RETURNED, 'comment' => trim($comment)] + $this->selfReviewed($this->isOwn($row, $chair)));
 
-        $this->tell(
-            (int) $row['requested_by'],
+        $this->tellRequester($row, $chair,
             "grade-override:{$requestId}:returned",
             'Override request sent back',
             $this->label($context) . ': the chairperson sent your request back: ' . trim($comment),
@@ -310,7 +313,7 @@ class GradeOverrideRequestService
 
         $builder = db_connect()->table('grade_override_requests r')
             ->select([
-                'r.*', 'c.course_code', 'c.course_title', 'co.section_code', 'sd.id AS department_id',
+                'r.*', 'c.course_code', 'c.course_title', 'co.section_code', 'sd.id AS department_id', 'sd.college_id',
                 "CONCAT(sp.first_name, ' ', sp.last_name) AS student_name",
                 "CONCAT(rp.first_name, ' ', rp.last_name) AS requester_name",
             ], false)
@@ -323,7 +326,8 @@ class GradeOverrideRequestService
             ->whereIn('sd.id', $departments);
 
         if ($view !== 'all') {
-            $builder->where('r.status', OverrideRequestChain::AWAITING_CHAIR)->where('r.requested_by !=', (int) $chair->id);
+            // Their own requests too: they endorse them as self-reviewed (D32).
+            $builder->where('r.status', OverrideRequestChain::AWAITING_CHAIR);
         }
 
         return $builder->orderBy('r.created_at', 'DESC')->orderBy('r.id', 'DESC')->limit(200)->get()->getResultArray();
@@ -342,9 +346,9 @@ class GradeOverrideRequestService
     /**
      * Who a new request from this person would go to, in words, for the dialog that sends it.
      */
-    public function routeText(User $user, int $offeringId): string
+    public function routeText(User $user, int $offeringId, ?string $asRole = null): string
     {
-        $role    = $this->requesterRole($user, $offeringId) ?? 'instructor';
+        $role    = $this->requesterRole($user, $offeringId, $asRole) ?? 'instructor';
         $context = $this->context($offeringId);
 
         if ($context === null) {
@@ -352,13 +356,13 @@ class GradeOverrideRequestService
         }
 
         $chairs = $this->chairIds((int) $context['department_id']);
-        $first  = OverrideRequestChain::first((int) $user->id, $role, $chairs, $this->deanId((int) $context['college_id']));
+        $first  = OverrideRequestChain::first($role, $chairs, $this->deanId((int) $context['college_id']));
         $steps  = [];
 
         if ($first === OverrideRequestChain::AWAITING_CHAIR) {
-            $names = array_column(db_connect()->table('user_profiles')->select("CONCAT(first_name, ' ', last_name) AS name", false)->whereIn('user_id', array_diff($chairs, [(int) $user->id]))->get()->getResultArray(), 'name');
+            $names = array_column(db_connect()->table('user_profiles')->select("CONCAT(first_name, ' ', last_name) AS name", false)->whereIn('user_id', $chairs)->get()->getResultArray(), 'name');
             $steps[] = 'the chairperson' . ($names === [] ? '' : ' (' . implode(', ', $names) . ')') . ' to endorse';
-            $first   = OverrideRequestChain::afterChair((int) $user->id, $this->deanId((int) $context['college_id']));
+            $first   = OverrideRequestChain::afterChair($this->deanId((int) $context['college_id']));
         }
 
         $steps[] = OverrideRequestChain::waitingFor($first) . ' to decide';
@@ -403,15 +407,15 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string}
      */
-    public function approve(User $dean, int $requestId, string $comment = ''): array
+    public function approve(User $dean, int $requestId, string $comment = '', ?string $asRole = null): array
     {
-        $row = $this->decidable($dean, $requestId);
+        $row = $this->decidable($dean, $requestId, $asRole);
 
         if ($row === null) {
             return $this->refused('That request is not waiting for you.');
         }
 
-        if (! $this->claim($requestId, OverrideRequestChain::APPROVED, $dean, $comment, (string) $row['status'])) {
+        if (! $this->claim($requestId, OverrideRequestChain::APPROVED, $dean, $comment, (string) $row['status'], $this->isOwn($row, $dean))) {
             return $this->refused('That request was just decided or withdrawn.');
         }
 
@@ -420,13 +424,14 @@ class GradeOverrideRequestService
             (int) $row['offering_id'],
             (int) $row['student_id'],
             $row['requested_percentage'] === null ? null : (float) $row['requested_percentage'],
-            (string) $row['reason']
+            (string) $row['reason'],
+            (bool) $row['requester_is_parent']
         );
 
         if (! $applied['success']) {
             // Nothing changed: the request goes back to waiting for whoever it waited for.
             $this->requests->update($requestId, [
-                'status' => (string) $row['status'], 'open_marker' => 1, 'decided_by' => null, 'decided_at' => null, 'decision_reason' => null,
+                'status' => (string) $row['status'], 'open_marker' => 1, 'decided_by' => null, 'decided_at' => null, 'decision_reason' => null, 'decided_self' => 0,
             ]);
 
             return $this->refused('The grade could not be changed: ' . $applied['message']);
@@ -438,10 +443,9 @@ class GradeOverrideRequestService
             'status' => OverrideRequestChain::APPROVED, 'requested_percentage' => $row['requested_percentage'], 'student_id' => (int) $row['student_id'], 'comment' => trim($comment),
             // A change to grades the dean had already signed off: recorded as such, for what is handed to the SIS.
             'after_signoff' => (new GradeSignoffService())->isSignedOff((int) $row['offering_id']),
-        ]);
+        ] + $this->selfReviewed($this->isOwn($row, $dean)));
 
-        $this->tell(
-            (int) $row['requested_by'],
+        $this->tellRequester($row, $dean,
             "grade-override:{$requestId}:approved",
             'Override request approved',
             $this->label($context) . ': the ' . $this->deciderName($row) . ' approved your request' . ($row['requested_percentage'] === null ? ': the override was removed.' : ': the final grade is now ' . rtrim(rtrim(number_format((float) $row['requested_percentage'], 2), '0'), '.') . '%.'),
@@ -457,28 +461,27 @@ class GradeOverrideRequestService
      *
      * @return array{success: bool, message: string}
      */
-    public function reject(User $dean, int $requestId, string $reason): array
+    public function reject(User $dean, int $requestId, string $reason, ?string $asRole = null): array
     {
         if (trim($reason) === '') {
             return $this->refused('Say why, so the requester knows what happened.');
         }
 
-        $row = $this->decidable($dean, $requestId);
+        $row = $this->decidable($dean, $requestId, $asRole);
 
         if ($row === null) {
             return $this->refused('That request is not waiting for you.');
         }
 
-        if (! $this->claim($requestId, OverrideRequestChain::REJECTED, $dean, $reason, (string) $row['status'])) {
+        if (! $this->claim($requestId, OverrideRequestChain::REJECTED, $dean, $reason, (string) $row['status'], $this->isOwn($row, $dean))) {
             return $this->refused('That request was just decided or withdrawn.');
         }
 
         $context = $this->context((int) $row['offering_id']) ?? [];
 
-        $this->audit('grade.override_rejected', $dean, $requestId, $context, ['status' => $row['status']], ['status' => OverrideRequestChain::REJECTED, 'reason' => trim($reason)]);
+        $this->audit('grade.override_rejected', $dean, $requestId, $context, ['status' => $row['status']], ['status' => OverrideRequestChain::REJECTED, 'reason' => trim($reason)] + $this->selfReviewed($this->isOwn($row, $dean)));
 
-        $this->tell(
-            (int) $row['requested_by'],
+        $this->tellRequester($row, $dean,
             "grade-override:{$requestId}:rejected",
             'Override request rejected',
             $this->label($context) . ': the ' . $this->deciderName($row) . ' rejected your request: ' . trim($reason),
@@ -491,7 +494,7 @@ class GradeOverrideRequestService
 
     /**
      * Sends the requests of a college that are past the chairperson to whoever is next now: the dean,
-     * or the institution's administrator when the college has no dean (or the dean asked themselves).
+     * or the institution's administrator when the college has no dean.
      * Run when a dean is assigned or a deanship ends, so a request is never left waiting for someone who
      * is gone: it moves up one level, and moves back when a new dean arrives. Idempotent.
      *
@@ -503,9 +506,9 @@ class GradeOverrideRequestService
         $moved  = 0;
 
         foreach ($this->pastTheChair($collegeId) as $row) {
-            $next = OverrideRequestChain::afterChair((int) $row['requested_by'], $deanId);
+            $next = OverrideRequestChain::afterChair($deanId);
 
-            if ($next === $row['status']) {
+            if ($next === $row['status'] || $this->intoOwnStepUnmoved($row, $next, $deanId)) {
                 continue;
             }
 
@@ -540,15 +543,18 @@ class GradeOverrideRequestService
     }
 
     /**
-     * Moves on the requests of a department still waiting for a chairperson when no chairperson may endorse
-     * them any more: the chair left with nobody after them, or the new chair is the one who asked. They go where
-     * the chain sends a request with no chairperson to endorse it (16.0c). Run when a chair is assigned or removed.
+     * Moves on the requests of a department still waiting for a chairperson when the department has none any
+     * more: the chair left with nobody after them. They go where the chain sends a request with no chairperson to
+     * endorse it (16.0c). A new chair who asked takes their own, as self-reviewed (D32). Run when a chair is
+     * assigned or removed.
      *
      * @return int how many requests moved
      */
     public function retargetChairStep(int $departmentId): int
     {
-        $chairs = $this->chairIds($departmentId);
+        if ($this->chairIds($departmentId) !== []) {
+            return 0;
+        }
 
         $rows = db_connect()->table('grade_override_requests r')
             ->select(['r.id', 'r.offering_id', 'r.requested_by', 'r.status', 'sd.college_id'])
@@ -562,11 +568,13 @@ class GradeOverrideRequestService
         $moved = 0;
 
         foreach ($rows as $row) {
-            if (array_diff($chairs, [(int) $row['requested_by']]) !== []) {
-                continue;
-            }
+            $deanId = $this->deanId((int) $row['college_id']);
+            $next   = OverrideRequestChain::afterChair($deanId);
 
-            $next = OverrideRequestChain::afterChair((int) $row['requested_by'], $this->deanId((int) $row['college_id']));
+            // It must leave the chair step; not into its requester's own (R21), so on to the administrators, where the D33 tool finds it.
+            if ($this->intoOwnStepUnmoved($row, $next, $deanId)) {
+                $next = OverrideRequestChain::AWAITING_INSTITUTION;
+            }
 
             if (! $this->moveOn((int) $row['id'], OverrideRequestChain::AWAITING_CHAIR, ['status' => $next])) {
                 continue;
@@ -577,6 +585,18 @@ class GradeOverrideRequestService
         }
 
         return $moved;
+    }
+
+    /**
+     * R21: a system re-route never moves a request into its requester's own step (the dean step when the requester is
+     * that dean). Only the approved, reversible D33 tool does that, so it is allowed once that tool's move row exists.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function intoOwnStepUnmoved(array $row, string $next, ?int $deanId): bool
+    {
+        return $next === OverrideRequestChain::AWAITING_DEAN && $deanId === (int) $row['requested_by']
+            && db_connect()->table('override_request_moves')->where(['request_id' => (int) $row['id'], 'reverted_at' => null])->countAllResults() === 0;
     }
 
     /**
@@ -625,8 +645,7 @@ class GradeOverrideRequestService
 
     /**
      * The requests of the dean's college: what waits for them (oldest first), or what was decided
-     * (newest first). A dean's own request never waits for them (the chain sends it to the
-     * administrator).
+     * (newest first). Their own requests too: they decide them as self-reviewed (D32).
      *
      * @return list<array<string, mixed>>
      */
@@ -638,12 +657,12 @@ class GradeOverrideRequestService
             return [];
         }
 
-        return $this->listIn([(int) $college['college_id']], OverrideRequestChain::AWAITING_DEAN, $dean, $filters);
+        return $this->listIn([(int) $college['college_id']], OverrideRequestChain::AWAITING_DEAN, $filters);
     }
 
     /**
      * The requests the institution's administrator decides (1.1): those of its colleges waiting for the
-     * institution (oldest first), or the ones decided at that step (newest first). Never their own.
+     * institution (oldest first), or the ones decided at that step (newest first). Their own too (D6).
      *
      * @return list<array<string, mixed>>
      */
@@ -651,7 +670,7 @@ class GradeOverrideRequestService
     {
         $colleges = $this->collegesOfAdministrator($admin);
 
-        return $colleges === [] ? [] : $this->listIn($colleges, OverrideRequestChain::AWAITING_INSTITUTION, $admin, $filters);
+        return $colleges === [] ? [] : $this->listIn($colleges, OverrideRequestChain::AWAITING_INSTITUTION, $filters);
     }
 
     /**
@@ -691,14 +710,14 @@ class GradeOverrideRequestService
     }
 
     /**
-     * Requests of these colleges: what waits at this step for the viewer (never their own), or, for the
+     * Requests of these colleges: what waits at this step (the viewer's own included, D32), or, for the
      * "decided" view, those decided by someone deciding at this step (the dean, or an administrator).
      *
      * @param list<int> $collegeIds
      *
      * @return list<array<string, mixed>>
      */
-    private function listIn(array $collegeIds, string $waiting, User $viewer, OverrideApprovalFilters $filters): array
+    private function listIn(array $collegeIds, string $waiting, OverrideApprovalFilters $filters): array
     {
         $builder = db_connect()->table('grade_override_requests r')
             ->select([
@@ -726,7 +745,7 @@ class GradeOverrideRequestService
                 $builder->where("r.decided_by IN (SELECT user_id FROM auth_groups_users WHERE `group` = 'institutional_admin')", null, false);
             }
         } else {
-            $builder->where('r.status', $waiting)->where('r.requested_by !=', (int) $viewer->id);
+            $builder->where('r.status', $waiting);
         }
 
         if ($filters->programId !== null) {
@@ -810,19 +829,20 @@ class GradeOverrideRequestService
     }
 
     /**
-     * The request, if it waits for this person and they may decide it, never their own (1.5): the dean of its
-     * college for one waiting for the dean, an administrator of its institution for one waiting for the
-     * institution (1.1); either acting as that role and holding grades.approve (7.2, 7.3).
+     * The request, if it waits for this person and they may decide it, their own included (D6, flagged
+     * self-reviewed): the dean of its college for one waiting for the dean, an administrator of its institution
+     * for one waiting for the institution (1.1); either acting as a role they hold and holding grades.approve
+     * (7.2, 7.3). An explicit $asRole is checked against the roles held, so it cannot be borrowed.
      */
-    private function decidable(User $decider, int $requestId): ?array
+    private function decidable(User $decider, int $requestId, ?string $asRole): ?array
     {
-        $row = $this->requests->find($requestId);
+        $row  = $this->requests->find($requestId);
+        $role = $asRole ?? ActingRole::current($decider, false);
 
-        if ($row === null || (int) $row['requested_by'] === (int) $decider->id) {
+        if ($row === null || $role === null || ! RolesHeld::holds($decider, $role)) {
             return null;
         }
 
-        $role        = (new ActiveRoleService())->resolve($decider);
         $permissions = new RolePermissions();
 
         if ($row['status'] === OverrideRequestChain::AWAITING_DEAN) {
@@ -851,24 +871,18 @@ class GradeOverrideRequestService
 
     /**
      * Why a request that waits for the institution's administrators may wait a while, or '' when someone can
-     * decide it: the only administrator who could is the requester (1.6), or nobody holds the permission (7.3).
+     * decide it (the requester included, D6): nobody holds the permission (7.3).
      *
      * @param array<string, mixed> $context
      */
-    private function whyItWaits(int $requestId, string $status, array $context, User $requester): string
+    private function whyItWaits(string $status, array $context): string
     {
         if ($status !== OverrideRequestChain::AWAITING_INSTITUTION) {
             return '';
         }
 
-        $institution = (int) $context['institution_id'];
-
-        if (GradeAuthority::institutionAdmins($institution, 'grades.approve', [(int) $requester->id]) !== []) {
-            return '';
-        }
-
-        return GradeAuthority::institutionAdmins($institution, 'grades.approve') !== []
-            ? " This needs another administrator: you can't decide your own request."
+        return GradeAuthority::institutionAdmins((int) $context['institution_id'], 'grades.approve') !== []
+            ? ''
             : ' Nobody in your institution can decide this yet. An administrator needs the permission to approve overrides.';
     }
 
@@ -876,7 +890,7 @@ class GradeOverrideRequestService
      * Closes a request that is still waiting for the dean, in one step, so two decisions (or a decision
      * and a withdrawal) cannot both win. False when it was no longer waiting.
      */
-    private function claim(int $requestId, string $status, User $dean, string $reason, string $waiting): bool
+    private function claim(int $requestId, string $status, User $dean, string $reason, string $waiting, bool $self): bool
     {
         $db = db_connect();
 
@@ -888,6 +902,7 @@ class GradeOverrideRequestService
                 'decided_by'      => (int) $dean->id,
                 'decided_at'      => date('Y-m-d H:i:s'),
                 'decision_reason' => trim($reason) !== '' ? trim($reason) : null,
+                'decided_self'    => (int) $self,
                 'updated_at'      => date('Y-m-d H:i:s'),
             ]);
 
@@ -914,11 +929,9 @@ class GradeOverrideRequestService
     /** @param array<string, mixed> $context */
     private function tellDeanIfWaiting(int $requestId, string $status, array $context, string $arrival): void
     {
-        // Every administrator who may decide it is told; the first decision wins (1.4).
+        // Every administrator who may decide it is told, the requester included (D6); the first decision wins (1.4).
         if ($status === OverrideRequestChain::AWAITING_INSTITUTION) {
-            $requester = (int) ($this->requests->find($requestId)['requested_by'] ?? 0);
-
-            foreach (GradeAuthority::institutionAdmins((int) $context['institution_id'], 'grades.approve', [$requester]) as $adminId) {
+            foreach (GradeAuthority::institutionAdmins((int) $context['institution_id'], 'grades.approve') as $adminId) {
                 $this->tell($adminId, "grade-override:{$requestId}:institution:{$arrival}", 'Grade override to decide', $this->label($context) . ': a final-grade override is waiting for your decision.', (int) $context['institution_id'], site_url('institution/approvals'));
             }
 
@@ -945,9 +958,10 @@ class GradeOverrideRequestService
     */
 
     /** 'instructor' or 'chairperson': what this person is acting as in this course, or null when neither. */
-    private function requesterRole(User $user, int $offeringId): ?string
+    private function requesterRole(User $user, int $offeringId, ?string $asRole = null): ?string
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        $context = service('courseContext');
+        $role    = $asRole ?? ($context->offeringId() === $offeringId ? $context->role() : null) ?? ActingRole::current($user, false);
 
         if ($role === 'instructor' && (new InstructorAssignmentModel())->retrieveInstructorCourseOffering((int) $user->id, $offeringId) !== null) {
             return 'instructor';
@@ -974,20 +988,32 @@ class GradeOverrideRequestService
         return $row !== null && (int) $row['offering_id'] === $offeringId && (int) $row['requested_by'] === (int) $user->id ? $row : null;
     }
 
-    /** The request, if it waits for this chairperson: in a department they chair, not their own. */
+    /** The request, if it waits for this chairperson: in a department they chair, their own included (D32, self-reviewed). */
     private function actionable(User $chair, int $requestId): ?array
     {
         $row = $this->requestRow($requestId);
 
-        if ($row === null || $row['status'] !== OverrideRequestChain::AWAITING_CHAIR || (int) $row['requested_by'] === (int) $chair->id) {
+        if ($row === null || $row['status'] !== OverrideRequestChain::AWAITING_CHAIR) {
             return null;
         }
 
-        if ((new ActiveRoleService())->resolve($chair) !== 'chairperson' || ! (new ChairpersonAccessService())->canAccess($chair, (int) $row['offering_id'])) {
+        if (! RolesHeld::holds($chair, 'chairperson') || ! (new ChairpersonAccessService())->canAccess($chair, (int) $row['offering_id'])) {
             return null;
         }
 
         return $row;
+    }
+
+    /** Is this person the one who asked? Acting on it is then self-reviewed (D6). */
+    private function isOwn(array $row, User $user): bool
+    {
+        return (int) $row['requested_by'] === (int) $user->id;
+    }
+
+    /** @return array{self_reviewed?: true} what the audit entry adds for a self-reviewed step */
+    private function selfReviewed(bool $self): array
+    {
+        return $self ? ['self_reviewed' => true] : [];
     }
 
     /** @return array<string, mixed>|null */
@@ -1066,6 +1092,14 @@ class GradeOverrideRequestService
         $prefix = $row['requester_role'] === 'chairperson' ? 'chairperson' : 'instructor';
 
         return site_url("{$prefix}/courses/{$row['offering_id']}/" . url_title((string) ($context['course_title'] ?? ''), '-', true) . '/grades');
+    }
+
+    /** Tells the requester what happened to their request, unless they did it themselves (self-review). */
+    private function tellRequester(array $row, User $actor, string $key, string $title, string $body, int $institutionId, string $link): void
+    {
+        if (! $this->isOwn($row, $actor)) {
+            $this->tell((int) $row['requested_by'], $key, $title, $body, $institutionId, $link);
+        }
     }
 
     private function tell(int $userId, string $key, string $title, string $body, int $institutionId, string $link): void

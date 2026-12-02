@@ -24,7 +24,7 @@
         'title'       => 'Roles and permissions',
         'icon'        => 'lock',
         'description' => 'What each role may do in your institution. A box you have not changed follows the platform\'s setting. Changes apply on the next click and need your password; every role keeps at least one permission.',
-        'backUrl'     => site_url('institution/dashboard'),
+        'backUrl'     => site_url('/'),
         'backLabel'   => 'Back to home',
     ], ['saveData' => false]) ?>
 

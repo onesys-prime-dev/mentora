@@ -6,6 +6,7 @@ use App\Services\Courses\FollowUpService;
 use CodeIgniter\Shield\Entities\User;
 use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
+use Tests\Support\MovedPage;
 use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
@@ -18,6 +19,8 @@ use Tests\Support\RouteTestCase;
  */
 final class FollowUpsPageTest extends RouteTestCase
 {
+    use MovedPage;
+
     private int $institution;
     private int $college;
     private int $department;
@@ -50,7 +53,13 @@ final class FollowUpsPageTest extends RouteTestCase
     private function page(User $as, string $uri): string
     {
         $this->loggedInAs($as);
-        $response = $this->call('get', $uri)->response();
+
+        // The role pages moved to a tab of the one Follow-ups page (D31): follow the 301 as a browser would.
+        if (preg_match('#^(dean|chairperson|instructor)/follow-ups#', $uri) === 1) {
+            $response = $this->getMoved($uri, 'follow-ups')->response();
+        } else {
+            $response = $this->call('get', $uri)->response();
+        }
 
         $this->assertSame(200, $response->getStatusCode(), $uri);
 
@@ -124,7 +133,7 @@ final class FollowUpsPageTest extends RouteTestCase
 
         $body = $this->page($this->teacher, 'instructor/follow-ups');
 
-        $this->assertStringContainsString('Requests', $body);
+        $this->assertMatchesRegularExpression('#<h1[^>]*>.*?Follow-ups\s*</h1>#s', $body, 'the page is named Follow-ups (D31)');
         $this->assertStringContainsString('Grading is late', $body);
         $this->assertStringNotContainsString('New follow-up', $body);
         $this->assertStringNotContainsString('Pass on to an instructor', $body);
@@ -287,13 +296,59 @@ final class FollowUpsPageTest extends RouteTestCase
 
     public function testTheAppsMenuHasTheTileForEachRole(): void
     {
-        $this->assertStringContainsString('dean/follow-ups', html_entity_decode($this->page($this->dean, 'dean/dashboard')));
-        $this->assertStringContainsString('chairperson/follow-ups', html_entity_decode($this->page($this->chair, 'chairperson/dashboard')));
-        $this->assertStringContainsString('instructor/follow-ups', html_entity_decode($this->page($this->teacher, 'instructor/dashboard')));
+        // Each role's tile opens its tab of the one Follow-ups page (D31).
+        $this->assertStringContainsString(site_url('follow-ups?tab=dean'), html_entity_decode($this->page($this->dean, '/')));
+        $this->assertStringContainsString(site_url('follow-ups?tab=chairperson'), html_entity_decode($this->page($this->chair, '/')));
+        $this->assertStringContainsString(site_url('follow-ups?tab=instructor'), html_entity_decode($this->page($this->teacher, '/')));
     }
 
     public function testTheSignOffAndMonitorPagesLinkAnAttentionItemToANewFollowUp(): void
     {
-        $this->assertStringContainsString('data-follow-up-link', $this->page($this->dean, 'dean/signoff'));
+        $this->assertStringContainsString('data-follow-up-link', $this->page($this->dean, 'signoff?tab=college'));
+    }
+
+    public function testThePageHasOneHeadingAnEmptyStateAndNoRawHexColours(): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/(?:text|bg|border|ring)-\[#/', file_get_contents(APPPATH . 'Views/pages/follow-ups/index.php'));
+
+        $body = $this->page($this->teacher, 'follow-ups');
+
+        $this->assertSame(1, substr_count($body, '<h1'));
+        $this->assertStringContainsString('Nothing is waiting for you', $body);
+    }
+
+    public function testALoadFailureRendersTheErrorState(): void
+    {
+        $this->loggedInAs($this->teacher);
+        $level = ob_get_level();
+        $html  = view('pages/follow-ups/index', [
+            'title' => 'Follow-ups', 'page' => 'follow-ups', 'previousPage' => 'dashboard', 'user' => $this->teacher,
+            'blocks' => [], 'area' => 'instructor', 'blocked' => null, 'boxes' => ['received'], 'box' => 'received', 'status' => 'open',
+            'received' => 0, 'offerings' => [], 'recipients' => [], 'prefill' => null, 'passTo' => [], 'canSend' => false, 'loadError' => true,
+        ]);
+
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+
+        $this->assertStringContainsString('role="alert"', $html);
+        $this->assertStringContainsString('We could not load the requests', $html);
+        $this->assertStringContainsString('Try again', $html);
+        $this->assertStringContainsString('<h1', $html);
+    }
+
+    public function testRoleTabsAppearOnlyForTwoSendingRolesAndCarryTheirOpenCounts(): void
+    {
+        $this->assertStringNotContainsString('As instructor', $this->page($this->teacher, 'follow-ups'), 'one role, no tabs');
+
+        $this->chair->addGroup('instructor');
+        CourseFactory::assignInstructor(DeanFactory::offering(DeanFactory::program(DeanFactory::department($this->college, 'G'), 'G'), DeanFactory::term($this->institution, 'Second'), 'MA101'), $this->chair);
+        $result = (new FollowUpService())->send($this->dean, ['offering_id' => $this->offering, 'recipient_id' => $this->chair->id, 'title' => 'For the chair', 'message' => 'Please look.'], 'dean');
+        $this->assertTrue($result['success'], $result['message']);
+
+        $body = $this->page($this->chair, 'follow-ups');
+
+        $this->assertStringContainsString('As instructor', $body);
+        $this->assertMatchesRegularExpression('#As chairperson\s*<span[^>]*>1<span class="sr-only"> open</span>#', $body);
     }
 }

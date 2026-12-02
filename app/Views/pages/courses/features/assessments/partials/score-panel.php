@@ -4,7 +4,7 @@
 $panelClass ??= 'w-1/5';
 $scoreBoxClass ??= 'aspect-square';
 
-$userRole = \App\Services\Courses\CourseViewer::seesInstructorView($user) ? 'instructor' : esc($user->getGroups()[0] ?? '');
+$userRole = \App\Services\Courses\CourseViewer::seesInstructorView($user) ? 'instructor' : esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $isInstructor = $userRole === 'instructor';
 

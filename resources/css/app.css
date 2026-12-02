@@ -18,6 +18,36 @@
     --color-brand-tint: #F2F7FF;
     --color-accent: #2E7D4F;
 
+    /* Status colours: the text/icon colour, and its soft background (-tint). Dark values: html[data-theme="dark"] below. */
+    --color-warn: #946200;
+    --color-warn-tint: #FFF1D6;
+    --color-danger: #C33939;
+    --color-danger-tint: #FDEDEC;
+    --color-success: #2B7549;
+    --color-success-tint: #E8F5EC;
+    --color-neutral: #646464;
+    --color-neutral-tint: #F1F1F1;
+
+    /* Role colours (D28): the role chips of the Calendar and the Schedule, and the edge of each role's events. */
+    --color-role-instructor: #2B7549;
+    --color-role-instructor-tint: #E8F3EC;
+    --color-role-student: #6B3FA0;
+    --color-role-student-tint: #F1EAFB;
+    --color-role-chairperson: #0040A6;
+    --color-role-chairperson-tint: #F2F7FF;
+    --color-role-parent: #946200;
+    --color-role-parent-tint: #FFF4D6;
+    /* The home's profile card names every role (H14): the dean and the administrator have theirs too. */
+    --color-role-dean: #9A3412;
+    --color-role-dean-tint: #FDEEE6;
+    --color-role-admin: #4A5468;
+    --color-role-admin-tint: #EEF0F4;
+    /* More than one child: the parent's amber, then these, in the order of the chips. */
+    --color-role-child-b: #0E7490;
+    --color-role-child-b-tint: #E3F4F8;
+    --color-role-child-c: #B02A6B;
+    --color-role-child-c-tint: #FBE9F2;
+
     --font-sans:
         "Poppins",
         system-ui,
@@ -369,6 +399,36 @@ html:has(.spa-transitioning)::view-transition-new(root) {
 
 @layer components {
     /*
+     * A home card's header is a link to the card's page (Phase 10): the title is the link, and its ::after stretches
+     * over the whole bar (.card-head is the positioned box). A control in the bar that goes elsewhere (a button, a
+     * different link) sits above it with `relative z-10`. One link, no nested interactive content.
+     */
+    .card-head {
+        position: relative;
+    }
+
+    .card-head-link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transition: background-color 150ms;
+    }
+
+    .card-head-link:hover::after {
+        background-color: color-mix(in srgb, currentColor 6%, transparent);
+    }
+
+    .card-head-link:focus-visible {
+        outline: none;
+    }
+
+    .card-head-link:focus-visible::after {
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand) 55%, transparent);
+    }
+}
+
+@layer components {
+    /*
      * Action bars that stay in view while a long page scrolls (course pages scroll inside their card
      * from lg up; below that the course banner is pinned, so the bars stay in the flow).
      * The negative margin and the matching padding cancel out, so the bar sits where it always did
@@ -529,6 +589,32 @@ html[data-theme="dark"] {
     --dk-brand: #8ab4ff;
     --dk-brand-strong: #b5cfff;
     --dk-brand-tint: #1b2740;
+
+    --color-warn: #f0b84d;
+    --color-warn-tint: #3a2c0e;
+    --color-danger: #ff8a80;
+    --color-danger-tint: #3b1a1d;
+    --color-success: #6fd08f;
+    --color-success-tint: #14301f;
+    --color-neutral: #b8bfcc;
+    --color-neutral-tint: #232a38;
+
+    --color-role-instructor: #6fd08f;
+    --color-role-instructor-tint: #14301f;
+    --color-role-student: #c9a8f5;
+    --color-role-student-tint: #2a2040;
+    --color-role-chairperson: #8ab4ff;
+    --color-role-chairperson-tint: #1b2740;
+    --color-role-parent: #f0b84d;
+    --color-role-parent-tint: #3a2c0e;
+    --color-role-dean: #fdba8c;
+    --color-role-dean-tint: #3a2014;
+    --color-role-admin: #c9cfdb;
+    --color-role-admin-tint: #232a38;
+    --color-role-child-b: #67d4ea;
+    --color-role-child-b-tint: #12303a;
+    --color-role-child-c: #f59ac4;
+    --color-role-child-c-tint: #3a1a2b;
 }
 
 html[data-theme="dark"] body {
@@ -599,6 +685,11 @@ html[data-theme="dark"] .text-gray-600,
 html[data-theme="dark"] .text-gray-500 { color: var(--dk-text-muted); }
 html[data-theme="dark"] .text-gray-400,
 html[data-theme="dark"] .text-gray-300 { color: #8e97aa; }
+/* Grey text hovers, mapped like the greys above so a hover does not go dark on dark (decision 9; DarkHoverTextTest). */
+html[data-theme="dark"] .hover\:text-gray-900:hover,
+html[data-theme="dark"] .hover\:text-gray-800:hover { color: var(--dk-text); }
+html[data-theme="dark"] .hover\:text-gray-700:hover { color: var(--dk-text-soft); }
+html[data-theme="dark"] .hover\:text-gray-600:hover { color: var(--dk-text-muted); }
 html[data-theme="dark"] .text-brand,
 html[data-theme="dark"] .hover\:text-brand:hover { color: var(--dk-brand); }
 /* A row title's brand hover, which the mapped greys above would otherwise outrank (hover devices only, as Tailwind's own). */
@@ -1290,6 +1381,17 @@ html[data-theme="dark"] [data-row-actions-slot] :is([data-destructive], :is(a, b
 
     html[data-theme="dark"] [data-phone-rows] [data-row] > [data-role="secondary"] { color: var(--dk-text-muted); }
 }
+
+/* Vertical scrollers (shared/scroll-fade.js, H13): the side with more to scroll fades out instead of a hard cut. A mask,
+   so it works on any surface in both themes. */
+.scroll-area { --fade-top: 0px; --fade-bottom: 0px; }
+.scroll-area[data-fade-top] { --fade-top: 1.5rem; }
+.scroll-area[data-fade-bottom] { --fade-bottom: 1.5rem; }
+.scroll-area:is([data-fade-top], [data-fade-bottom]) {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+}
+/* A focused scroll region (keyboard) keeps its focus ring whole: no fade while it has focus. */
+.scroll-area:is([data-fade-top], [data-fade-bottom]):focus-visible { mask-image: none; }
 
 /* Grid-table scroller (shared/scroll-x.js). The edge fades are a mask on the scroller, so they work on any
    surface in both themes; with a pinned first column the start edge is the column's own shadow instead. */

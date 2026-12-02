@@ -1,0 +1,80 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:9.5px}
+  .h1{font-size:15px;color:#0040A6;font-weight:600}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .nav{display:flex;gap:4px;align-items:center}
+  .nb{width:18px;height:18px;border-radius:50%;border:1px solid #D1D5DB;display:grid;place-items:center;font-size:9px}
+  .m{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+  .d{border:1px solid #EEF0F4;border-radius:6px;min-height:46px;padding:2px}
+  .dn{font-size:8px;color:#646464}
+  .e{border-radius:4px;padding:1px 3px;margin-top:2px;font-size:7.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t{background:#E8F3EC;color:#2B7549;border-left:2px solid #2B7549}
+  .c{background:#F2F7FF;color:#0040A6;border-left:2px solid #0040A6}
+  .p{background:#FFF4D6;color:#946200;border-left:2px solid #946200}
+  .chips{display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap}
+  .ch{border-radius:99px;padding:2px 9px;font-size:8.5px;font-weight:600;border:1px solid}
+  .ch.t{border-color:#2B7549}.ch.c{border-color:#0040A6}.ch.p{border-color:#946200}
+  .ch.off{background:#fff;color:#9CA3AF;border-color:#E5E7EB}
+  .side{display:grid;grid-template-columns:90px 1fr;gap:8px}
+  .lay{font-size:8.5px}
+  .lay div{display:flex;gap:4px;align-items:center;margin:3px 0}
+  .box{width:9px;height:9px;border-radius:2px}
+  .sel{background:#fff;border:1px solid #D1D5DB;border-radius:8px;padding:2px 7px;font-size:8.5px}
+  .role{font-size:7px;font-weight:600;opacity:.8}
+</style>
+
+<h2>Calendar for someone with several roles</h2>
+<p class="subtitle">D4: one calendar, with a way to filter by role. Persona: dean who teaches, with a child (Ana). Green = teaching, blue = college (dean deadlines, sign-off dates), amber = Ana's deadlines. Every filter is a display choice for this page only and is never remembered as a role. Schedule (the weekly timetable) would follow the same pick.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-chips" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="top"><span class="h1">Calendar</span><span class="nav"><span class="nb">‹</span><b>November 2026</b><span class="nb">›</span></span></div>
+      <div class="chips"><span class="ch t">Teaching</span><span class="ch c">College</span><span class="ch p">Ana</span></div>
+      <div class="m">
+        <div class="d"><span class="dn">Mon 23</span><div class="e c">Sign-off opens</div></div>
+        <div class="d"><span class="dn">Tue 24</span><div class="e t">IT 312 quiz</div><div class="e p">Ana · Science</div></div>
+        <div class="d"><span class="dn">Wed 25</span></div>
+        <div class="d"><span class="dn">Thu 26</span><div class="e t">Midterm grades due</div></div>
+        <div class="d"><span class="dn">Fri 27</span><div class="e c">Chair review</div><div class="e p">Ana · Essay</div></div>
+      </div>
+    </div></div></div>
+    <div class="card-body"><h3>A. Toggle chips above the calendar</h3><p>One chip per role colour; tap to hide or show its events. Colours double as the legend. Compact and works on phones (chips wrap). With one role there are no chips.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-side" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="top"><span class="h1">Calendar</span><span class="nav"><span class="nb">‹</span><b>November 2026</b><span class="nb">›</span></span></div>
+      <div class="side">
+        <div class="lay"><b>Show</b>
+          <div><span class="box" style="background:#2B7549"></span>Teaching</div>
+          <div><span class="box" style="background:#0040A6"></span>College</div>
+          <div><span class="box" style="background:#946200"></span>Ana</div>
+          <b style="display:block;margin-top:6px">Upcoming</b><div>Thu · Midterm grades</div><div>Fri · Chair review</div></div>
+        <div class="m" style="grid-template-columns:repeat(5,1fr)">
+          <div class="d"><span class="dn">Mon</span><div class="e c">Sign-off</div></div>
+          <div class="d"><span class="dn">Tue</span><div class="e t">Quiz</div><div class="e p">Science</div></div>
+          <div class="d"><span class="dn">Wed</span></div>
+          <div class="d"><span class="dn">Thu</span><div class="e t">Grades due</div></div>
+          <div class="d"><span class="dn">Fri</span><div class="e c">Review</div></div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="card-body"><h3>B. Side panel with layers and "Upcoming"</h3><p>Google-Calendar-style checkboxes plus a short upcoming list beside the month. Richest; the side panel collapses into a sheet on phones. More new UI than the page has today.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-labels" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="top"><span class="h1">Calendar</span><span><span class="sel">Show: Everything ▾</span> <span class="nav" style="display:inline-flex"><span class="nb">‹</span><b>Nov 2026</b><span class="nb">›</span></span></span></div>
+      <div class="m">
+        <div class="d"><span class="dn">Mon 23</span><div class="e c"><span class="role">Dean</span> Sign-off opens</div></div>
+        <div class="d"><span class="dn">Tue 24</span><div class="e t"><span class="role">Instr.</span> IT 312 quiz</div><div class="e p"><span class="role">Ana</span> Science</div></div>
+        <div class="d"><span class="dn">Wed 25</span></div>
+        <div class="d"><span class="dn">Thu 26</span><div class="e t"><span class="role">Instr.</span> Grades due</div></div>
+        <div class="d"><span class="dn">Fri 27</span><div class="e c"><span class="role">Dean</span> Chair review</div></div>
+      </div>
+    </div></div></div>
+    <div class="card-body"><h3>C. Everything merged, a "Show" menu, labels on events</h3><p>All events together, each prefixed with its role label (as notifications do, D11); one "Show" menu narrows to one role. Calmest header, but labels eat space in small day cells and on phones.</p></div>
+  </div>
+</div>

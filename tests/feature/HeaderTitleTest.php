@@ -54,7 +54,8 @@ final class HeaderTitleTest extends RouteTestCase
         $this->loggedInAs($student);
         $this->withSession();
 
-        $body = $this->step('GET', 'student/calendar')->response()->getBody();
+        // Every app page names itself now (D31: the Calendar has its <h1> since D28), so a test page without one.
+        $body = view('Tests\Support\Views\pages\headingless', ['title' => 'Calendar', 'page' => 'calendar', 'user' => $student]);
 
         $this->assertStringNotContainsString('<h1', $body);
         $this->assertMatchesRegularExpression('/data-header-title>\s*Calendar\s*</', $body);
@@ -82,7 +83,7 @@ final class HeaderTitleTest extends RouteTestCase
         $this->loggedInAs($student);
         $this->withSession();
 
-        $body = $this->step('GET', 'student/calendar')->response()->getBody();
+        $body = $this->step('GET', 'calendar')->response()->getBody();
 
         $this->assertMatchesRegularExpression('/data-profile-name>\s*Jun Dela Cruz\s*</', $body);
     }

@@ -386,7 +386,7 @@ final class InstitutionOfferingsTest extends RouteTestCase
 
     public function testTheAppsTileAndTheAcademicsTabsReachTheOfferings(): void
     {
-        $dashboard = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $dashboard = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/offerings"[^>]*data-app-tile="offerings"/s', $dashboard));
 

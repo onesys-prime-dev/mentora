@@ -76,3 +76,54 @@ test("TC-PRF-09 On a phone a tap opens the profile", async ({ browser }) => {
 
     await context.close();
 });
+
+// Phase 10: on the home's profile card only the avatar opens the profile, as avatars do elsewhere.
+test("TC-HOME-PROFILE The home profile card's avatar opens your profile", async ({ page }) => {
+    await signInAs(page, accounts.student1, "student");
+
+    const card = page.locator("[data-home-profile]:visible").first();
+    const avatar = card.locator("[data-person-avatar]");
+    // A student's card shows no email (their number and programme instead).
+    await expect(card.locator("[data-home-email]")).toHaveCount(0);
+    // person-card.js attaches on load.
+    await page.waitForLoadState("load");
+
+    // The card itself does nothing: hovering or clicking its text opens nothing.
+    const roles = card.locator("[data-home-roles]");
+    await roles.hover();
+    await page.waitForTimeout(600);
+    await expect(popover(page)).toHaveCount(0);
+    await roles.click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(page.locator("#profile-menu-panel")).toBeHidden();
+
+    await avatar.hover();
+    await expect(popover(page)).toBeVisible();
+    await expect(popover(page)).not.toHaveAttribute("aria-busy", "true");
+
+    await avatar.click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page).locator("[data-person-profile]")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(avatar).toBeFocused();
+
+    const results = await new AxeBuilder({ page }).include("[data-home-profile]").withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(results.violations).toEqual([]);
+});
+
+test("TC-HOME-PROFILE-PHONE On a phone a tap on the home profile card's avatar opens your profile", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await signInAs(page, accounts.student1, "student");
+    await page.waitForLoadState("load");
+
+    // The card sits in the Student tab on a phone.
+    await page.locator('button[data-phone-tab="student"]').tap();
+    await page.locator("[data-home-profile]:visible [data-person-avatar]").first().tap();
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page).locator("[data-person-profile]")).toBeVisible();
+
+    await context.close();
+});

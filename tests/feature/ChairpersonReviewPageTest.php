@@ -194,10 +194,40 @@ final class ChairpersonReviewPageTest extends RouteTestCase
         $this->assertSame(0, db_connect()->table('chairperson_action_reviews')->countAllResults());
     }
 
+    public function testThePageHasOneHeadingAndNoRawHexColours(): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/(?:text|bg|border)-\[#/', file_get_contents(APPPATH . 'Views/pages/dean/chairperson-review.php'));
+
+        $this->action($this->offering);
+
+        $this->assertSame(1, substr_count($this->page(), '<h1'));
+    }
+
+    public function testALoadFailureRendersTheErrorState(): void
+    {
+        $this->loggedInAs($this->dean);
+        $level = ob_get_level();
+        $html  = view('pages/dean/chairperson-review', [
+            'title' => 'Chairperson review', 'page' => 'chairperson-review', 'previousPage' => 'dashboard', 'user' => $this->dean,
+            'filters' => \App\Services\Courses\ChairpersonReviewFilters::fromInput([]), 'entries' => [], 'actorAvatars' => [], 'total' => 0,
+            'counts' => ['unreviewed' => 0, 'reviewed' => 0], 'pageNumber' => 1, 'pages' => 1, 'chairpersons' => [], 'departments' => [], 'loadError' => true,
+        ]);
+
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+
+        $this->assertStringContainsString('role="alert"', $html);
+        $this->assertStringContainsString('We could not load the changes', $html);
+        $this->assertStringContainsString('data-load-error', $html, 'the same hook as the other load errors');
+        $this->assertStringContainsString('Try again', $html);
+        $this->assertStringContainsString('<h1', $html);
+    }
+
     public function testTheAppsMenuHasTheTile(): void
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString('dean/chairperson-review', html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString('dean/chairperson-review', html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

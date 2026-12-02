@@ -65,23 +65,32 @@ final class InstitutionPagesResponsiveTest extends CIUnitTestCase
 
     public function testHomeCardsStackOnAPhoneAndLinksAreTouchSized(): void
     {
-        $x = $this->page('pages/institution/home', [
-            'homeInstitution' => ['name' => 'Northfield University', 'status' => 'active'],
-            'homeSnapshot'    => ['peopleTotal' => 3, 'people' => ['student' => 1, 'instructor' => 1, 'chairperson' => 0, 'dean' => 0, 'institutional_admin' => 1, 'parent' => 0], 'courses' => 2, 'offerings' => 1, 'enrolments' => 1, 'activeTerm' => null],
-            'homeUsage'       => ['plan' => 'Standard', 'seats' => ['used' => 1, 'limit' => 10], 'storage' => ['used_mb' => 1, 'limit_mb' => 10], 'ai' => ['used' => 0, 'limit' => 10]],
-            'homeAttention'   => [['key' => 'terms', 'tone' => 'info', 'title' => 'No active term', 'text' => 'Set one.', 'action' => 'Open terms', 'url' => 'institution/terms']],
-            'homeActivity'    => [],
-            'homeCanAudit'    => true,
-            'homeShortcuts'   => [['icon' => 'hat', 'label' => 'Courses', 'url' => '/institution/courses']],
-        ]);
+        // The Institution section of the one home (D8): three cards, each drawn from the same data.
+        $data = [
+            'institution' => ['name' => 'Northfield University', 'status' => 'active'],
+            'snapshot'    => ['peopleTotal' => 3, 'people' => ['student' => 1, 'instructor' => 1, 'chairperson' => 0, 'dean' => 0, 'institutional_admin' => 1, 'parent' => 0], 'courses' => 2, 'offerings' => 1, 'enrolments' => 1, 'activeTerm' => null],
+            'usage'       => ['plan' => 'Standard', 'seats' => ['used' => 1, 'limit' => 10], 'storage' => ['used_mb' => 1, 'limit_mb' => 10], 'ai' => ['used' => 0, 'limit' => 10]],
+            'attention'   => [['key' => 'terms', 'tone' => 'info', 'title' => 'No active term', 'text' => 'Set one.', 'action' => 'Open terms', 'url' => 'institution/terms']],
+            'activity'    => [],
+            'canAudit'    => true,
+            'shortcuts'   => [['icon' => 'hat', 'label' => 'Courses', 'url' => '/institution/courses']],
+        ];
 
-        $grid = $x->query('//*[@data-section="snapshot"]//div[contains(@class, "grid")]')->item(0);
-        $this->assertContains('grid-cols-1', $this->classes($grid), 'one column on a phone');
-        $this->assertContains('sm:grid-cols-2', $this->classes($grid));
+        foreach (['overview', 'plan', 'activity'] as $part) {
+            $x = $this->page('pages/home/partials/institution', ['data' => ['part' => $part] + $data]);
 
-        $this->assertSame(1, $x->query('//*[@data-activity-empty]')->length, 'the activity list has an empty state');
-        $this->assertSame(1, $x->query('//*[@data-section="attention"]//*[@data-attention]')->length);
-        $this->assertTouch($x, '//*[@data-section="attention"]//a | //*[@data-section="shortcuts"]//a | //*[@data-section="activity"]//h2/following-sibling::a', 'a home link');
+            if ($part === 'overview') {
+                $grid = $x->query('//*[@data-section="snapshot"]//dl')->item(0);
+                $this->assertContains('grid-cols-2', $this->classes($grid), 'two numbers a row, even on a phone');
+                $this->assertSame(1, $x->query('//*[@data-section="attention"]//*[@data-attention]')->length);
+                $this->assertTouch($x, '//*[@data-section="attention"]//a', 'an attention link');
+            }
+
+            if ($part === 'activity') {
+                $this->assertSame(1, $x->query('//*[@data-activity-empty]')->length, 'the activity list has an empty state');
+                $this->assertTouch($x, '//*[@data-section="shortcuts"]//a | //*[@data-section="activity"]//span/following-sibling::a', 'a home link');
+            }
+        }
     }
 
     public function testAuditAndSubscriptionAreDataTablesAndTheExportLinkIsTouchSized(): void

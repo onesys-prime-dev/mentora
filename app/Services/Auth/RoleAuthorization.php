@@ -8,13 +8,8 @@ use CodeIgniter\Shield\Entities\User;
 
 final class RoleAuthorization
 {
-    public function __construct(private readonly ActiveRoleService $activeRoleService = new ActiveRoleService())
-    {
-    }
-
     public function allows(User $user, string $role): bool
     {
-        return $this->activeRoleService->resolve($user) === $role
-            && in_array($role, $user->getGroups() ?? [], true);
+        return RolesHeld::holds($user, $role);
     }
 }

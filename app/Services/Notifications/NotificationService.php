@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use CodeIgniter\Shield\Models\UserModel;
 use Config\Email as EmailConfig;
 use DateTimeImmutable;
 use Throwable;
@@ -51,7 +52,7 @@ class NotificationService
         if ($urgent) {
             $id = (int) $db->insertID();
 
-            if ($this->email($userId, $title, $body, $link)) {
+            if ($this->email($userId, $type, $title, $body, $link)) {
                 $db->table('notifications')->where('id', $id)->update(['emailed_at' => $stamp]);
             }
         }
@@ -177,7 +178,7 @@ class NotificationService
         return db_connect()->affectedRows() > 0;
     }
 
-    private function email(int $userId, string $title, string $body, ?string $link): bool
+    private function email(int $userId, string $type, string $title, string $body, ?string $link): bool
     {
         $to = db_connect()->table('auth_identities')->select('secret')->where(['user_id' => $userId, 'type' => 'email_password'])->get()->getRowArray()['secret'] ?? null;
 
@@ -192,7 +193,17 @@ class NotificationService
             $email->clear();
             $email->setFrom($config->fromEmail, $config->fromName);
             $email->setTo($to);
-            $email->setSubject('Mentora: ' . $title);
+            $label   = NotificationRoles::labelFor(['type' => $type, 'link' => $link]);
+            $subject = 'Mentora: ' . $title;
+            $reader  = $label === null ? null : model(UserModel::class)->findById($userId);
+
+            // Only a person with two or more roles gets the prefix (decision 3); looked up only when there is a label.
+            if ($reader === null || ! NotificationRoles::showsFor($reader)) {
+                $label = null;
+            }
+
+            // A title that already carries the label is not labelled twice.
+            $email->setSubject($label === null || str_starts_with($title, "[{$label}] ") ? $subject : "[{$label}] " . $subject);
             $email->setMessage($body . ($link !== null ? "\n\n" . self::href($link) : '') . "\n");
 
             return $email->send() === true;

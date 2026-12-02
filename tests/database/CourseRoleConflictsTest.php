@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\Courses\CourseRoleConflicts;
+use App\Services\Institutions\RoleConflicts;
 use CodeIgniter\Shield\Entities\User;
 use Tests\Support\CourseFactory;
 use Tests\Support\DatabaseTestCase;
@@ -76,24 +77,52 @@ final class CourseRoleConflictsTest extends DatabaseTestCase
         $this->assertSame('teaches or has taught this course', $this->conflicts->forEnrolment((int) $person->id, $this->section($this->laterTerm)));
     }
 
-    public function testAChairOrFormerChairCannotEnrolInTheDepartmentsCourses(): void
+    /** The whole enrolment guard every writer runs: the present-tense D17-D19 rules, then the course rules. */
+    private function enrolClash(int $userId): ?string
     {
-        $chair  = DeanFactory::chair($this->department, 'Maria');
-        $former = DeanFactory::chair(DeanFactory::department($this->college, 'CG'), 'Fred');
-        db_connect()->table('chairperson_assignments')->insert(['department_id' => $this->department, 'chairperson_user_id' => $former->id, 'status' => 'revoked', 'assigned_at' => '2025-01-01 08:00:00']);
-
-        $this->assertSame('chairs or has chaired the department of this course', $this->conflicts->forEnrolment((int) $chair->id, $this->offering));
-        $this->assertSame('chairs or has chaired the department of this course', $this->conflicts->forEnrolment((int) $former->id, $this->offering));
+        return (new RoleConflicts())->enrolBlockedReason($userId, $this->offering) ?? $this->conflicts->forEnrolment($userId, $this->offering);
     }
 
-    public function testADeanOrFormerDeanCannotEnrolInTheCollegesCourses(): void
+    public function testACurrentChairCannotEnrolInTheDepartmentsCourses(): void
     {
-        $dean   = DeanFactory::dean($this->institution, $this->college);
+        $chair = DeanFactory::chair($this->department, 'Maria');
+
+        $this->assertSame(RoleConflicts::CHAIRS, $this->enrolClash((int) $chair->id));
+    }
+
+    public function testAFormerChairMayEnrolInTheDepartmentsCourses(): void
+    {
+        $revoked = DeanFactory::chair(DeanFactory::department($this->college, 'CG'), 'Fred');
+        db_connect()->table('chairperson_assignments')->insert(['department_id' => $this->department, 'chairperson_user_id' => $revoked->id, 'status' => 'revoked', 'assigned_at' => '2025-01-01 08:00:00']);
+        $removed = $this->person('instructor');
+
+        $this->assertNull($this->conflicts->forEnrolment((int) $revoked->id, $this->offering));
+        $this->assertNull($this->enrolClash((int) $revoked->id));
+        $this->assertNull($this->enrolClash((int) $removed->id), 'an assignment removed altogether leaves no tie');
+    }
+
+    public function testACurrentDeanCannotEnrolInTheCollegesCourses(): void
+    {
+        $dean = DeanFactory::dean($this->institution, $this->college);
+
+        $this->assertSame(RoleConflicts::LEADS, $this->enrolClash((int) $dean->id));
+    }
+
+    public function testAFormerDeanMayEnrolInTheCollegesCourses(): void
+    {
         $former = $this->person('instructor');
         db_connect()->table('dean_assignments')->insert(['college_id' => $this->college, 'dean_user_id' => $former->id, 'status' => 'ended', 'active_marker' => null, 'assigned_at' => '2025-01-01 08:00:00', 'ended_at' => '2025-06-01 08:00:00']);
 
-        $this->assertSame("is or was the dean of this course's college", $this->conflicts->forEnrolment((int) $dean->id, $this->offering));
-        $this->assertSame("is or was the dean of this course's college", $this->conflicts->forEnrolment((int) $former->id, $this->offering));
+        $this->assertNull($this->conflicts->forEnrolment((int) $former->id, $this->offering));
+        $this->assertNull($this->enrolClash((int) $former->id));
+    }
+
+    public function testSomeoneWhoTaughtAnySectionInAPastTermStillCannotEnrol(): void
+    {
+        $person = $this->person('instructor');
+        CourseFactory::assignInstructor($this->section(DeanFactory::term($this->institution, 'Earlier', '2025-08-01'), 'C'), $person);
+
+        $this->assertSame(CourseRoleConflicts::TAUGHT, $this->enrolClash((int) $person->id));
     }
 
     public function testAnAdministratorCannotEnrolInTheInstitutionsCourses(): void

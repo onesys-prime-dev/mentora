@@ -229,6 +229,24 @@ final class CalendarEventServiceTest extends DatabaseTestCase
         $this->assertStringStartsWith(site_url("instructor/courses/{$this->offering}/"), $teacher['url']);
     }
 
+    public function testAnnouncementLinksAndCoursesFollowTheAreaForADualRolePerson(): void
+    {
+        $this->instructor->addGroup('student');
+        $both = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($this->instructor->id);
+        $joined = CourseFactory::offering('B');
+        CourseFactory::enroll($joined, $both);
+        $taught = $this->announce('Taught', '2026-10-09 08:00:00');
+        $heard  = $this->announce('Heard', '2026-10-10 08:00:00', $joined);
+
+        $asInstructor = $this->service->forRange($both, self::FROM, self::TO, 'instructor')['events'];
+        $asStudent    = $this->service->forRange($both, self::FROM, self::TO, 'student')['events'];
+
+        $this->assertSame([$taught], array_column($asInstructor, 'id'));
+        $this->assertStringStartsWith(site_url("instructor/courses/{$this->offering}/"), $asInstructor[0]['url']);
+        $this->assertSame([$heard], array_column($asStudent, 'id'));
+        $this->assertStringStartsWith(site_url("student/courses/{$joined}/"), $asStudent[0]['url']);
+    }
+
     public function testALongPreviewIsCutAtEightyCharacters(): void
     {
         helper('announcement');

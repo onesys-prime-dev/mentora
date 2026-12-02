@@ -14,6 +14,7 @@ use Tests\Support\CourseFactory;
 use Tests\Support\DeanFactory;
 use Tests\Support\GradeFactory;
 use Tests\Support\PeopleFactory;
+use Tests\Support\MovedGradesPage;
 use Tests\Support\RouteTestCase;
 
 /**
@@ -26,6 +27,8 @@ use Tests\Support\RouteTestCase;
  */
 final class DeanGradesPageTest extends RouteTestCase
 {
+    use MovedGradesPage;
+
     /** @var array{institution: int, college: int} */
     private array $unit;
 
@@ -158,7 +161,7 @@ final class DeanGradesPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $result = $this->get('dean/grades' . ($query !== '' ? '?' . $query : ''));
+        $result = $this->getMovedGrades('dean/grades' . ($query !== '' ? '?' . $query : ''));
         $result->assertStatus(200);
 
         return $result;
@@ -233,7 +236,7 @@ final class DeanGradesPageTest extends RouteTestCase
         $this->loggedInAs($this->dean);
 
         try {
-            $this->get('dean/grades?' . $query);
+            $this->getMovedGrades('dean/grades?' . $query);
             $this->fail("dean/grades?{$query} should be a 404");
         } catch (PageNotFoundException) {
             $this->addToAssertionCount(1);
@@ -245,7 +248,7 @@ final class DeanGradesPageTest extends RouteTestCase
         helper('navigation');
 
         $this->open()->assertSee('Every section in your college.');
-        $this->assertSame(site_url('dean/grades'), array_column(global_apps('dean'), 'url', 'key')['grades'] ?? null);
+        $this->assertSame(site_url('grades?tab=college'), array_column(global_apps('dean'), 'url', 'key')['grades'] ?? null);
 
         $this->clear('college.monitor');
         $this->loggedInAs($this->dean);
@@ -283,7 +286,7 @@ final class DeanGradesPageTest extends RouteTestCase
         $x      = $this->xpath($result);
 
         $result->assertSee('Every section in your college.');
-        $this->assertSame(0, $x->query('//*[@data-grades-tab]')->length, 'one view, so no tab bar');
+        $this->assertSame(0, $x->query('//*[@data-tabs]')->length, 'one view, so no tab bar');
         $this->assertSame('College', $this->text($x->query('//*[@data-grades-tab-label]')->item(0)));
         $this->assertSame(['Sections', 'At risk'], $this->texts($x, '//*[@data-grades-sub]/*[@data-department-label]'));
 
@@ -307,7 +310,7 @@ final class DeanGradesPageTest extends RouteTestCase
         $row = $this->row($x, $waiting);
         $this->assertSame([['id' => (int) $garcia->id, 'name' => 'Jose Garcia'], ['id' => (int) $santos->id, 'name' => 'Mara Santos']], json_decode($row->getAttribute('data-instructors'), true));
         $this->assertSame('4', $row->getAttribute('data-oldest-days'));
-        $this->assertSame(['term' => (string) $this->term, 'section' => (string) $waiting], $this->queryOf($row->getAttribute('href')));
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term, 'section' => (string) $waiting], $this->queryOf($row->getAttribute('href')));
         $this->assertSame('Nudge', $this->text($x->query('//button[@data-nudge]')->item(0)));
         $this->assertSame(site_url('dean/follow-ups'), $x->query('//form[@data-nudge-form]')->item(0)->getAttribute('action'));
 
@@ -348,9 +351,9 @@ final class DeanGradesPageTest extends RouteTestCase
 
         $x = $this->xpath($this->open());
         $this->assertSame('Finalized 1 of 1 · Signed off 1 · Override requests waiting: 1', $this->strip($x));
-        $this->assertSame(site_url('dean/signoff') . '?term=' . $this->term, $x->query('//*[@data-strip-line]//a[@data-strip-signed-off]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('signoff') . '?tab=college&term=' . $this->term, $x->query('//*[@data-strip-line]//a[@data-strip-signed-off]')->item(0)->getAttribute('href'));
         $this->assertSame('Signed off 1', $this->text($x->query('//a[@data-strip-signed-off]')->item(0)));
-        $this->assertSame(site_url('dean/approvals'), $x->query('//*[@data-strip-line]//a[@data-strip-requests]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('approvals') . '?tab=college', $x->query('//*[@data-strip-line]//a[@data-strip-requests]')->item(0)->getAttribute('href'));
         $this->assertSame('Override requests waiting: 1', $this->text($x->query('//a[@data-strip-requests]')->item(0)));
         $link = $x->query('//a[@data-strip-requests]')->item(0);
         $this->assertStringContainsString('this term', $link->getAttribute('title'), 'the count is for this term; Approvals is not');
@@ -358,7 +361,7 @@ final class DeanGradesPageTest extends RouteTestCase
 
         // With a program chosen, Approvals opens on it.
         $x = $this->xpath($this->open('program=' . $this->programA));
-        $this->assertSame(site_url('dean/approvals') . '?program=' . $this->programA, $x->query('//a[@data-strip-requests]')->item(0)->getAttribute('href'));
+        $this->assertSame(site_url('approvals') . '?tab=college&program=' . $this->programA, $x->query('//a[@data-strip-requests]')->item(0)->getAttribute('href'));
 
         $this->clear('grades.signoff');
 
@@ -405,8 +408,8 @@ final class DeanGradesPageTest extends RouteTestCase
 
         // Each picker option opens the page on that program, keeping the term.
         $options = $this->attributes($x, '//select[@data-program-select]/option', 'value');
-        $this->assertSame(['term' => (string) $this->term], $this->queryOf($options[0]));
-        $this->assertSame(['term' => (string) $this->term, 'program' => (string) $this->programB], $this->queryOf($options[2]));
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term], $this->queryOf($options[0]));
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term, 'program' => (string) $this->programB], $this->queryOf($options[2]));
 
         // One program: its sections only, and the strip and the table say the same.
         $x = $this->xpath($this->open('program=' . $this->programA));
@@ -414,8 +417,8 @@ final class DeanGradesPageTest extends RouteTestCase
         $this->assertSame('Finalized 1 of 2 · Signed off 1 · Override requests waiting: 1', $this->strip($x));
         $this->assertSame('2', $this->text($x->query("//*[@data-department-count='sections']")->item(0)));
         $this->assertSame('Program DGA', $this->text($x->query('//select[@data-program-select]/option[@selected]')->item(0)));
-        $this->assertSame(['term' => (string) $this->term, 'program' => (string) $this->programA, 'section' => (string) $a2], $this->queryOf($this->row($x, $a2)->getAttribute('href')));
-        $this->assertSame(['term' => (string) $this->term, 'program' => (string) $this->programA, 'sort' => 'signed_off', 'dir' => 'asc'], $this->queryOf($x->query("//th[@data-column='signed_off']//a")->item(0)->getAttribute('href')));
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term, 'program' => (string) $this->programA, 'section' => (string) $a2], $this->queryOf($this->row($x, $a2)->getAttribute('href')));
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term, 'program' => (string) $this->programA, 'sort' => 'signed_off', 'dir' => 'asc'], $this->queryOf($x->query("//th[@data-column='signed_off']//a")->item(0)->getAttribute('href')));
 
         // The search keeps the program.
         $hidden = [];
@@ -424,7 +427,7 @@ final class DeanGradesPageTest extends RouteTestCase
             $hidden[$input->getAttribute('name')] = $input->getAttribute('value');
         }
 
-        $this->assertSame(['term' => (string) $this->term, 'program' => (string) $this->programA], $hidden);
+        $this->assertSame(['tab' => 'college', 'term' => (string) $this->term, 'program' => (string) $this->programA], $hidden);
 
         $x = $this->xpath($this->open('program=' . $this->programB));
         $this->assertSame([(string) $b1], $this->attributes($x, '//a[@data-program-row]', 'data-section-id'));
@@ -554,7 +557,7 @@ final class DeanGradesPageTest extends RouteTestCase
         // The program picker narrows the list too.
         $x = $this->xpath($this->open('sub=at-risk&program=' . $this->programB));
         $this->assertSame(['Bea Behind'], $this->texts($x, '//*[@data-risk-row]/th//*[@data-risk-name]'));
-        $this->assertSame(['sub' => 'at-risk', 'term' => (string) $this->term, 'program' => (string) $this->programB], $this->queryOf($x->query("//*[@data-grades-sub='at-risk']")->item(0)->getAttribute('href')));
+        $this->assertSame(['tab' => 'college', 'sub' => 'at-risk', 'term' => (string) $this->term, 'program' => (string) $this->programB], $this->queryOf($x->query("//*[@data-grades-sub='at-risk']")->item(0)->getAttribute('href')));
     }
 
     /** @return array<string, int> row counts of every table but the audit log */
@@ -616,7 +619,9 @@ final class DeanGradesPageTest extends RouteTestCase
 
         foreach ($this->views($bare) as $query) {
             Services::resetSingle('auth');
-            $this->assertSame(200, $this->step('GET', 'dean/grades' . ($query === '' ? '' : '?' . $query))->response()->getStatusCode(), $query);
+            $moved = $this->step('GET', 'dean/grades' . ($query === '' ? '' : '?' . $query));
+            $this->assertSame(301, $moved->response()->getStatusCode(), $query);
+            $this->assertSame(200, $this->step('GET', 'grades' . substr($moved->response()->getHeaderLine('Location'), strlen(site_url('grades'))))->response()->getStatusCode(), $query);
         }
 
         $this->assertSame($before, $this->counts());

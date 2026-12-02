@@ -44,7 +44,7 @@ final class InstitutionHomeTest extends RouteTestCase
         $this->withSession();
     }
 
-    private function body(string $uri = 'institution/dashboard'): string
+    private function body(string $uri = '/'): string
     {
         return $this->step('GET', $uri)->response()->getBody();
     }
@@ -70,10 +70,17 @@ final class InstitutionHomeTest extends RouteTestCase
         }
     }
 
-    public function testBothAddressesShowTheHome(): void
+    public function testBothOldAddressesLeadToTheOneHome(): void
     {
-        $this->assertStringContainsString('HOMEIA College', $this->body('institution'));
-        $this->assertStringContainsString('HOMEIA College', $this->body('institution/dashboard'));
+        foreach (['institution', 'institution/dashboard'] as $path) {
+            $response = $this->step('GET', $path)->response();
+
+            $this->assertSame(301, $response->getStatusCode(), $path);
+            $this->assertSame(site_url('/'), $response->getHeaderLine('Location'), $path);
+        }
+
+        $this->assertStringContainsString('HOMEIA College', $this->body());
+        $this->assertStringContainsString('data-home-section="institutional_admin"', $this->body());
     }
 
     public function testTheHomeShowsTheInstitutionItsSnapshotAndItsUsage(): void
@@ -138,7 +145,7 @@ final class InstitutionHomeTest extends RouteTestCase
     {
         db_connect()->table('institutions')->where('id', $this->institution)->update(['status' => 'read_only']);
 
-        $this->assertSame(200, $this->step('GET', 'institution/dashboard')->response()->getStatusCode());
+        $this->assertSame(200, $this->step('GET', '/')->response()->getStatusCode());
     }
 
     public function testAnAdministratorWithNoInstitutionSeesAnExplanation(): void
@@ -168,7 +175,7 @@ final class InstitutionHomeTest extends RouteTestCase
     {
         $export = $this->body('institution/export');
 
-        $this->assertMatchesRegularExpression('/<a\s+class="flex gap-1 items-center self-center"\s+href="[^"]*institution\/dashboard"/', $export);
+        $this->assertMatchesRegularExpression('/<a\s+class="flex gap-1 items-center self-center"\s+href="' . preg_quote(site_url('/'), '/') . '"/', $export);
         $this->assertStringContainsString('Data export', $export);
     }
 

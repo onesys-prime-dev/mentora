@@ -76,6 +76,27 @@ final class FollowUpServiceTest extends DatabaseTestCase
         $this->assertSame(['Maria Chair' => 'chairperson', 'Tess Teacher' => 'instructor'], $names);
     }
 
+    public function testFollowUpSenderRoleFromArea(): void
+    {
+        // A dean who also chairs the department: the area, not a saved switch, picks the sender role.
+        $this->dean->addGroup('chairperson');
+        db_connect()->table('chairperson_assignments')->where('chairperson_user_id', $this->chair->id)->update(['status' => 'ended', 'active_marker' => null]);
+        db_connect()->table('chairperson_assignments')->insert([
+            'department_id' => $this->department, 'chairperson_user_id' => $this->dean->id, 'status' => 'active', 'assigned_at' => date('Y-m-d H:i:s'), 'active_marker' => 1,
+        ]);
+        $both = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($this->dean->id);
+
+        $this->assertSame('dean', $this->service->senderRole($both, 'dean'));
+        $this->assertSame('chairperson', $this->service->senderRole($both, 'chairperson'));
+        $this->assertNull($this->service->senderRole($both, 'instructor'));
+
+        $sent = $this->service->send($both, $this->input($this->teacher), 'chairperson');
+
+        $this->assertTrue($sent['success'], $sent['message']);
+        $this->assertSame('chairperson', db_connect()->table('follow_ups')->where('id', $sent['id'])->get()->getRowArray()['sender_role']);
+        $this->assertSame('chairperson', db_connect()->table('audit_logs')->where('action', 'followup.sent')->get()->getRowArray()['acting_role']);
+    }
+
     public function testAChairpersonMayAskOnlyTheInstructorsOfTheirDepartments(): void
     {
         $this->assertSame(['Tess Teacher'], array_column($this->service->recipientsFor($this->chair, $this->offering), 'name'));

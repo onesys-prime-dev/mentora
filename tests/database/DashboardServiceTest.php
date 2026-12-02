@@ -114,7 +114,7 @@ final class DashboardServiceTest extends DatabaseTestCase
     public function testAStudentGetsTheStudentWidgets(): void
     {
         $this->assertSame(
-            ['profile-card', 'key-metrics', 'upcoming-tasks', 'my-courses', 'announcements', 'reminders', 'quick-access'],
+            ['key-metrics', 'upcoming-tasks', 'my-courses', 'announcements', 'reminders'],
             array_keys($this->widgets($this->student))
         );
     }
@@ -122,7 +122,7 @@ final class DashboardServiceTest extends DatabaseTestCase
     public function testAnInstructorGetsTheInstructorWidgets(): void
     {
         $this->assertSame(
-            ['profile-card', 'grading-queue', 'at-risk-students', 'teaching-load', 'class-progress', 'content-status', 'quick-access'],
+            ['grading-queue', 'at-risk-students', 'teaching-load', 'class-progress', 'content-status'],
             array_keys($this->widgets($this->teacher))
         );
     }
@@ -137,16 +137,8 @@ final class DashboardServiceTest extends DatabaseTestCase
         $both->addGroup('instructor');
         $keys = array_keys($this->widgets($both));
 
-        $this->assertCount(12, $keys, '7 student + 7 instructor − the 2 they share');
-        $this->assertSame(1, count(array_keys($keys, 'profile-card', true)));
-    }
-
-    public function testTheProfileCardIsTheUsersProfile(): void
-    {
-        $card = $this->widget($this->student, 'profile-card');
-
-        $this->assertSame('Sam', $card['first_name']);
-        $this->assertSame('Student', $card['last_name']);
+        $this->assertCount(10, $keys, '5 student + 5 instructor, none shared');
+        $this->assertSame(count($keys), count(array_unique($keys)));
     }
 
     /*
@@ -168,6 +160,17 @@ final class DashboardServiceTest extends DatabaseTestCase
         $this->assertSame(2, $metrics['courses_enrolled']);
         $this->assertSame(2, $metrics['pending_tasks']);
         $this->assertNull($metrics['average_grade'], 'no published scheme yet');
+    }
+
+    public function testALockedTaskDueThisWeekIsStillPending(): void
+    {
+        // Needs you lists it (a deadline this week), so the tile can't say "All caught up": the student has
+        // the earlier items to finish first. Locked and weeks away is not pending yet.
+        [, $soon, $later] = CourseFactory::items($this->a['unit'], [[], ['type' => 'quiz', 'mode' => 'previous'], ['type' => 'quiz', 'mode' => 'previous']]);
+        db_connect()->table('assessments')->where('id', $this->quiz($this->a, 'Soon', $this->in('+3 days')))->update(['learning_item_id' => $soon]);
+        db_connect()->table('assessments')->where('id', $this->quiz($this->a, 'Later', $this->in('+21 days')))->update(['learning_item_id' => $later]);
+
+        $this->assertSame(1, $this->widget($this->student, 'key-metrics')['pending_tasks']);
     }
 
     public function testTheAverageGradeUsesPublishedSchemesAndOverrides(): void

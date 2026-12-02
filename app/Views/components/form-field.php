@@ -42,9 +42,9 @@ $GLOBALS['mentoraFormFieldSeq'] = ((int) ($GLOBALS['mentoraFormFieldSeq'] ?? 0))
 $id       = 'f-' . preg_replace('/[^a-z0-9_-]/i', '-', $name) . '-' . $GLOBALS['mentoraFormFieldSeq'];
 $describe = trim(($help !== '' ? $id . '-help ' : '') . $id . '-error');
 
-$control = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-[#1A1C1E] sm:text-sm pointer-coarse:min-h-11 placeholder:text-gray-400 '
+$control = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 sm:text-sm pointer-coarse:min-h-11 placeholder:text-gray-400 '
     . 'focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-gray-50 disabled:text-gray-500 '
-    . 'aria-[invalid=true]:border-[#C33939] aria-[invalid=true]:ring-[#C33939]/30';
+    . 'aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/30';
 
 $common = 'id="' . esc($id) . '" name="' . esc($name) . '" aria-describedby="' . esc($describe) . '"'
     . ($required ? ' required' : '')
@@ -60,7 +60,7 @@ $common = 'id="' . esc($id) . '" name="' . esc($name) . '" aria-describedby="' .
 
     <?php if ($type === 'checkbox'): ?>
 
-        <label class="flex items-center gap-2 text-sm text-[#1A1C1E] pointer-coarse:min-h-11" for="<?= esc($id) ?>">
+        <label class="flex items-center gap-2 text-sm text-gray-900 pointer-coarse:min-h-11" for="<?= esc($id) ?>">
             <input type="checkbox" value="1" class="h-4 w-4 rounded border-gray-300 text-brand focus:ring-brand/40" <?= $common ?> <?= $value ? 'checked' : '' ?>>
             <?= esc($label) ?>
         </label>
@@ -68,7 +68,7 @@ $common = 'id="' . esc($id) . '" name="' . esc($name) . '" aria-describedby="' .
     <?php else: ?>
 
         <label class="text-xs font-medium text-gray-600" for="<?= esc($id) ?>">
-            <?= esc($label) ?><?php if ($required): ?> <span class="text-[#C33939]" aria-hidden="true">*</span><?php endif; ?>
+            <?= esc($label) ?><?php if ($required): ?> <span class="text-danger" aria-hidden="true">*</span><?php endif; ?>
         </label>
 
         <?php if ($type === 'textarea'): ?>
@@ -86,9 +86,9 @@ $common = 'id="' . esc($id) . '" name="' . esc($name) . '" aria-describedby="' .
     <?php endif; ?>
 
     <?php if ($help !== ''): ?>
-        <p id="<?= esc($id) ?>-help" class="text-xs text-[#646464]"><?= esc($help) ?></p>
+        <p id="<?= esc($id) ?>-help" class="text-xs text-neutral"><?= esc($help) ?></p>
     <?php endif; ?>
 
-    <p id="<?= esc($id) ?>-error" class="text-xs font-medium text-[#C33939]" data-field-error <?= $error === '' ? 'hidden' : '' ?>><?= esc($error) ?></p>
+    <p id="<?= esc($id) ?>-error" class="text-xs font-medium text-danger" data-field-error <?= $error === '' ? 'hidden' : '' ?>><?= esc($error) ?></p>
 
 </div>

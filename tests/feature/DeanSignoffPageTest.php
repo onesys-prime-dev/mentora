@@ -21,6 +21,8 @@ use Tests\Support\RouteTestCase;
  */
 final class DeanSignoffPageTest extends RouteTestCase
 {
+    use \Tests\Support\MovedPage;
+
     private int $institution;
     private int $college;
     private int $department;
@@ -84,7 +86,8 @@ final class DeanSignoffPageTest extends RouteTestCase
         $this->loggedInAs($this->dean);
         $this->withSession();
 
-        $response = $this->call('GET', '/dean/signoff' . $query)->response();
+        // The old address moved to the College tab of /signoff, with its query.
+        $response = $this->getMoved('dean/signoff' . $query, 'signoff')->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
@@ -149,7 +152,7 @@ final class DeanSignoffPageTest extends RouteTestCase
         $withRequest = $this->page();
 
         $this->assertStringContainsString('Decide the open requests', $withRequest);
-        $this->assertStringContainsString('dean/approvals', $withRequest);
+        $this->assertStringContainsString(site_url('approvals?tab=college'), $withRequest);
         $this->assertStringContainsString('1 grade-override request is still open.', $withRequest);
     }
 
@@ -168,7 +171,7 @@ final class DeanSignoffPageTest extends RouteTestCase
 
         $this->assertSame(200, $result->response()->getStatusCode());
         $this->assertSame('Signed off.', $json['message']);
-        $this->assertStringEndsWith('/dean/signoff', $json['redirect']);
+        $this->assertStringEndsWith('/signoff?tab=college', $json['redirect']);
         $this->assertTrue($this->service->isSignedOff($this->ready));
 
         $body = $this->page();
@@ -212,7 +215,7 @@ final class DeanSignoffPageTest extends RouteTestCase
 
         $this->assertSame(200, $result->response()->getStatusCode());
         $this->assertStringContainsString('Signed off 2 sections', $json['message']);
-        $this->assertStringEndsWith('/dean/signoff?term=' . $this->term, $json['redirect']);
+        $this->assertStringEndsWith('/signoff?tab=college&term=' . $this->term, $json['redirect']);
         $this->assertTrue($this->service->isSignedOff($this->ready));
         $this->assertFalse($this->service->isSignedOff($this->blocked));
     }
@@ -264,26 +267,26 @@ final class DeanSignoffPageTest extends RouteTestCase
         $this->assertFalse($this->service->isSignedOff($this->ready));
     }
 
-    public function testADeanWhoAlsoTeachesCannotUseItWhileActingAsAnInstructor(): void
+    public function testADeanWhoAlsoTeachesReachesItWithoutSwitching(): void
     {
         $person = PeopleFactory::person('instructor', 'Dora', 'Dean', null, $this->institution);
         (new \App\Services\Institutions\DeanAssignmentService())->assign($this->institution, $this->college, (int) $person->id);
         $dora = model(CodeIgniter\Shield\Models\UserModel::class)->findById($person->id);
         $this->loggedInAs($dora);
 
-        $this->assertSame(200, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'as dean');
+        $this->assertSame(200, $this->getMoved('dean/signoff', 'signoff')->response()->getStatusCode(), 'holds dean and instructor, no switch');
 
-        $this->withHeaders(['Accept' => 'application/json'])->call('post', 'role/switch', ['role' => 'instructor']);
-
-        $this->assertSame(302, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'as an instructor');
-        $this->assertSame(302, $this->call('post', "dean/signoff/{$this->ready}")->response()->getStatusCode());
+        $_SESSION['reauth'] = ['user' => $dora->id, 'at' => time()];
+        $this->withSession();
+        $this->assertSame(200, $this->send("dean/signoff/{$this->ready}")->response()->getStatusCode(), 'signs off as the dean at /dean, no switch');
+        $this->assertTrue($this->service->isSignedOff($this->ready));
     }
 
     public function testADeanWithoutACollegeSeesTheExplanation(): void
     {
         $this->loggedInAs(PeopleFactory::person('dean', 'No', 'College', null, $this->institution));
 
-        $response = $this->call('GET', '/dean/signoff')->response();
+        $response = $this->getMoved('dean/signoff', 'signoff')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
@@ -295,7 +298,7 @@ final class DeanSignoffPageTest extends RouteTestCase
         $this->loggedInAs($this->dean);
         $this->confirmed();
 
-        $this->assertSame(200, $this->call('get', 'dean/signoff')->response()->getStatusCode(), 'looking is fine');
+        $this->assertSame(200, $this->getMoved('dean/signoff', 'signoff')->response()->getStatusCode(), 'looking is fine');
         $this->assertSame(403, $this->send("dean/signoff/{$this->ready}")->response()->getStatusCode());
         $this->assertFalse($this->service->isSignedOff($this->ready));
     }
@@ -353,6 +356,6 @@ final class DeanSignoffPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $this->assertStringContainsString('dean/signoff', html_entity_decode($this->call('get', 'dean/dashboard')->response()->getBody()));
+        $this->assertStringContainsString(site_url('signoff?tab=college'), html_entity_decode($this->call('get', '/')->response()->getBody()));
     }
 }

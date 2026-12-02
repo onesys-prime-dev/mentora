@@ -33,6 +33,8 @@ if (button && panel) {
     // Close on Escape.
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && isOpen()) {
+            // Focus inside the panel would be lost once it hides: back to the Apps button.
+            if (panel.contains(document.activeElement)) button.focus();
             closeMenu();
         }
     });

@@ -24,6 +24,7 @@ import { initializeComposerEditor, getComposerEditor, destroyComposerEditor } fr
 import { initializeComposerToolbar } from "../courses/features/announcements/composer/toolbar.js";
 import { serializeMessage } from "../courses/features/announcements/composer/serializer.js";
 import { mountEmojiPicker } from "../courses/features/announcements/emoji-picker.js";
+import { renderRoleChips, sourceEdge, visibleEvents } from "./role-chips.js";
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTH_NAMES = [
@@ -37,7 +38,12 @@ const KIND_META = {
     reminder: { dot: "bg-emerald-600", chip: "bg-emerald-100 text-emerald-700" },
 };
 
-let root, apiBase, coursesApiBase, role, courses, assessmentTypes;
+let root, apiBase, eventsUrl, coursesApiBase, role, courses, assessmentTypes;
+
+// The sources of events (D28): a role, or a child for a parent. A chip hides its source's events on this page only.
+let sources = [];
+let hiddenSources = new Set();
+let allEvents = [];
 
 // What the person's institution lets them change (CourseAbilities): none when the page does not say.
 let abilities = {};
@@ -54,18 +60,30 @@ function initialize()
 {
     root = document.getElementById("calendar-app");
 
-    if (!root) {
+    // No grid when the page could not load the calendar: it shows its error state instead.
+    if (!root || !document.getElementById("calendar-body")) {
         return;
     }
 
     role = root.dataset.role;
     apiBase = root.dataset.apiBase;
+    // The one Calendar reads every source from one address; without it, the role's own feed.
+    eventsUrl = root.dataset.eventsUrl || `${apiBase}/events`;
+    sources = JSON.parse(root.dataset.sources || "[]");
     coursesApiBase = root.dataset.coursesApiBase;
     courses = JSON.parse(root.dataset.courses || "[]");
     assessmentTypes = JSON.parse(root.dataset.assessmentTypes || "[]");
     abilities = JSON.parse(root.dataset.abilities || "{}");
 
     cursor = parseDate(root.dataset.today);
+
+    // Pressing a chip redraws what is already loaded: no fetch, and nothing remembered. A child's old calendar
+    // page names the child (data-only-source), whose chip alone starts pressed.
+    hiddenSources = renderRoleChips(root.querySelector("[data-role-chips]"), sources, (hidden) => {
+        hiddenSources = hidden;
+        setEvents(allEvents);
+        render();
+    }, root.dataset.onlySource || null);
 
     setEvents(JSON.parse(root.dataset.initialEvents || "[]"));
 
@@ -84,16 +102,58 @@ function isCourseStaff()
     return role === "instructor" || role === "chairperson";
 }
 
+/*
+ * On the one Calendar (D28) the course picks the role (D1): each course carries its role, that role's API
+ * addresses and what the role may change in it. A role-area page gives plain courses and one set of abilities.
+ */
+function courseOf(offeringId)
+{
+    return courses.find((c) => String(c.offering_id) === String(offeringId));
+}
+
+function coursesApi(offeringId)
+{
+    return courseOf(offeringId)?.courses_api || coursesApiBase;
+}
+
+function calendarApi(offeringId)
+{
+    return courseOf(offeringId)?.calendar_api || apiBase;
+}
+
+/** Whether this part of a course may be changed: by the course's own role when it has one, else by the page's. */
+function may(course, area)
+{
+    return course?.role ? course.abilities?.[area] === true : abilities[area] === true;
+}
+
+function coursesFor(area)
+{
+    return courses.filter((c) => may(c, area));
+}
+
 /** Adding an assessment and moving a deadline need courses.manage. */
 function canChangeContent()
 {
-    return isCourseStaff() && abilities.content === true;
+    return isCourseStaff() && (abilities.content === true || coursesFor("content").length > 0);
 }
 
 /** Adding an announcement needs announcements.manage. */
 function canAnnounce()
 {
-    return isCourseStaff() && abilities.announcements === true;
+    return isCourseStaff() && (abilities.announcements === true || coursesFor("announcements").length > 0);
+}
+
+/** A deadline that may be moved here: of a course taught or overseen, whose role may change its content. */
+function canMoveDeadline(event)
+{
+    return canChangeContent() && isOwnDeadline(event) && may(courseOf(event.offering_id), "content");
+}
+
+/** A deadline the page's role set may be moved: not one of a course they study or of a child's. */
+function isOwnDeadline(event)
+{
+    return !event.source || event.source === "instructor" || event.source === "chairperson";
 }
 
 /** A parent only looks: nothing can be added, edited or deleted from their calendar. */
@@ -153,9 +213,10 @@ function sameDay(a, b)
 
 function setEvents(events)
 {
+    allEvents = events;
     eventsByDate = new Map();
 
-    events.forEach((event) => {
+    visibleEvents(events, hiddenSources).forEach((event) => {
 
         if (!eventsByDate.has(event.date)) {
             eventsByDate.set(event.date, []);
@@ -225,7 +286,7 @@ async function fetchAndRender()
     try {
 
         const response = await fetch(
-            `${apiBase}/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+            `${eventsUrl}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
             { headers: defaultHeaders() },
         );
 
@@ -408,7 +469,7 @@ function renderMonth()
             ${isPastDay(dateStr) ? `data-calendar-past${phone ? "" : ' aria-disabled="true"'}` : ""}
             class="flex h-full min-h-14 md:min-h-[96px] flex-col items-center gap-1 border-b border-r border-[#A9A9A9]/20 p-1 text-left transition md:items-stretch md:p-2 ${isPastDay(dateStr) ? "cursor-default max-md:cursor-pointer" : "hover:bg-brand/5"} ${inMonth ? "" : "bg-black/[0.02]"}">
 
-            <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${sameDay(cellDate, today) ? "bg-brand text-white" : inMonth ? "text-[#646464]" : "text-[#A9A9A9] max-md:font-normal max-md:text-[#646464]"}">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs ${sameDay(cellDate, today) ? "font-bold bg-brand text-white" : inMonth ? "font-bold text-[#646464]" : "font-normal text-[#646464]"}">
                 ${cellDate.getDate()}
             </span>
 
@@ -469,7 +530,7 @@ function eventChip(event)
         : "";
 
     return `
-    <span${link} class="truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${meta.chip} ${link ? "cursor-pointer hover:underline" : ""}" title="${escapeHtml(event.title)}">
+    <span${link} class="truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${meta.chip} ${sourceEdge(sources, event.source)} ${link ? "cursor-pointer hover:underline" : ""}" title="${escapeHtml(event.title)}">
         ${escapeHtml(event.title)}
     </span>
     `;
@@ -847,7 +908,7 @@ function openDateMenu(dateStr)
         ? '<p class="text-sm text-[#646464]">Nothing on this day.</p>'
         : "";
 
-    const assessmentEvents = events.filter((e) => e.kind === "assessment");
+    const assessmentEvents = events.filter((e) => e.kind === "assessment" && canMoveDeadline(e));
 
     const editLinks = changesContent && assessmentEvents.length > 0 ? `
 
@@ -907,7 +968,7 @@ function openDateMenu(dateStr)
 
 function openEventDetail(event)
 {
-    if (event.kind === "assessment" && canChangeContent()) {
+    if (event.kind === "assessment" && canMoveDeadline(event)) {
         openEditDeadlineForm(event);
         return;
     }
@@ -959,9 +1020,9 @@ function openForm(action, dateStr)
     if (action === "add-reminder") return openReminderForm(dateStr);
 }
 
-function courseOptions()
+function courseOptions(list = courses)
 {
-    return courses.map((c) => `<option value="${c.offering_id}">${escapeHtml(c.course_code)} - ${escapeHtml(c.section_code)}</option>`).join("");
+    return list.map((c) => `<option value="${c.offering_id}">${escapeHtml(c.course_code)} - ${escapeHtml(c.section_code)}</option>`).join("");
 }
 
 function feedback(message, isError = false)
@@ -973,7 +1034,9 @@ function feedback(message, isError = false)
 
 function openAssessmentForm(dateStr)
 {
-    if (courses.length === 0) {
+    const list = coursesFor("content");
+
+    if (list.length === 0) {
         openModal("Add Assessment");
         modalBody().innerHTML = feedback("You aren't teaching any sections yet.", true);
         return;
@@ -988,7 +1051,7 @@ function openAssessmentForm(dateStr)
             <label class="flex flex-col gap-1 text-sm">
                 Course
                 <select name="offering_id" data-calendar-course-select required class="rounded-lg border border-[#A9A9A9]/50 px-3 py-2 text-base sm:text-sm pointer-coarse:min-h-11">
-                    ${courseOptions()}
+                    ${courseOptions(list)}
                 </select>
             </label>
 
@@ -1045,7 +1108,7 @@ function openAssessmentForm(dateStr)
 
     `;
 
-    loadModulesInto(courses[0].offering_id);
+    loadModulesInto(list[0].offering_id);
 
     modalBody().querySelector("[data-calendar-course-select]")
         .addEventListener("change", (e) => { loadModulesInto(e.target.value); });
@@ -1068,7 +1131,7 @@ async function loadModulesInto(offeringId)
 
         try {
 
-            const response = await fetch(`${coursesApiBase}/${offeringId}/modules/picker`, { headers: defaultHeaders() });
+            const response = await fetch(`${coursesApi(offeringId)}/${offeringId}/modules/picker`, { headers: defaultHeaders() });
 
             const data = await response.json();
 
@@ -1147,7 +1210,7 @@ async function submitAssessmentForm(e)
     try {
 
         const response = await fetch(
-            `${coursesApiBase}/${offeringId}/modules/${moduleId}/learning-units/${unitId}/assessments`,
+            `${coursesApi(offeringId)}/${offeringId}/modules/${moduleId}/learning-units/${unitId}/assessments`,
             { method: "POST", headers: defaultHeaders(), body },
         );
 
@@ -1182,7 +1245,9 @@ function openAnnouncementForm(dateStr)
 
     const template = document.getElementById("calendar-announcement-composer");
 
-    if (courses.length === 0 || !template) {
+    const list = coursesFor("announcements");
+
+    if (list.length === 0 || !template) {
         modalBody().innerHTML = feedback("You aren't teaching any sections yet.", true);
         return;
     }
@@ -1194,7 +1259,7 @@ function openAnnouncementForm(dateStr)
             <label class="flex flex-col gap-1 text-sm">
                 Course
                 <select name="offering_id" required class="rounded-lg border border-[#A9A9A9]/50 px-3 py-2 text-base sm:text-sm pointer-coarse:min-h-11">
-                    ${courseOptions()}
+                    ${courseOptions(list)}
                 </select>
             </label>
 
@@ -1300,7 +1365,7 @@ function openAnnouncementForm(dateStr)
                 const body = new FormData();
                 body.append("file", file);
 
-                const response = await fetch(`${coursesApiBase}/${form.offering_id.value}/announcements/attachments`, {
+                const response = await fetch(`${coursesApi(form.offering_id.value)}/${form.offering_id.value}/announcements/attachments`, {
                     method: "POST",
                     headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
                     body,
@@ -1346,7 +1411,7 @@ async function submitAnnouncementForm(e)
 
     try {
 
-        const response = await fetch(`${apiBase}/announcements`, {
+        const response = await fetch(`${calendarApi(form.offering_id.value)}/announcements`, {
             method: "POST",
             headers: jsonHeaders(),
             body: JSON.stringify({
@@ -1449,14 +1514,17 @@ async function submitReminderForm(e)
 
     try {
 
-        const response = await fetch(`${apiBase}/reminders`, {
+        const offeringId = form.offering_id ? form.offering_id.value : null;
+
+        // Filed under a course: as that course's role (a student who teaches files one under a course they take).
+        const response = await fetch(`${calendarApi(offeringId)}/reminders`, {
             method: "POST",
             headers: jsonHeaders(),
             body: JSON.stringify({
                 title: form.title.value,
                 note: form.note.value,
                 remind_at: `${form.remind_date.value} ${form.remind_time.value}:00`,
-                offering_id: form.offering_id ? form.offering_id.value : null,
+                offering_id: offeringId,
             }),
         });
 
@@ -1548,7 +1616,7 @@ async function submitEditDeadlineForm(e, event)
 
     try {
 
-        const response = await fetch(`${coursesApiBase}/${event.offering_id}/assessments/${event.id}`, {
+        const response = await fetch(`${coursesApi(event.offering_id)}/${event.offering_id}/assessments/${event.id}`, {
             method: "PATCH",
             headers: jsonHeaders(),
             body: JSON.stringify({

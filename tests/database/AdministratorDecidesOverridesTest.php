@@ -86,7 +86,7 @@ final class AdministratorDecidesOverridesTest extends DatabaseTestCase
     /** @return array<string, mixed> */
     private function ask(?User $as = null): array
     {
-        return $this->service->request($as ?? $this->teacher, $this->offering, (int) $this->student->id, 92.0, 'Late quiz excused.');
+        return $this->service->request($as ?? $this->teacher, $this->offering, (int) $this->student->id, 92.0, 'Late quiz excused.', 'instructor');
     }
 
     private function statusOf(int $id): string
@@ -143,30 +143,65 @@ final class AdministratorDecidesOverridesTest extends DatabaseTestCase
         $this->assertSame(OverrideRequestChain::APPROVED, $this->statusOf($id));
     }
 
-    public function testNobodyDecidesTheirOwnRequest(): void
+    public function testAdminDecidesOwnRequestFlagged(): void
     {
         $this->adminA->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $this->adminA);
-        (new \App\Services\Auth\ActiveRoleService())->switchTo($this->adminA, 'instructor');
         $id = (int) $this->ask($this->adminA)['request']['id'];
 
-        (new \App\Services\Auth\ActiveRoleService())->switchTo($this->adminA, 'institutional_admin');
+        $this->assertSame(1, $this->notified($this->adminA), 'the requester is told too: they may decide it (D6)');
+        $this->assertContains($id, array_map('intval', array_column($this->service->listForInstitution($this->adminA, new \App\Services\Courses\Grades\OverrideApprovalFilters()), 'id')), 'in their own queue');
 
-        $this->assertFalse($this->service->approve($this->adminA, $id)['success']);
-        $this->assertTrue($this->service->approve($this->adminB, $id)['success']);
+        $this->assertTrue($this->service->approve($this->adminA, $id, '', 'institutional_admin')['success']);
+        $row = db_connect()->table('grade_override_requests')->where('id', $id)->get()->getRowArray();
+        $this->assertSame(OverrideRequestChain::APPROVED, $row['status']);
+        $this->assertSame(1, (int) $row['decided_self']);
+
+        $audit = json_decode((string) db_connect()->table('audit_logs')->where('action', 'grade.override_approved')->get()->getRow('new_values'), true);
+        $this->assertTrue($audit['self_reviewed'] ?? null);
     }
 
-    public function testWithOneAdministratorTheirOwnRequestWaitsAndSaysWhy(): void
+    public function testOwnRequestNeedsTheRoleActedAs(): void
+    {
+        // An instructor given grades.approve directly is still not an administrator: they cannot borrow the step.
+        $this->teacher->addPermission('grades.approve');
+        $id = (int) $this->ask()['request']['id'];
+
+        $this->assertFalse($this->service->approve($this->teacher, $id, '', 'institutional_admin')['success']);
+        $this->assertFalse($this->service->reject($this->teacher, $id, 'No', 'institutional_admin')['success']);
+        $this->assertSame(OverrideRequestChain::AWAITING_INSTITUTION, $this->statusOf($id));
+    }
+
+    public function testAdminInstructorDecidesAsAdminRequestsAsInstructor(): void
+    {
+        $this->adminA->addGroup('instructor');
+        CourseFactory::assignInstructor($this->offering, $this->adminA);
+        $asAdmin = fn (int $id): array => $this->service->approve($this->adminA, $id, '', 'institutional_admin');
+
+        // Asking in the course is an instructor's act; asking as the administrator is refused.
+        $this->assertFalse($this->service->request($this->adminA, $this->offering, (int) $this->student->id, 92.0, 'Late quiz excused.', 'institutional_admin')['success']);
+        $own = (int) $this->ask($this->adminA)['request']['id'];
+
+        // Deciding at /institution/approvals is an administrator's act; as an instructor it is refused, even their own.
+        $this->assertFalse($this->service->approve($this->adminA, $own, '', 'instructor')['success']);
+        $this->assertTrue($asAdmin($own)['success'], 'as the administrator, their own, self-reviewed (D6)');
+        $theirs = (int) $this->ask()['request']['id'];
+        $this->assertFalse($this->service->approve($this->adminA, $theirs, '', 'instructor')['success']);
+        $this->assertTrue($asAdmin($theirs)['success']);
+        $this->assertSame(OverrideRequestChain::APPROVED, $this->statusOf($theirs));
+    }
+
+    public function testWithOneAdministratorTheirOwnRequestWaitsForThem(): void
     {
         db_connect()->table('auth_groups_users')->where(['user_id' => $this->adminB->id, 'group' => 'institutional_admin'])->delete();
         $this->adminA->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $this->adminA);
-        (new \App\Services\Auth\ActiveRoleService())->switchTo($this->adminA, 'instructor');
 
         $result = $this->ask($this->adminA);
 
         $this->assertSame(OverrideRequestChain::AWAITING_INSTITUTION, $this->statusOf((int) $result['request']['id']));
-        $this->assertStringEndsWith("This needs another administrator: you can't decide your own request.", $result['message']);
+        $this->assertSame('Request sent. The grade stays as it is until it is approved.', $result['message'], 'nothing to explain: they decide it themselves');
+        $this->assertTrue($this->service->approve($this->adminA, (int) $result['request']['id'], '', 'institutional_admin')['success'], 'a one-administrator institution never stalls');
     }
 
     public function testWithNobodyHoldingThePermissionItWaitsAndSaysWhy(): void

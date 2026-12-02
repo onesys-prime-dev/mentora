@@ -112,11 +112,40 @@ final class CalendarRoutesTest extends RouteTestCase
 
         foreach ([$this->student, $teacher] as $user) {
             $this->loggedInAs($user);
-            $result = $this->get($this->prefix($user) . '/calendar');
+            // The role's old page moved to the one Calendar (D28).
+            $moved = $this->get($this->prefix($user) . '/calendar')->response();
+            $this->assertSame(301, $moved->getStatusCode(), $this->prefix($user));
+            $this->assertSame(site_url('calendar'), $moved->getHeaderLine('Location'));
+
+            $result = $this->get('calendar');
 
             $this->assertSame(200, $result->response()->getStatusCode(), $this->prefix($user));
             $this->assertStringContainsString('Calendar', (string) $result->response()->getBody());
         }
+    }
+
+    public function testTheEventsFeedAndScheduleFollowTheAreaForADualRolePerson(): void
+    {
+        $both = CourseFactory::user('instructor');
+        db_connect()->table('user_profiles')->insert(['user_id' => $both->id, 'first_name' => 'Tess', 'last_name' => 'Teacher']);
+        db_connect()->table('auth_identities')->insert(['user_id' => $both->id, 'type' => 'email_password', 'secret' => 'both@example.test', 'secret2' => 'x', 'created_at' => date('Y-m-d H:i:s')]);
+        $both->addGroup('student');
+        $both = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($both->id);
+        $taught = CourseFactory::offering('B');
+        CourseFactory::assignInstructor($taught, $both);
+        CourseFactory::enroll($this->offering, $both);
+
+        $this->loggedInAs($both);
+
+        foreach (['instructor' => $taught, 'student' => $this->offering] as $area => $expected) {
+            $answer = $this->decoded($this->get("{$area}/api/calendar/events?from=2026-10-01+00:00:00&to=2026-10-31+23:59:59"));
+
+            $this->assertSame([$expected], array_map('intval', array_column($answer['courses'], 'offering_id')), $area);
+            // The area's old Schedule moved to the one Schedule (D28), which holds both roles' classes.
+            $this->assertSame(301, $this->get("{$area}/schedule")->response()->getStatusCode(), $area);
+        }
+
+        $this->assertSame(200, $this->get('schedule')->response()->getStatusCode());
     }
 
     public function testALoggedOutVisitorIsSentToLogin(): void

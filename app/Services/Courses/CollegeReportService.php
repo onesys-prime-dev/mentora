@@ -148,11 +148,11 @@ class CollegeReportService
     private function monitorLines(array $monitor): array
     {
         $byProgram = $monitor['compare'] === 'program';
-        $header    = [$byProgram ? 'Program' : 'Department', 'Department', 'Courses', 'Instructors', 'Students', 'Completion %', 'Average grade %', 'Graded %', 'Grading turnaround (hours)', 'At risk', 'Last activity'];
+        $header    = [$byProgram ? 'Program' : 'Department', 'Department', 'Courses', 'Instructors', 'Students', 'Completion %', 'Average grade %', 'Graded %', 'Grading turnaround (hours)', 'Overdue grading', 'At risk', 'Last activity'];
         $lines     = [];
 
         $row = static fn (string $name, string $context, array $m): array => [
-            $name, $context, $m['courses'], $m['instructors'], $m['students'], $m['completion'] ?? '', $m['average_grade'] ?? '', $m['grading_progress'] ?? '', $m['turnaround'] ?? '', $m['at_risk'], $m['last_activity'] === null ? '' : substr((string) $m['last_activity'], 0, 10),
+            $name, $context, $m['courses'], $m['instructors'], $m['students'], $m['completion'] ?? '', $m['average_grade'] ?? '', $m['grading_progress'] ?? '', $m['turnaround'] ?? '', $m['overdue_grading'] ?? 0, $m['at_risk'], $m['last_activity'] === null ? '' : substr((string) $m['last_activity'], 0, 10),
         ];
 
         $lines[] = $row('College total', '', $monitor['totals']);

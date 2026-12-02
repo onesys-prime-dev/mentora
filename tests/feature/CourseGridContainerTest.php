@@ -16,16 +16,23 @@ final class CourseGridContainerTest extends CIUnitTestCase
     {
         parent::setUp();
 
+        // The shared renderer keeps data saved by earlier tests' pages (e.g. 'active'); start from none, as a request does.
+        \CodeIgniter\Config\Services::resetSingle('renderer');
+
         helper(['form', 'url', 'icon', 'grade']);
     }
 
     public function testBothGridsAreContainerQueryGrids(): void
     {
-        $page = file_get_contents(APPPATH . 'Views/pages/courses/index.php');
+        // The grids are in the Teaching/Enrolled block of the one Courses page (D25); its head is page-head (text-fluid-h1).
+        $head = file_get_contents(APPPATH . 'Views/pages/courses/index.php');
+        $page = file_get_contents(APPPATH . 'Views/pages/courses/partials/own-block.php');
 
         $this->assertSame(2, substr_count($page, 'grid grid-cols-1 gap-5 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4'));
         $this->assertSame(2, substr_count($page, '<div class="@container w-full min-w-0">'));
-        $this->assertStringContainsString('text-fluid-h1', $page);
+        $this->assertStringContainsString("view('components/page-head'", $head);
+        $this->assertStringContainsString('text-fluid-h1', file_get_contents(APPPATH . 'Views/components/page-head.php'));
+        $page .= $head;
 
         // Leading space: "@3xl:grid-cols-3" contains "xl:grid-cols-3".
         foreach ([' sm:grid-cols-2', ' xl:grid-cols-3', ' 2xl:grid-cols-4', ' text-2xl'] as $old) {
@@ -52,7 +59,8 @@ final class CourseGridContainerTest extends CIUnitTestCase
             'offering_id' => 1, 'course_code' => 'IT1', 'section_code' => 'A', 'course_title' => 'Networks', 'instructor_name' => '', 'term_name' => 'T',
             'graded' => false, 'tag' => 'On track', 'enrollment_status' => 'enrolled', 'percentage' => null, 'band' => null, 'is_final' => false,
         ];
-        $card = view('pages/parent/partials/course-card', ['course' => $course, 'past' => false, 'childId' => 2], ['saveData' => false]);
+        // The child dashboard uses the shared course card in standing mode (D30); the parent's own card is retired.
+        $card = view('pages/courses/partials/course-card', ['course' => $course, 'mode' => 'standing', 'href' => '/c'], ['saveData' => false]);
         $this->assertStringContainsString('min-w-0', $card);
         $this->assertStringContainsString('break-words', $card);
 

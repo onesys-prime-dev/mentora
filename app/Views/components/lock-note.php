@@ -19,7 +19,7 @@ $words = match ($kind) {
 };
 ?>
 
-<p class="flex items-start gap-2 rounded-xl bg-gray-50 px-3 py-2 text-xs text-[#646464]" data-lock="<?= esc($kind) ?>">
-    <?= icon('lock', 'mt-0.5 h-3.5 w-3.5 text-[#646464]') ?>
+<p class="flex items-start gap-2 rounded-xl bg-gray-50 px-3 py-2 text-xs text-neutral" data-lock="<?= esc($kind) ?>">
+    <?= icon('lock', 'mt-0.5 h-3.5 w-3.5 text-neutral') ?>
     <span><?= esc($text !== '' ? $text : $words) ?></span>
 </p>

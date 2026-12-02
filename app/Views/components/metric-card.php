@@ -16,6 +16,7 @@
 |   value_html   string            …pre-escaped markup (e.g. a grade pill)
 |   detail       string            supporting line
 |   detail_attrs string            extra attributes for the detail line (JS hooks)
+|   extra_html   string            pre-escaped markup under the detail line (Monitor's trend)
 |   icon         string            registry name from icon_helper
 |   tone         neutral|warning|danger|success
 |   size         default|prominent (Grades uses prominent)
@@ -34,10 +35,10 @@ $detail = $detail ?? '';
 $detail_attrs = $detail_attrs ?? '';
 
 $colors = match ($tone) {
-    'danger'  => ['accent' => 'bg-[#C33939]', 'ink' => 'text-[#C33939]', 'bubble' => 'bg-[#FDEDEC]', 'sr' => 'Needs attention'],
-    'warning' => ['accent' => 'bg-[#946200]', 'ink' => 'text-[#946200]', 'bubble' => 'bg-[#FFF8E8]', 'sr' => 'Warning'],
-    'success' => ['accent' => 'bg-[#2E7D4F]', 'ink' => 'text-[#2E7D4F]', 'bubble' => 'bg-[#E8F5EC]', 'sr' => 'On track'],
-    default   => ['accent' => null,           'ink' => 'text-brand', 'bubble' => 'bg-[#EEF1F8]', 'sr' => null],
+    'danger'  => ['accent' => 'bg-danger', 'ink' => 'text-danger', 'bubble' => 'bg-danger-tint', 'sr' => 'Needs attention'],
+    'warning' => ['accent' => 'bg-warn', 'ink' => 'text-warn', 'bubble' => 'bg-warn-tint', 'sr' => 'Warning'],
+    'success' => ['accent' => 'bg-success', 'ink' => 'text-success', 'bubble' => 'bg-success-tint', 'sr' => 'On track'],
+    default   => ['accent' => null,           'ink' => 'text-brand', 'bubble' => 'bg-brand/10', 'sr' => null],
 };
 
 $prominent = $size === 'prominent';
@@ -75,32 +76,39 @@ $surface = 'relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded
 
         <div class="flex min-w-0 flex-col gap-1">
 
-            <span class="text-xs font-bold uppercase tracking-wide text-[#646464]">
+            <span class="text-xs font-bold uppercase tracking-wide text-neutral">
                 <?= esc($label) ?>
             </span>
 
-            <span class="<?= $prominent ? 'text-fluid-metric' : 'text-2xl' ?> font-black <?= $colors['ink'] ?>">
+            <span class="<?= $prominent ? 'text-fluid-metric' : 'text-2xl' ?> font-black wrap-break-word <?= $colors['ink'] ?>">
                 <?php if ($colors['sr'] !== null): ?><span class="sr-only"><?= esc($colors['sr']) ?>: </span><?php endif; ?>
-                <?= isset($value_html) ? $value_html : esc($value ?? '') ?>
+                <?php // "5 submissions": the number stays big and the word drops a size, so a narrow card never cuts or splits it. ?>
+                <?php if (! isset($value_html) && preg_match('/^([\d.,]+%?)\s+(\p{L}.*)$/u', (string) ($value ?? ''), $parts)): ?>
+                    <?= esc($parts[1]) ?> <span class="text-base leading-tight font-bold @max-[10rem]:text-sm"><?= esc($parts[2]) ?></span>
+                <?php else: ?>
+                    <?= isset($value_html) ? $value_html : esc($value ?? '') ?>
+                <?php endif; ?>
             </span>
 
         </div>
 
         <?php if ($prominent): ?>
-            <span class="flex h-11 w-11 shrink-0 items-center @max-[10rem]:hidden justify-center rounded-full <?= $colors['bubble'] ?>">
+            <span class="flex h-11 w-11 shrink-0 items-center @max-[12rem]:hidden justify-center rounded-full <?= $colors['bubble'] ?>">
                 <?= icon($icon, 'h-5 w-5 ' . $colors['ink']) ?>
             </span>
         <?php else: ?>
-            <?= icon($icon, 'h-6 w-6 shrink-0 @max-[10rem]:hidden ' . $colors['ink'] . ' opacity-70') ?>
+            <?= icon($icon, 'h-6 w-6 shrink-0 @max-[12rem]:hidden ' . $colors['ink'] . ' opacity-70') ?>
         <?php endif; ?>
 
     </div>
 
     <?php if ($detail !== ''): ?>
-        <p class="text-xs leading-snug text-[#646464] wrap-break-word" <?= $detail_attrs ?>>
+        <p class="text-xs leading-snug text-neutral wrap-break-word" <?= $detail_attrs ?>>
             <?= esc($detail) ?>
         </p>
     <?php endif; ?>
+
+    <?= $extra_html ?? '' ?>
 
 </<?= $tag ?>>
 </div>

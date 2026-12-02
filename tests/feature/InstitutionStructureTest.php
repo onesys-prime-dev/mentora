@@ -369,7 +369,7 @@ final class InstitutionStructureTest extends RouteTestCase
 
     public function testTheAppsMenuLinksAcademicsToTheStructure(): void
     {
-        $body = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $body = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         // The tile is a live link (an unbuilt one is inert and says "Coming soon").
         $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/structure"[^>]*data-app-tile="academics"/s', $body));

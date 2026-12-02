@@ -345,7 +345,7 @@ final class SisStaffImportTest extends DatabaseTestCase
         $result = $this->run_();
 
         $this->assertSame(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 1], $result->datasets['enrollments']);
-        $this->assertStringContainsString('I2 teaches or has taught this course.', implode(' ', array_column($result->issues, 'reason')));
+        $this->assertStringContainsString('I2 is already teaching this section.', implode(' ', array_column($result->issues, 'reason')));
         $this->assertSame(0, db_connect()->table('enrollments')->where('student_user_id', $this->ian())->countAllResults());
     }
 
@@ -358,7 +358,7 @@ final class SisStaffImportTest extends DatabaseTestCase
         $result = $this->sync('instructor,I2,,,C1,A', 'instructor,I1,,,C1,A');
 
         $this->assertSame(1, $this->counts($result)['failed']);
-        $this->assertStringContainsString('is enrolled in this course this term', $result->issues[0]['reason']);
+        $this->assertStringContainsString('is enrolled in this section', $result->issues[0]['reason']);
         $this->assertSame([$this->ian()], $this->teachers((int) $this->offering('IT101', 'A')));
     }
 

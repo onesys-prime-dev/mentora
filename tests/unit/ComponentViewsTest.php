@@ -301,6 +301,9 @@ final class ComponentViewsTest extends CIUnitTestCase
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->assertStringContainsString('>38<', preg_replace('/\s+/', '', str_replace('38', '>38<', $html)) ?? '');
         $this->assertStringContainsString('href="/b"', $html);
+        // The inactive tab's hover colour must have a dark rule (gray-900 has none and goes near-black on dark).
+        $this->assertStringContainsString('hover:text-brand', $html);
+        $this->assertStringNotContainsString('hover:text-gray-', $html);
     }
 
     public function testAStepperMarksDoneCurrentAndComingSteps(): void
@@ -390,5 +393,36 @@ final class ComponentViewsTest extends CIUnitTestCase
 
         $bare = $this->render('page-head', ['title' => 'People']);
         $this->assertStringNotContainsString('href=', $bare);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Legacy back component (single identity, Task 5.5)
+    |--------------------------------------------------------------------------
+    */
+
+    public function testNoLegacyBackComponentOnRoleScreens(): void
+    {
+        // The chairperson, dean and parent areas, the course page the dean and the parent read (pages/courses),
+        // and the layouts and components every one of those pages includes.
+        $dirs = ['pages/chairperson', 'pages/dean', 'pages/parent', 'pages/courses', 'layouts', 'components'];
+        $hits = [];
+
+        foreach ($dirs as $dir) {
+            // An area whose screens all moved out leaves no folder in git (pages/chairperson): nothing to check there.
+            if (! is_dir(APPPATH . 'Views/' . $dir)) {
+                continue;
+            }
+
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views/' . $dir, FilesystemIterator::SKIP_DOTS));
+
+            foreach ($files as $file) {
+                if ($file->getExtension() === 'php' && preg_match('#components/back[\'"]#', (string) file_get_contents($file->getPathname()))) {
+                    $hits[] = $dir . '/' . $file->getFilename();
+                }
+            }
+        }
+
+        $this->assertSame([], $hits, 'these views still include the legacy components/back; use components/back-link');
     }
 }

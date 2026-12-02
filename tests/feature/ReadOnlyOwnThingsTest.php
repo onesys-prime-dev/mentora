@@ -120,7 +120,7 @@ final class ReadOnlyOwnThingsTest extends RouteTestCase
         $db->table('plans')->insert(['name' => 'Lapsed plan', 'status' => 'active']);
         $db->table('subscriptions')->insert(['institution_id' => $institution, 'plan_id' => (int) $db->insertID(), 'start_date' => '2024-01-01', 'end_date' => date('Y-m-d', strtotime('-30 days'))]);
 
-        $html = (string) $this->step('GET', 'institution')->getBody();
+        $html = (string) $this->step('GET', '/')->getBody();
 
         $this->assertStringContainsString('The subscription has ended.', $html);
         $this->assertStringNotContainsString('opens when the subscription ends', $html);
@@ -136,6 +136,6 @@ final class ReadOnlyOwnThingsTest extends RouteTestCase
         $db->table('subscriptions')->insert(['institution_id' => $institution, 'plan_id' => (int) $db->insertID(), 'start_date' => '2024-01-01', 'end_date' => date('Y-m-d', strtotime('-30 days'))]);
 
         $this->assertStringContainsString('institution_read_only', (string) $this->api('POST', 'student/api/courses/1/announcements/1/react')->getBody());
-        $this->assertStringContainsString('data-read-only-banner', (string) $this->step('GET', 'student/dashboard')->getBody());
+        $this->assertStringContainsString('data-read-only-banner', (string) $this->step('GET', '/')->getBody());
     }
 }

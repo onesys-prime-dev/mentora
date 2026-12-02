@@ -15,6 +15,8 @@ use CodeIgniter\Shield\Entities\User;
  * here with the load they carry here, and a dean sees nobody else's. A section with two instructors counts
  * for both. The high-load line is the institution's own setting (AcademicDefaults), like the other shared
  * thresholds. Turnaround is the monitoring service's per-section figure, weighted by the work graded.
+ *
+ * Given `programs`, the scope is those programs instead of the dean's college: a chairperson's department(s).
  */
 class TeachingLoadService
 {
@@ -24,7 +26,15 @@ class TeachingLoadService
         private readonly DeanAccessService $access = new DeanAccessService(),
         private readonly MonitorProgramService $monitor = new MonitorProgramService(),
         private readonly AcademicDefaults $defaults = new AcademicDefaults(),
+        // The scope's programs when it is not the user's college: the programs of a chairperson's departments.
+        private readonly ?array $programs = null,
     ) {
+    }
+
+    /** @return list<int> the programs in scope: the given ones, else the dean's college's */
+    private function programIds(User $user): array
+    {
+        return $this->programs ?? $this->access->programIds($user);
     }
 
     /**
@@ -34,7 +44,7 @@ class TeachingLoadService
      */
     public function terms(User $dean): array
     {
-        return $this->monitor->termsForPrograms($this->access->programIds($dean));
+        return $this->monitor->termsForPrograms($this->programIds($dean));
     }
 
     /**
@@ -102,7 +112,7 @@ class TeachingLoadService
     /** The instructors of the college in any term, for telling "teaches nothing this term" from "not ours". */
     public function teachesInCollege(User $dean, int $instructorId): bool
     {
-        $programIds = $this->access->programIds($dean);
+        $programIds = $this->programIds($dean);
 
         if ($programIds === []) {
             return false;
@@ -124,7 +134,7 @@ class TeachingLoadService
      */
     private function sections(User $dean, int $termId, ?int $departmentId): array
     {
-        $programIds = $this->access->programIds($dean);
+        $programIds = $this->programIds($dean);
         $rows       = $this->monitor->offeringRowsForPrograms($programIds, new MonitorProgramFilters(termId: $termId));
 
         if ($departmentId !== null) {
@@ -249,13 +259,24 @@ class TeachingLoadService
 
     private function threshold(User $dean): int
     {
+        $db = db_connect();
+
+        if ($this->programs !== null) {
+            // The institution of the scope's programs (a chairperson's departments are all in one).
+            $institution = $this->programs === [] ? null : $db->table('programs p')->select('c.institution_id')
+                ->join('departments d', 'd.id = p.department_id')->join('colleges c', 'c.id = d.college_id')
+                ->whereIn('p.id', $this->programs)->get()->getRow('institution_id');
+
+            return $institution === null ? AcademicDefaults::PLATFORM_HIGH_LOAD_UNITS : $this->defaults->highLoadUnitsFor((int) $institution);
+        }
+
         $college = $this->access->collegeFor($dean);
 
         if ($college === null) {
             return AcademicDefaults::PLATFORM_HIGH_LOAD_UNITS;
         }
 
-        $institution = db_connect()->table('colleges')->select('institution_id')->where('id', (int) $college['college_id'])->get()->getRow('institution_id');
+        $institution = $db->table('colleges')->select('institution_id')->where('id', (int) $college['college_id'])->get()->getRow('institution_id');
 
         return $institution === null ? AcademicDefaults::PLATFORM_HIGH_LOAD_UNITS : $this->defaults->highLoadUnitsFor((int) $institution);
     }

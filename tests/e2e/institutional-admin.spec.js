@@ -12,7 +12,7 @@ import { runSql } from "./support/database.js";
 import { accounts, submitLoginForm } from "./support/sign-in.js";
 
 const MAIN_SCREENS = [
-    ["/institution/dashboard", null],
+    ["/", null],
     ["/institution/structure", "Structure"],
     ["/institution/terms", "Terms"],
     ["/institution/offerings", "Offerings"],
@@ -26,16 +26,17 @@ const MAIN_SCREENS = [
 
 async function signInAsInstitutionAdmin(page) {
     await submitLoginForm(page, accounts.institutionAdmin.email, accounts.institutionAdmin.password);
-    await expect(page).toHaveURL(/\/institution\/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 }
 
 test("TC-IAA-01 Only the institution's administrator can open the area, and a signed-out visitor is sent to log in", async ({ page }) => {
     for (const account of [accounts.student, accounts.instructor]) {
         await page.context().clearCookies();
         await submitLoginForm(page, account.email, account.password);
-        await expect(page).toHaveURL(/\/(student|instructor)\/dashboard$/);
+        await expect(page).toHaveURL(/\/(index\.php)?$/);
 
-        for (const [path] of MAIN_SCREENS) {
+        // The home is everyone's; only the institution's screens are the administrator's.
+        for (const [path] of MAIN_SCREENS.filter(([p]) => p !== "/")) {
             await page.goto(path);
             await expect(page, `${account.email} must not reach ${path}`).not.toHaveURL(/\/institution(\/|$)/);
         }
@@ -74,7 +75,7 @@ test("TC-IAA-03 Every link of the sidebar opens its screen", async ({ page }) =>
     ];
 
     for (const [name, url] of tiles) {
-        await page.goto("/institution/dashboard");
+        await page.goto("/");
         await page.getByRole("navigation", { name: "Institution" }).getByRole("link", { name, exact: true }).click();
         await expect(page, name).toHaveURL(url);
     }

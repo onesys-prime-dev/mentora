@@ -203,7 +203,7 @@ final class GeneralSettingsTest extends RouteTestCase
         $this->step('POST', "admin/users/{$student->id}/impersonate", ['reason' => 'Checking maintenance']);
         Services::resetSingle('auth');
 
-        $this->assertNotSame(503, $this->step('GET', 'student/dashboard')->response()->getStatusCode());
+        $this->assertNotSame(503, $this->step('GET', '/')->response()->getStatusCode());
     }
 
     public function testTheSignInPageAndHealthStayOpenSoAnAdministratorCanGetIn(): void
@@ -257,7 +257,7 @@ final class GeneralSettingsTest extends RouteTestCase
         (new PlatformSettings())->set('maintenanceMode', false);
         $this->signInAs('student');
 
-        $this->assertNotSame(503, $this->step('GET', 'student/dashboard')->response()->getStatusCode());
+        $this->assertNotSame(503, $this->step('GET', '/')->response()->getStatusCode());
     }
 
     /*
@@ -279,7 +279,7 @@ final class GeneralSettingsTest extends RouteTestCase
 
         $this->signInAs('student');
 
-        $this->assertStringContainsString('data-announcement', $this->step('GET', 'student/dashboard')->response()->getBody());
+        $this->assertStringContainsString('data-announcement', $this->step('GET', '/')->response()->getBody());
     }
 
     public function testTheSystemNameShowsInTheAdminHeader(): void

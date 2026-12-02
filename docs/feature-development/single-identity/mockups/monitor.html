@@ -1,0 +1,75 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:9.5px}
+  .h1{font-size:15px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9px;margin:2px 0 6px}
+  .rowr{display:flex;justify-content:flex-end;gap:5px;margin-bottom:6px}
+  .sel{background:#fff;border:1px solid #D1D5DB;border-radius:8px;padding:2px 7px;font-size:8.5px}
+  .mc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+  .m{border:1px solid #E5E7EB;border-radius:10px;padding:5px 6px 5px 8px;position:relative;background:#fff}
+  .m:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--t)}
+  .m b{font-family:Parkinsans,Poppins,sans-serif;font-size:14px;display:block}
+  .m span{font-size:8px;color:#646464}
+  .sec{border:1px solid #EEF0F4;border-radius:12px;padding:6px;margin-top:5px}
+  .sec h4{margin:0 0 4px;font-size:10px}
+  table{width:100%;border-collapse:collapse;font-size:8.5px}
+  td,th{padding:3px 4px;border-bottom:1px solid #EEF0F4;text-align:left}
+  th{color:#646464;font-weight:500}
+  .bar{height:5px;border-radius:99px;background:#E5E7EB;overflow:hidden;width:70px;display:inline-block;vertical-align:middle}
+  .bar i{display:block;height:100%;background:#0040A6}
+  .risk{color:#C33939}
+  .g{background:rgba(255,255,255,.2);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 25px -5px rgba(0,0,0,.1);border-radius:16px;overflow:hidden;font-size:9px}
+  .gh{background:rgba(0,0,0,.1);padding:5px 10px;font-family:Parkinsans,Poppins,sans-serif;font-size:11px}
+  .gb{padding:6px 10px}
+  .grid{display:grid;gap:6px}
+  .spark{display:block;margin-top:2px}
+</style>
+
+<h2>Monitor: one page for the chairperson's program and the dean's college</h2>
+<p class="subtitle">Today Monitor College (dean) follows the page pattern and Monitor Program (chair) is the furthest screen from it (bespoke tiles, hand-made table, 17 raw colours). D12 verdict proposal: merge them into one "Monitor" page that adapts its scope (program for a chair, college with a program picker for a dean). Which look?</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-page" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Monitor college</div><div class="desc">How the college's sections are doing this term.</div>
+      <div class="rowr"><span class="sel">All programs ▾</span><span class="sel">1st term ▾</span></div>
+      <div class="mc"><div class="m" style="--t:#0040A6"><b>142</b><span>Sections</span></div><div class="m" style="--t:#2B7549"><b>71%</b><span>Avg progress</span></div><div class="m" style="--t:#C33939"><b>9</b><span>At risk</span></div><div class="m" style="--t:#946200"><b>4</b><span>Inactive</span></div></div>
+      <div class="sec"><h4>Compare programs</h4><table><tr><th>Program</th><th>Sections</th><th>Progress</th><th>At risk</th></tr>
+        <tr><td>BSIT</td><td>48</td><td><span class="bar"><i style="width:74%"></i></span> 74%</td><td>2</td></tr>
+        <tr><td>BSCS</td><td>40</td><td><span class="bar"><i style="width:66%"></i></span> 66%</td><td class="risk">5</td></tr></table></div>
+      <div class="sec"><h4>At-risk students</h4><div class="desc" style="margin:0">9 students · data-table with search</div></div>
+    </div></div></div>
+    <div class="card-body"><h3>A. Monitor College's layout for both</h3><p>White panel, page-head, pickers, four metric-cards, then sections: Compare (a data-table with progress bars), At-risk students, Recent activity. Chair's page is rebuilt to this; nothing new for deans. Clear and printable.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-glass" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-family:Parkinsans,Poppins,sans-serif;font-size:15px">Monitor college</span><span><span class="sel">All programs ▾</span> <span class="sel">1st term ▾</span></span></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="g"><div class="gh">Sections</div><div class="gb"><b style="font-size:16px;font-family:Parkinsans">142</b> · 9 at risk</div></div>
+        <div class="g"><div class="gh">Avg progress</div><div class="gb"><b style="font-size:16px;font-family:Parkinsans">71%</b></div></div>
+        <div class="g"><div class="gh">Inactive</div><div class="gb"><b style="font-size:16px;font-family:Parkinsans">4</b> sections</div></div>
+        <div class="g" style="grid-column:span 2"><div class="gh">Compare programs</div><div class="gb">BSIT <span class="bar"><i style="width:74%"></i></span> 74%<br>BSCS <span class="bar"><i style="width:66%"></i></span> 66%</div></div>
+        <div class="g"><div class="gh">At-risk students</div><div class="gb">9 students<br>See all</div></div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>B. A glass dashboard of the unit</h3><p>Monitors become dashboards: glass widgets on the wallpaper (D21's look), each with "See all" into a full table page. Feels like home for the department/college. Dense tables move one click deeper; printing needs its own view.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-page-trends" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Monitor college</div><div class="desc">How the college's sections are doing this term.</div>
+      <div class="rowr"><span class="sel">All programs ▾</span><span class="sel">1st term ▾</span></div>
+      <div class="mc">
+        <div class="m" style="--t:#0040A6"><b>142</b><span>Sections</span></div>
+        <div class="m" style="--t:#2B7549"><b>71%</b><span>Avg progress · +6 this week</span><svg class="spark" width="70" height="14"><polyline fill="none" stroke="#2B7549" stroke-width="1.5" points="0,12 12,10 24,10 36,7 48,6 60,4 70,3"/></svg></div>
+        <div class="m" style="--t:#C33939"><b>9</b><span>At risk · −2 this week</span><svg class="spark" width="70" height="14"><polyline fill="none" stroke="#C33939" stroke-width="1.5" points="0,3 12,4 24,3 36,6 48,8 60,9 70,10"/></svg></div>
+        <div class="m" style="--t:#946200"><b>4</b><span>Inactive</span></div></div>
+      <div class="sec"><h4>Compare programs</h4>
+        <svg width="100%" height="46" viewBox="0 0 240 46"><text x="0" y="12" font-size="8" fill="#646464">BSIT</text><rect x="34" y="5" width="148" height="8" rx="4" fill="#0040A6"/><text x="186" y="12" font-size="8">74%</text>
+        <text x="0" y="28" font-size="8" fill="#646464">BSCS</text><rect x="34" y="21" width="132" height="8" rx="4" fill="#0040A6"/><text x="170" y="28" font-size="8">66% · 5 at risk</text>
+        <text x="0" y="44" font-size="8" fill="#646464">BSIS</text><rect x="34" y="37" width="120" height="8" rx="4" fill="#0040A6"/><text x="158" y="44" font-size="8">60%</text></svg></div>
+    </div></div></div>
+    <div class="card-body"><h3>C. A, plus trends</h3><p>Same page as A; metric cards gain a week-over-week change and a small trend line, and Compare becomes a bar chart (table one click away). Answers "is it getting better?" Needs weekly snapshots the app doesn't store yet (new data, more build).</p></div>
+  </div>
+</div>

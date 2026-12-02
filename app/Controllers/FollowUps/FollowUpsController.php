@@ -8,14 +8,15 @@ use App\Controllers\BaseController;
 use App\Services\Courses\DeanAccessService;
 use App\Services\Courses\FollowUpRules;
 use App\Services\Courses\FollowUpService;
+use App\Services\Navigation\PageBlocks;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
  * Follow-up requests for the three roles that have them: the dean (the requests they sent), the
  * chairperson (the ones they received from the dean and the ones they sent to instructors) and the
- * instructor (the ones they received). One controller, because the page is one page: each area's
- * routes sit in that role's own route group, and the area is its first address segment. A new request
+ * instructor (the ones they received). One page (/follow-ups) with a tab per role held; each role's
+ * actions sit in that role's own route group, and the area of an action is its first address segment. A new request
  * starts from a course (the "New follow-up" button asks which), or from an attention item that links
  * here with the course, student and reason filled in. The actions answer JSON for the dialog that
  * sends them, and redirect with a message without JavaScript. Who may do what is the service's check.
@@ -29,19 +30,46 @@ class FollowUpsController extends BaseController
         'instructor'  => ['received'],
     ];
 
+    /**
+     * The one Follow-ups page (D31, D25): a tab per sending role held, only with two. Each tab lists that role's own
+     * requests (sent or received as it) and its forms post to that role's own routes (R26).
+     */
     public function index(): string
     {
         $user    = auth()->user();
-        $area    = $this->area();
+        $blocks  = PageBlocks::for($user, 'followups');
+        $tab     = query_str('tab');
+        $active  = current(array_filter($blocks, static fn (array $block): bool => $block['key'] === $tab)) ?: ($blocks[0] ?? null);
+        $area    = $active['role'] ?? null;
         $service = new FollowUpService();
 
-        if ($area === 'dean' && (new DeanAccessService())->collegeFor($user) === null) {
-            return view('pages/dean/no-assignment', ['title' => 'Follow-ups', 'page' => 'follow-ups', 'user' => $user]);
+        // With tabs, each shows what is open as its role, so nothing waits unseen on a tab you are not on.
+        if (count($blocks) > 1) {
+            $open   = $service->openByRole($user);
+            $blocks = array_map(static fn (array $b): array => $b + ['count' => ($open[$b['role']] ?? 0) ?: null, 'countLabel' => 'open'], $blocks);
         }
 
-        $boxes = self::BOXES[$area];
-        $box   = in_array($this->request->getGet('box'), $boxes, true) ? (string) $this->request->getGet('box') : $boxes[0];
-        $tab   = in_array($this->request->getGet('tab'), FollowUpService::TABS, true) ? (string) $this->request->getGet('tab') : 'open';
+        $base = [
+            'title'        => 'Follow-ups',
+            'page'         => 'follow-ups',
+            'user'         => $user,
+            'blocks'       => $blocks,
+            'area'         => $area,
+            'flashToasts'  => true,
+            'previousPage' => 'dashboard',
+        ];
+
+        if ($area === null) {
+            return view('pages/follow-ups/index', ['blocked' => 'no-role'] + $base);
+        }
+
+        if ($area === 'dean' && (new DeanAccessService())->collegeFor($user) === null) {
+            return view('pages/follow-ups/index', ['blocked' => 'no-college'] + $base);
+        }
+
+        $boxes  = self::BOXES[$area];
+        $box    = in_array(query_str('box'), $boxes, true) ? query_str('box') : $boxes[0];
+        $status = in_array(query_str('status'), FollowUpService::TABS, true) ? query_str('status') : 'open';
 
         $loadError  = false;
         $list       = ['rows' => [], 'counts' => ['open' => 0, 'overdue' => 0, 'done' => 0]];
@@ -52,13 +80,13 @@ class FollowUpsController extends BaseController
         $received   = 0;
 
         try {
-            $list     = $service->listFor($user, $box, $tab);
-            $received = count($boxes) > 1 ? $service->listFor($user, 'received')['counts']['open'] : 0;
+            $list     = $service->listFor($user, $box, $status, null, $area);
+            $received = count($boxes) > 1 ? $service->listFor($user, 'received', 'open', null, $area)['counts']['open'] : 0;
 
             if ($area !== 'instructor') {
-                $offerings = $service->offeringsFor($user);
-                $prefill   = $this->prefill($service, $offerings);
-                $recipients = $prefill === null ? [] : $service->recipientsFor($user, $prefill['offering']);
+                $offerings  = $service->offeringsFor($user, $area);
+                $prefill    = $this->prefill($service, $offerings);
+                $recipients = $prefill === null ? [] : $service->recipientsFor($user, $prefill['offering'], $area);
             }
 
             // A chairperson passes a dean's request down to one of the course's instructors.
@@ -66,7 +94,7 @@ class FollowUpsController extends BaseController
                 foreach ($list['rows'] as $row) {
                     if ($row['status'] === 'open' && $row['sender_role'] === FollowUpRules::DEAN && $row['passed_to'] === null) {
                         $passTo[(int) $row['id']] = array_values(array_filter(
-                            $service->recipientsFor($user, (int) $row['offering_id']),
+                            $service->recipientsFor($user, (int) $row['offering_id'], $area),
                             static fn (array $person): bool => $person['role'] === FollowUpRules::INSTRUCTOR
                         ));
                     }
@@ -82,30 +110,39 @@ class FollowUpsController extends BaseController
         $list['rows'] = array_map(static fn (array $r): array => ['student_name' => $students[(int) $r['student_id']]['person']['name'] ?? $r['student_name'], 'student_avatar' => $students[(int) $r['student_id']] ?? null] + $r, $list['rows']);
 
         return view('pages/follow-ups/index', [
-            'title'        => $area === 'instructor' ? 'Requests' : 'Follow-ups',
-            'page'         => 'follow-ups',
-            'user'         => $user,
-            'area'         => $area,
+            'title'        => 'Follow-ups', // D31 names the page Follow-ups for everyone, as its tile does.
+            'blocked'      => null,
             'boxes'        => $boxes,
             'box'          => $box,
-            'tab'          => $tab,
+            'status'       => $status,
             'list'         => $list,
             'received'     => $received,
             'offerings'    => $offerings,
             'recipients'   => $recipients,
             'prefill'      => $prefill,
             'passTo'       => $passTo,
-            // Sending and passing down follow-ups is the dean's and chairperson's, unless their institution took it away (7.6).
-            'canSend'      => $area !== 'instructor' && (new \App\Services\Auth\RolePermissions())->allows(auth()->user(), 'followups.manage'),
+            // Sending and passing down are the dean's and chairperson's unless their institution took it away (7.6); asked of the tab's role.
+            'canSend'      => $area !== 'instructor' && (new \App\Services\Auth\RolePermissions())->allows($user, 'followups.manage', $area),
             'loadError'    => $loadError,
-            'flashToasts'  => true,
-            'previousPage' => 'dashboard',
-        ]);
+        ] + $base);
+    }
+
+    /** A role's old page ({role}/follow-ups) opens its tab, keeping the query; the old status filter `tab` is `status` now. */
+    public function legacy(string $role): RedirectResponse
+    {
+        $query = (array) $this->request->getGet();
+
+        if (isset($query['tab'])) {
+            $query = ['status' => $query['tab']] + $query;
+            unset($query['tab']);
+        }
+
+        return redirect()->to(site_url('follow-ups') . '?' . http_build_query(['tab' => $role] + $query))->setStatusCode(301);
     }
 
     public function store(): ResponseInterface|RedirectResponse
     {
-        $result = (new FollowUpService())->send(auth()->user(), (array) $this->request->getPost());
+        $result = (new FollowUpService())->send(auth()->user(), (array) $this->request->getPost(), $this->area());
 
         return $this->answer($result, 'message', $this->area() === 'chairperson' ? 'sent' : null);
     }
@@ -122,7 +159,7 @@ class FollowUpsController extends BaseController
 
     public function passDown(int $id): ResponseInterface|RedirectResponse
     {
-        return $this->answer((new FollowUpService())->passDown(auth()->user(), $id, (int) $this->request->getPost('instructor_id'), (string) $this->request->getPost('note')), 'instructor_id');
+        return $this->answer((new FollowUpService())->passDown(auth()->user(), $id, (int) $this->request->getPost('instructor_id'), (string) $this->request->getPost('note'), $this->area()), 'instructor_id');
     }
 
     /** The area this request is in: its first address segment, one of the three that have follow-ups. */
@@ -156,7 +193,7 @@ class FollowUpsController extends BaseController
             return null;
         }
 
-        $reason  = (string) $this->request->getGet('reason');
+        $reason  = query_str('reason');
         $reason  = array_key_exists($reason, FollowUpRules::REASONS) ? $reason : 'other';
         $student = (int) $this->request->getGet('student');
         $name    = '';
@@ -191,7 +228,8 @@ class FollowUpsController extends BaseController
     private function answer(array $result, string $field, ?string $box = null): ResponseInterface|RedirectResponse
     {
         $wantsJson = $this->request->isAJAX() || str_contains($this->request->getHeaderLine('Accept'), 'application/json');
-        $back      = site_url($this->area() . '/follow-ups') . ($box !== null ? '?box=' . $box : '');
+        // Back to the role's tab of the one Follow-ups page.
+        $back      = site_url('follow-ups') . '?' . http_build_query(array_filter(['tab' => $this->area(), 'box' => $box]));
 
         if (! $result['success']) {
             return $wantsJson

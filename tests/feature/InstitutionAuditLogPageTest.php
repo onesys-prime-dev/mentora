@@ -255,7 +255,7 @@ final class InstitutionAuditLogPageTest extends RouteTestCase
 
     public function testThereIsATileForIt(): void
     {
-        $dashboard = html_entity_decode($this->step('GET', 'institution/dashboard')->response()->getBody());
+        $dashboard = html_entity_decode($this->step('GET', '/')->response()->getBody());
 
         $this->assertSame(1, preg_match('/<a\s[^>]*href="[^"]*institution\/audit"[^>]*data-app-tile="audit"/s', $dashboard));
     }

@@ -42,15 +42,15 @@ class CalendarEventService
     /**
      * @return array{events: list<array>, courses: list<array>}
      */
-    public function forRange(User $user, string $from, string $to): array
+    public function forRange(User $user, string $from, string $to, ?string $asRole = null): array
     {
-        $courses = $this->courseService->getCourseOfferings($user);
+        $courses = $this->courseService->getCourseOfferings($user, false, $asRole);
 
         $offeringIds = array_map('intval', array_column($courses, 'offering_id'));
 
         $events = array_merge(
             $this->assessmentEvents($user, $offeringIds, $courses, $from, $to),
-            $this->announcementEvents($user, $offeringIds, $courses, $from, $to),
+            $this->announcementEvents($user, $offeringIds, $courses, $from, $to, $asRole),
             $this->reminderEvents((int) $user->id, $from, $to),
         );
 
@@ -153,11 +153,11 @@ class CalendarEventService
     |--------------------------------------------------------------------------
     */
 
-    protected function announcementEvents(User $user, array $offeringIds, array $courses, string $from, string $to): array
+    protected function announcementEvents(User $user, array $offeringIds, array $courses, string $from, string $to, ?string $asRole = null): array
     {
         $labels = $this->courseLabels($courses);
 
-        $active = (new \App\Services\Auth\ActiveRoleService())->resolve($user);
+        $active = $asRole ?? \App\Services\Auth\ActingRole::current($user);
 
         $role = match (true) {
             in_array($active, ['instructor', 'chairperson'], true) => $active,

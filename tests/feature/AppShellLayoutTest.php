@@ -50,7 +50,7 @@ final class AppShellLayoutTest extends RouteTestCase
 
     public function testTheLockedShellOnlyLocksWhenWideAndTall(): void
     {
-        $body = $this->tag($this->page('student', '/student/dashboard'), '/<body[^>]*class="[^"]*"/');
+        $body = $this->tag($this->page('student', '/'), '/<body[^>]*class="[^"]*"/');
 
         $this->assertStringContainsString('lock:h-dvh', $body);
         $this->assertStringContainsString('lock:overflow-hidden', $body);
@@ -60,7 +60,7 @@ final class AppShellLayoutTest extends RouteTestCase
 
     public function testMainUsesTheGutterTokenAndShellWidth(): void
     {
-        $html = $this->page('student', '/student/dashboard');
+        $html = $this->page('student', '/');
         $main = $this->tag($html, '/<main[^>]*>/');
 
         $this->assertStringContainsString('px-gutter', $main);
@@ -70,21 +70,21 @@ final class AppShellLayoutTest extends RouteTestCase
 
     public function testTheHeaderClearsTheNotch(): void
     {
-        $header = $this->tag($this->page('student', '/student/dashboard'), '/<[^>]*data-app-header[^>]*>/');
+        $header = $this->tag($this->page('student', '/'), '/<[^>]*data-app-header[^>]*>/');
 
         $this->assertStringContainsString('pt-safe', $header);
     }
 
     public function testTheShellClearsLandscapeNotches(): void
     {
-        $html = $this->page('student', '/student/dashboard');
+        $html = $this->page('student', '/');
 
         $this->assertMatchesRegularExpression('/<div class="flex flex-col[^"]*pl-safe pr-safe[^"]*">\s*<div[^>]*data-app-header/', $html);
     }
 
     public function testTheMenuShellUsesTheSameLockRule(): void
     {
-        $html = $this->page('institutional_admin', '/institution/dashboard');
+        $html = $this->page('institutional_admin', '/');
 
         $this->assertStringContainsString('lock:overflow-hidden', $this->tag($html, '/<body[^>]*class="[^"]*"/'));
         $this->assertStringContainsString('lock:overflow-y-auto', $this->tag($html, '/<main[^>]*>/'));
@@ -93,7 +93,7 @@ final class AppShellLayoutTest extends RouteTestCase
 
     public function testTheShellWrapperKeepsTheLockedHeightChain(): void
     {
-        $wrapper = $this->tag($this->page('student', '/student/dashboard'), '/<div class="mx-auto w-full max-w-shell[^"]*">/');
+        $wrapper = $this->tag($this->page('student', '/'), '/<div class="mx-auto w-full max-w-shell[^"]*">/');
 
         $this->assertStringContainsString('lock:h-full lock:min-h-0', $wrapper);
     }

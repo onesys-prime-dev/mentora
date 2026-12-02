@@ -407,8 +407,8 @@ class OfferingService
             throw StructureException::field('user_id', "{$candidate['name']} already teaches this offering.");
         }
 
-        // Not staff of a course they are a student of this term (9.2, D7).
-        if (($clash = (new CourseRoleConflicts())->forTeaching($userId, $offeringId)) !== null) {
+        // Not teaching a section they are enrolled in (D17), nor staff of a course they study this term (9.2, D7).
+        if (($clash = (new RoleConflicts())->assignInstructorBlockedReason($userId, $offeringId)) !== null || ($clash = (new CourseRoleConflicts())->forTeaching($userId, $offeringId)) !== null) {
             throw StructureException::field('user_id', "{$candidate['name']} {$clash}.");
         }
 

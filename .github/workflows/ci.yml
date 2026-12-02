@@ -280,7 +280,7 @@ jobs:
   e2e:
     name: End-to-end (Playwright)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     services:
       mysql:
         image: mysql:8.4
@@ -339,8 +339,8 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run the browser tests
-        # A run that is going wrong everywhere (a missing baseline, a dead server) stops after ten failures.
-        run: npm run e2e -- --max-failures=10
+        # Every test runs, however many fail, so one run shows them all (no --max-failures).
+        run: npm run e2e
 
       - name: Show the app's own errors
         if: failure() || cancelled()

@@ -1,16 +1,16 @@
 <?php
 /** Same data as the shared announcements partial (DashboardService::getAnnouncementsData()). */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $announcements = $data['announcements'] ?? [];
 ?>
 
 <!-- announcements (chairperson) -->
-<div class="flex flex-col bg-white rounded-3xl shadow-md ring-1 ring-black/5 overflow-clip h-full max-lg:max-h-96">
+<div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96">
 
-    <div class="flex items-center gap-2.5 px-5 py-4 border-b border-[#F1F3F8] bg-[#F8FAFF]">
+    <div class="card-head flex items-center gap-2.5 px-5 py-4 bg-black/10">
         <?= icon('message', 'w-[17px] h-[17px] text-[#0040A6]') ?>
-        <span class="text-[15px] font-bold text-[#0A0F1E]">Announcements</span>
+        <a class="card-head-link text-[15px] font-bold text-[#0A0F1E]" href="<?= site_url('announcements') ?>" data-card-title data-card-header>Announcements</a>
     </div>
 
     <?php if ($announcements === []): ?>
@@ -28,7 +28,7 @@ $announcements = $data['announcements'] ?? [];
 
                 <a
                     href="<?= site_url($userRole . '/courses/' . $announcement['offering_id'] . '/' . $announcement['slug'] . '/announcements') ?>"
-                    class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF]">
+                    class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40">
 
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($announcement['title']) ?></span>
                     <span class="flex items-center gap-1.5 text-xs text-[#6B7488]">

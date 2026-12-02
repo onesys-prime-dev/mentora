@@ -10,11 +10,12 @@ use CodeIgniter\Test\TestResponse;
 use Tests\Support\CourseFactory;
 use Tests\Support\GradeFactory;
 use Tests\Support\PeopleFactory;
+use Tests\Support\MovedGradesPage;
 use Tests\Support\RouteTestCase;
 
 /**
  * The parent's Grades page: the student's page for a linked child, behind the parent boundary. The menu entry
- * opens the first child; another child is a 404; the switcher opens another child's grades; links go to the
+ * opens the first child; another child is a 404; a tab per child opens their grades; links go to the
  * parent's views; finalized rows offer the report; each parent has their own "Changed" memory; a child who is
  * also staff shows no grades; viewing as a parent writes nothing; and the student's own page is unchanged.
  *
@@ -22,6 +23,8 @@ use Tests\Support\RouteTestCase;
  */
 final class ParentGradesPageTest extends RouteTestCase
 {
+    use MovedGradesPage;
+
     private int $institution;
 
     private User $parent;
@@ -107,7 +110,7 @@ final class ParentGradesPageTest extends RouteTestCase
     {
         $this->loggedInAs($as ?? $this->parent);
 
-        $result = $this->get('parent/children/' . ($child ?? $this->child->id) . '/grades' . ($query !== '' ? '?' . $query : ''));
+        $result = $this->getMovedGrades('parent/children/' . ($child ?? $this->child->id) . '/grades' . ($query !== '' ? '?' . $query : ''));
         $result->assertStatus(200);
 
         return $result;
@@ -139,7 +142,8 @@ final class ParentGradesPageTest extends RouteTestCase
 
         $result = $this->get('parent/grades');
 
-        $result->assertRedirectTo(site_url('parent/children/' . $this->child->id . '/grades'));
+        $this->assertSame(302, $result->response()->getStatusCode());
+        $this->assertSame(site_url('grades') . '?tab=child-' . $this->child->id, $result->response()->getHeaderLine('Location'));
     }
 
     public function testPortalOffAndNotLinkedUseTheExistingPages(): void
@@ -181,7 +185,7 @@ final class ParentGradesPageTest extends RouteTestCase
         $this->assertSame(1, $x->query('//*[@data-term-line]')->length);
 
         $this->loggedInAs($this->child);
-        $own = $this->xpath($this->get('student/grades'));
+        $own = $this->xpath($this->getMovedGrades('student/grades'));
 
         // The same rows and summary, word for word, apart from the parent's report link.
         $strip = fn (DOMXPath $p, string $q): string => str_replace('Download report', '', $this->text($p->query($q)->item(0)));
@@ -191,49 +195,42 @@ final class ParentGradesPageTest extends RouteTestCase
         }
     }
 
-    public function testTheSwitcherListsChildrenAndOpensTheirGrades(): void
+    public function testATabPerChildOpensTheirGrades(): void
     {
         $this->course($this->child);
 
-        // One child: no switcher.
-        $this->assertSame(0, $this->xpath($this->open())->query('//*[@data-child-switcher]')->length);
+        // One child: no tabs, and no switcher.
+        $one = $this->xpath($this->open());
+        $this->assertSame(0, $one->query('//*[@data-tabs] | //*[@data-child-switcher]')->length);
 
         $second = PeopleFactory::person('student', 'Bea', 'Lee', null, $this->institution);
         $this->link($this->parent, $second);
 
-        $x       = $this->xpath($this->open(null, (int) $second->id));
-        $options = $x->query('//select[@data-child-switcher]/option');
+        $x    = $this->xpath($this->open(null, (int) $second->id));
+        $tabs = $x->query('//*[@data-tabs]//a');
 
-        $this->assertSame(2, $options->length);
+        $this->assertSame(2, $tabs->length);
         $values = [];
 
-        foreach ($options as $option) {
-            $values[] = $option->getAttribute('value');
+        foreach ($tabs as $tab) {
+            $values[] = $tab->getAttribute('href');
 
-            if ($option->getAttribute('value') === site_url('parent/children/' . $second->id . '/grades')) {
-                $this->assertTrue($option->hasAttribute('selected'), 'the child shown is selected');
+            if ($tab->getAttribute('href') === site_url('grades?tab=child-' . $second->id)) {
+                $this->assertSame('page', $tab->getAttribute('aria-current'), 'the child shown is the current tab');
+                $this->assertSame('Bea', $this->text($tab));
             }
         }
 
         sort($values);
-        $expected = [site_url('parent/children/' . $this->child->id . '/grades'), site_url('parent/children/' . $second->id . '/grades')];
+        $expected = [site_url('grades?tab=child-' . $this->child->id), site_url('grades?tab=child-' . $second->id)];
         sort($expected);
         $this->assertSame($expected, $values);
-        $this->assertSame('Showing', $this->text($x->query("//label[@for='child-switcher']")->item(0)));
+        $this->assertSame(0, $x->query('//*[@data-child-switcher]')->length, 'the tabs replace the switcher');
 
-        // The dashboard's switcher still opens the dashboard.
+        // The child dashboard has no switcher either (D30): the home has a tile per child.
         $this->loggedInAs($this->parent);
         $dashboard = $this->xpath($this->get('parent/children/' . $this->child->id));
-        $values    = [];
-
-        foreach ($dashboard->query('//select[@data-child-switcher]/option') as $option) {
-            $values[] = $option->getAttribute('value');
-        }
-
-        sort($values);
-        $expected = [site_url('parent/children/' . $this->child->id), site_url('parent/children/' . $second->id)];
-        sort($expected);
-        $this->assertSame($expected, $values);
+        $this->assertSame(0, $dashboard->query('//*[@data-child-switcher]')->length);
     }
 
     public function testAnotherChildIs404(): void
@@ -284,7 +281,7 @@ final class ParentGradesPageTest extends RouteTestCase
 
         // The term picker stays on this child's page.
         $option = $x->query('//select[@data-term-select]/option[@value!=""]')->item(0);
-        $this->assertSame(site_url("parent/children/{$this->child->id}/grades") . '?term=' . $this->term, $option->getAttribute('value'));
+        $this->assertSame(site_url('grades') . "?tab=child-{$this->child->id}&term=" . $this->term, $option->getAttribute('value'));
 
         // The Grades tile is lit, and the way back is the child's dashboard.
         $this->assertSame('page', $x->query("//*[@data-app-tile='grades']")->item(0)?->getAttribute('aria-current'));
@@ -342,13 +339,13 @@ final class ParentGradesPageTest extends RouteTestCase
         session()->set('impersonation', ['target_id' => (int) $this->parent->id, 'reason' => 'Checking the grades', 'started_at' => time(), 'expires_at' => time() + 600]);
         $this->withSession();
 
-        $this->get('parent/children/' . $this->child->id . '/grades')->assertStatus(200);
+        $this->getMovedGrades('parent/children/' . $this->child->id . '/grades')->assertStatus(200);
         $this->assertSame(0, db_connect()->table('grades_seen')->countAllResults());
 
         session()->remove(['impersonator_id', 'impersonation']);
         $this->withSession();
 
-        $this->get('parent/children/' . $this->child->id . '/grades')->assertStatus(200);
+        $this->getMovedGrades('parent/children/' . $this->child->id . '/grades')->assertStatus(200);
         $this->assertSame(1, db_connect()->table('grades_seen')->countAllResults(), "the parent's own look is remembered");
     }
 
@@ -360,14 +357,14 @@ final class ParentGradesPageTest extends RouteTestCase
         ]);
 
         $this->loggedInAs($this->child);
-        $result = $this->get('student/grades');
+        $result = $this->getMovedGrades('student/grades');
         $x      = $this->xpath($result);
 
         $this->assertSame(site_url('student/api/grades/courses'), $x->query('//*[@data-grades-rows]')->item(0)->getAttribute('data-breakdown-base'));
         $this->assertSame(site_url("student/courses/{$offering}/" . $this->slugOf($offering)), $x->query('//*[@data-grades-row]//h3//a')->item(0)->getAttribute('href'));
         $this->assertSame(0, $x->query('//a[@data-report-link]')->length, 'the student page has no report link');
         $this->assertSame(0, $x->query('//*[@data-child-switcher]')->length);
-        $this->assertSame(site_url('student/dashboard'), $x->query('//a[contains(., "Back to dashboard")]')->item(0)?->getAttribute('href'));
+        $this->assertSame(site_url('/'), $x->query('//a[contains(., "Back to home")]')->item(0)?->getAttribute('href'));
         $this->assertSame(0, $x->query('//*[@data-page-panel]//a[normalize-space()="Back"]')->length);
         $result->assertSee('Your grades in every course, as they stand now.');
         $this->assertStringNotContainsString('parent/children', (string) $result->getBody());

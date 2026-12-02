@@ -5,7 +5,7 @@ first. **All are `Draft`** (see the README). This file was asked for by the QA
 decision register (MISS-DOC-01).
 
 `tests/e2e/chairperson.spec.js` holds five browser tests that name no case yet
-(sign-in, role switch, an instructor refused, a signed-out visitor, the
+(sign-in to the one home, an instructor refused, a signed-out visitor, the
 instructor regression). When it is next changed, its tests should name these
 cases.
 
@@ -23,7 +23,7 @@ QA status as in the README; none has been run.
 | TC-CHA-02 | What a chairperson changes in a course is recorded | Chairperson | P1 | VCI |
 | TC-CHA-03 | A chairperson can reopen a section's grades but not finalize them | Chairperson | P1 | VCI |
 | TC-CHA-04 | Monitor Program follows its permission and counts only the program | Chairperson, institutional administrator | P1 | IBR |
-| TC-CHA-05 | The chairperson's day: sign-in, role switch, follow-ups and override requests | Chairperson | P1 | IBR, VCI |
+| TC-CHA-05 | The chairperson's day: sign-in, both roles on one home, follow-ups and override requests | Chairperson | P1 | IBR, VCI |
 
 ### TC-CHA-01 A chairperson reaches the courses of the departments they chair, and nothing else
 
@@ -72,16 +72,16 @@ QA status as in the README; none has been run.
 - **QA status:** IBR (PS-CHA-04)
 - **Review:** Draft
 
-### TC-CHA-05 The chairperson's day: sign-in, role switch, follow-ups and override requests
+### TC-CHA-05 The chairperson's day: sign-in, both roles on one home, follow-ups and override requests
 
 - **Role:** Chairperson. **Priority:** P1
 - **Data:** `chairperson2` (chairperson and instructor), `chairperson1`, a follow-up from `dean2`, an override request from `instructor2` waiting for the chair
 - **Steps:**
-  1. Sign in as `chairperson2`: they land on the chairperson dashboard. Switch to Instructor and back. As an instructor, open a chairperson page; signed out, open one.
+  1. Sign in as `chairperson2`: they land on the home. Open a chairperson page and one of their own courses. As an instructor who is not a chairperson, open a chairperson page; signed out, open one.
   2. As `chairperson1`, clear `followups.manage` for chairpersons. Try to send a follow-up and to pass the dean's down; reply to the dean's and close it.
   3. Open Override requests; endorse one and send one back (TC-DEAN-16).
 - **Expected:**
-  - Step 1: the dashboard is the chairperson's; the role switch follows (TC-AUTH-10); an instructor is refused and a visitor sent to log in; an ordinary instructor's own pages are unaffected.
+  - Step 1: the home shows the chairperson's section first and the instructor's after it; there is no role switcher, and the place picks the role (TC-AUTH-10); an instructor is refused and a visitor sent to log in; an ordinary instructor's own pages are unaffected.
   - Step 2: without `followups.manage` the chairperson cannot create or pass down, but can still reply to and close a follow-up they received.
   - Step 3: the request list holds only what waits for them.
 - **Already automated:** `tests/feature/ChairpersonDashboardPageTest.php`, `PermissionsTakeEffectTest::testAReceivedFollowUpCanStillBeAnsweredWithoutFollowupsManage`, `GradeOverrideRequestServiceTest::testTheChairpersonsListHoldsWhatWaitsForThemAndNothingElse`

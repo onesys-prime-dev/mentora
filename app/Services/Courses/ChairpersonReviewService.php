@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\RolesHeld;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Shield\Entities\User;
 
@@ -77,7 +77,10 @@ class ChairpersonReviewService
     {
         $filters = new ChairpersonReviewFilters();
 
-        return $this->scoped($dean, $filters, $this->courses($dean, null), 'unreviewed')->countAllResults();
+        // Only the boundary is needed (scoped() reads the keys), so the ids alone, not the labelled course rows.
+        $courses = array_flip(\App\Models\Courses\OfferingDetail::idsInPrograms($this->access->programIds($dean)));
+
+        return $this->scoped($dean, $filters, $courses, 'unreviewed')->countAllResults();
     }
 
     /**
@@ -90,7 +93,7 @@ class ChairpersonReviewService
      */
     public function markReviewed(User $dean, array $auditIds): array
     {
-        if ((new ActiveRoleService())->resolve($dean) !== 'dean' || $this->access->collegeFor($dean) === null) {
+        if (! RolesHeld::holds($dean, 'dean') || $this->access->collegeFor($dean) === null) {
             return ['success' => false, 'message' => 'Only the dean of the college reviews these.', 'marked' => 0];
         }
 
@@ -217,7 +220,7 @@ class ChairpersonReviewService
      * Chairperson actions in these courses that the chairperson did not take as the course's own instructor,
      * within the people and dates of the filters and the review state asked for.
      *
-     * @param array<int, array<string, mixed>> $courses
+     * @param array<int, mixed> $courses keyed by offering id; only the keys are read (rows or array_flip'd ids)
      */
     private function scoped(User $dean, ChairpersonReviewFilters $filters, array $courses, string $view): BaseBuilder
     {

@@ -24,7 +24,7 @@ async function otherPage(browser, account) {
     const page = await context.newPage();
 
     await submitLoginForm(page, account.email, account.password);
-    await expect(page).toHaveURL(/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 
     return { context, page };
 }
@@ -117,7 +117,7 @@ test.describe.serial("W4 A correction request", () => {
         await expect(page.locator("[data-email-changed]")).toContainText(newEmail);
 
         await submitLoginForm(page, newEmail, student.password);
-        await expect(page).toHaveURL(/\/student\/dashboard$/);
+        await expect(page).toHaveURL(/\/(index\.php)?$/);
     });
 });
 
@@ -156,7 +156,7 @@ test("TC-PRF-17 W5 A student changes their password and the old one stops workin
         const fresh = await context.newPage();
 
         await submitLoginForm(fresh, account.email, account.password);
-        await expect(fresh).not.toHaveURL(/dashboard$/);
+        await expect(fresh).not.toHaveURL(/\/(index\.php)?$/);
         await context.close();
     } finally {
         runSql(`UPDATE auth_identities SET secret2 = '${hash}' WHERE ${identity}`);
@@ -207,7 +207,7 @@ test("TC-PRF-19 W7 Signing out of other devices ends the other browser's session
 
 test("TC-PRF-20 W8 A parent's per-child email choice is saved", async ({ page }) => {
     await submitLoginForm(page, accounts.parent.email, accounts.parent.password);
-    await expect(page).toHaveURL(/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
     await page.goto("/settings");
 
     const email = () => page.locator('input[name="email[]"]').first();
@@ -284,7 +284,7 @@ test("TC-PRF-23 W12 A parent sees their child's profile without contact details,
     const stranger = idOf(accounts.student2);
 
     await submitLoginForm(page, accounts.parent.email, accounts.parent.password);
-    await expect(page).toHaveURL(/dashboard$/);
+    await expect(page).toHaveURL(/\/(index\.php)?$/);
 
     await page.goto("/profile");
     await expect(page.locator("[data-profile-children]")).toBeVisible();

@@ -39,7 +39,8 @@ foreach ($auditRows as $row) {
     }
 
     $avatar = $auditAvatars[(int) ($row['actor_id'] ?? 0)] ?? null;
-    $who = esc((string) $row['actor']) . ($row['via'] !== null ? '<span class="block text-xs text-[#946200]">viewing as, by ' . esc((string) $row['via']) . '</span>' : '');
+    // An email is one long word: let it break, or the table runs past the window and its last column is cut off.
+    $who = '<span class="[overflow-wrap:anywhere]">' . esc((string) $row['actor']) . '</span>' . ($row['via'] !== null ? '<span class="block text-xs text-[#946200]">viewing as, by ' . esc((string) $row['via']) . '</span>' : '');
 
     $rows[] = [
         'id'    => $row['id'],
@@ -63,7 +64,7 @@ foreach ($auditRows as $row) {
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('institution/dashboard'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 

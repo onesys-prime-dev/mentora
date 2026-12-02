@@ -70,7 +70,6 @@ final class GradeAuthorityTest extends DatabaseTestCase
         (new AccountControl())->deactivate((int) $gone->id);
 
         $this->assertEqualsCanonicalizing([(int) $active->id, (int) $other->id], GradeAuthority::institutionAdmins($i, 'grades.approve'));
-        $this->assertSame([(int) $other->id], GradeAuthority::institutionAdmins($i, 'grades.approve', [(int) $active->id]));
     }
 
     public function testApprovalIsUsedWhenTheInstitutionHasAnyDean(): void

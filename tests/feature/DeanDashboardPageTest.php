@@ -63,40 +63,24 @@ final class DeanDashboardPageTest extends RouteTestCase
     private function page(?User $as = null): string
     {
         $this->loggedInAs($as ?? $this->dean);
-        $response = $this->call('get', 'dean/dashboard')->response();
+        $response = $this->call('get', '/')->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
         return html_entity_decode($response->getBody());
     }
 
-    public function testEveryTileOfTheQuickAccessStripShowsItsIcon(): void
-    {
-        $body = $this->page();
-
-        // Every tile of the strip, with the colour its icon was given.
-        preg_match_all('#<span class="flex"><svg[^>]*class="([^"]*)"#', $body, $icons);
-
-        $this->assertGreaterThanOrEqual(8, count($icons[1]), 'one icon for each tile of the strip');
-
-        foreach ($icons[1] as $class) {
-            $this->assertStringContainsString('text-[#0040A6]', $class, 'an icon registered in white would vanish on the white tile');
-            $this->assertStringNotContainsString('text-white', $class);
-        }
-    }
-
     public function testNoIconOnTheDashboardIsDrawnInWhite(): void
     {
-        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The tiles of the
-        // strip, the college's rows and the rows of Needs Attention (this college has an override, a section and
-        // a quiet course waiting) all have icons, and the white ones among those registered must have been given a colour.
+        // Nothing in the page's body sits on a dark background, so a white icon there cannot be seen. The college's rows and
+        // the other cards all have icons, and the white ones among those registered must have been given a colour.
         $body = $this->page();
 
         $this->assertSame(1, preg_match('#<main.*?</main>#s', $body, $main), 'the page has its main content');
 
         preg_match_all('#<svg[^>]*class="([^"]*)"#', $main[0], $icons);
 
-        $this->assertGreaterThan(15, count($icons[1]), 'the strip, the snapshot and the attention rows are all drawn');
+        $this->assertGreaterThan(0, count($icons[1]), 'the cards are drawn');
 
         foreach ($icons[1] as $class) {
             $this->assertStringNotContainsString('text-white', $class, 'an icon drawn in white on a light card: ' . $class);
@@ -107,35 +91,35 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $body = $this->page();
 
-        $this->assertStringContainsString('Dean dashboard, College D', $body);
+        $this->assertStringContainsString('data-home-section="dean"', $body);
+        $this->assertStringContainsString('College D', $body);
         $this->assertStringContainsString('Dana Dean', $body);
-        $this->assertStringContainsString('DEAN', $body);
-        $this->assertStringNotContainsString('CHAIRPERSON', $body);
-        $this->assertStringContainsString('data-widget="snapshot"', $body);
-        $this->assertStringContainsString('Courses running', $body);
-        $this->assertStringContainsString('Departments', $body);
+        $this->assertStringContainsString('data-home-role="dean"', $body);
+        $this->assertStringNotContainsString('data-home-role="chairperson"', $body);
+        // H9: the Monitor summary in place of the college snapshot.
+        $this->assertStringContainsString('data-monitor-summary', $body);
+        $this->assertStringNotContainsString('data-widget="snapshot"', $body);
     }
 
     public function testTheSnapshotCountsMatchTheCollege(): void
     {
+        // The old snapshot's counts are the Monitor summary's footer (H9); the running sections its first figure.
         $body = preg_replace('/\s+/', ' ', $this->page());
 
-        $this->assertMatchesRegularExpression('/Departments\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Courses running\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Instructors\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
-        $this->assertMatchesRegularExpression('/Students\s*<\/dt>\s*<dd[^>]*>\s*1\s*<\/dd>/', $body);
+        $this->assertMatchesRegularExpression('/data-monitor-footer>\s*1 department · 1 program · 1 instructor · 1 student\s*</', $body);
+        $this->assertMatchesRegularExpression('/data-monitor-figure="sections">\s*<dt[^>]*>Sections<\/dt>\s*<dd[^>]*>1<\/dd>/', $body);
     }
 
     public function testWhatNeedsAttentionIsListedAndEveryItemOpensAScreenThatWorks(): void
     {
         $body = $this->page();
 
+        // H8: the dean's card moved into Needs you; "holding up sign-off" waits until sign-off has begun (Phase 9 ruling).
         $this->assertStringContainsString('1 grade override to decide', $body);
-        $this->assertStringContainsString('1 section holding up sign-off', $body);
         $this->assertStringContainsString('1 quiet course', $body);
         $this->assertStringNotContainsString("You're all caught up", $body);
 
-        preg_match_all('/<a\s+class="[^"]*"\s+href="([^"]+)"\s+data-attention=/s', $body, $links);
+        preg_match_all('/<a\s+class="[^"]*"\s+href="([^"]+)"\s+data-needs-item/s', $body, $links);
 
         $this->assertNotEmpty($links[1], 'the attention items are links');
 
@@ -165,11 +149,12 @@ final class DeanDashboardPageTest extends RouteTestCase
         $this->assertStringContainsString('College D', $body);
     }
 
-    public function testQuickAccessCarriesTheDeansTools(): void
+    /** The header launcher (D23) carries the tools the old quick access did. */
+    public function testTheLauncherCarriesTheDeansTools(): void
     {
         $body = $this->page();
 
-        foreach (['dean/courses', 'dean/approvals', 'dean/signoff', 'dean/monitor-college', 'dean/follow-ups', 'dean/announcements', 'dean/teaching-load', 'dean/chairperson-review'] as $tool) {
+        foreach (['courses?tab=college', 'approvals?tab=college', 'signoff?tab=college', 'monitor?tab=college', 'follow-ups?tab=dean', site_url('announcements'), 'teaching-load?tab=college', 'dean/chairperson-review'] as $tool) {
             $this->assertStringContainsString($tool, $body, $tool);
         }
     }
@@ -197,14 +182,19 @@ final class DeanDashboardPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $body = html_entity_decode(view('pages/dean/dashboard', [
-            'title' => 'Dashboard', 'page' => 'dashboard', 'user' => $this->dean, 'overview' => null, 'profile' => ['first_name' => 'Dana', 'last_name' => 'Dean'], 'loadError' => true,
+        // DashboardController gives the dean's section one card with no data when the overview fails.
+        $body = html_entity_decode(view('pages/home/partials/section', [
+            'user' => $this->dean, 'role' => 'dean', 'label' => 'Dean', 'readOnly' => false,
+            'widgets' => [
+                ['partial' => 'pages/dashboard/partials/monitor-summary', 'data' => null],
+                ['partial' => 'pages/dashboard/partials/dean/announcements', 'data' => ['posts' => []]],
+            ],
         ]));
 
-        $this->assertStringContainsString('We could not load your college\'s numbers', $body);
+        $this->assertStringContainsString('We could not load this card', $body);
         $this->assertStringContainsString('Try again', $body);
-        $this->assertStringContainsString('data-load-error', $body);
-        $this->assertStringContainsString('Dana Dean', $body, 'the dean\'s card and the quick access are still there');
+        $this->assertStringContainsString('data-widget-error', $body);
+        $this->assertStringContainsString('<!-- college announcements (dean) -->', $body, 'the other cards are still there');
         $this->assertStringNotContainsString('data-widget="needs-attention"', $body);
     }
 
@@ -231,10 +221,11 @@ final class DeanDashboardPageTest extends RouteTestCase
     public function testTheChairpersonsOwnDashboardStillSaysChairperson(): void
     {
         $this->loggedInAs($this->chair);
-        $body = html_entity_decode($this->call('get', 'chairperson/dashboard')->response()->getBody());
+        $body = html_entity_decode($this->call('get', '/')->response()->getBody());
 
-        $this->assertStringContainsString('CHAIRPERSON', $body);
-        $this->assertDoesNotMatchRegularExpression('/>\s*DEAN\s*</', $body);
+        $this->assertStringContainsString('data-home-role="chairperson"', $body);
+        $this->assertStringNotContainsString('data-home-role="dean"', $body);
+        $this->assertStringNotContainsString('data-home-section="dean"', $body);
     }
 
     public function testAReadOnlyInstitutionStillShowsTheDashboard(): void

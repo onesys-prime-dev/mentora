@@ -18,7 +18,7 @@ class GradeOverrideRequestModel extends Model
     protected $dateFormat = 'datetime';
     protected $allowedFields = [
         'offering_id', 'student_id', 'requested_percentage', 'calculated_percentage', 'previous_percentage',
-        'reason', 'requested_by', 'requester_role', 'status', 'open_marker',
+        'reason', 'requested_by', 'requester_role', 'requester_is_parent', 'status', 'open_marker',
         'endorsed_by', 'endorsed_at', 'endorse_comment',
         'returned_by', 'returned_at', 'return_comment',
         'decided_by', 'decided_at', 'decision_reason',

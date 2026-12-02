@@ -1,4 +1,4 @@
-<?php $userRole = \App\Services\Courses\CourseViewer::seesInstructorView($user) ? 'instructor' : esc($user->getGroups()[0] ?? ''); ?>
+<?php $userRole = \App\Services\Courses\CourseViewer::seesInstructorView($user) ? 'instructor' : esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? '')); ?>
 
 <div class="flex flex-col gap-8">
 

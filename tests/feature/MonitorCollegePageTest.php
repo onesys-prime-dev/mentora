@@ -9,7 +9,7 @@ use Tests\Support\PeopleFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * The dean's Monitor College page: the college's figures, the
+ * The dean's College tab of the one Monitor page (D29, was Monitor College): the college's figures, the
  * comparison per department and per program, filters and sorting in the
  * address, the empty and no-assignment states, and nothing from another
  * college.
@@ -46,7 +46,7 @@ final class MonitorCollegePageTest extends RouteTestCase
     {
         $this->loggedInAs($this->dean);
 
-        $response = $this->call('GET', '/dean/monitor-college' . $query)->response();
+        $response = $this->call('GET', '/monitor?tab=college' . ($query === '' ? '' : '&' . ltrim($query, '?')))->response();
 
         $this->assertSame(200, $response->getStatusCode());
 
@@ -113,7 +113,8 @@ final class MonitorCollegePageTest extends RouteTestCase
 
         $this->assertStringContainsString('College H', $body);
         $this->assertStringContainsString('data-section="totals"', $body);
-        $this->assertStringContainsString('2 courses', $body);
+        $this->assertMatchesRegularExpression('#Sections\s*</span>\s*<span class="[^"]*">\s*2\s*</span>#', $body, 'the Sections card counts both sections');
+        $this->assertStringContainsString('5 students', $body);
         $this->assertStringContainsString('Department A', $body);
         $this->assertStringContainsString('Department B', $body);
         $this->assertStringContainsString('data-section="at-risk"', $body);
@@ -144,9 +145,9 @@ final class MonitorCollegePageTest extends RouteTestCase
 
         $body = html_entity_decode($this->page('?compare=program&sort=students&dir=desc&department=' . $this->departmentA));
 
-        $this->assertStringContainsString('data-group="' . $this->programA . '"', $body);
-        $this->assertStringNotContainsString('data-group="' . $this->programB . '"', $body, 'the table is narrowed to department A (the filter list still offers every program)');
-        preg_match_all('/href="([^"]*monitor-college\?[^"]*)"/', $body, $links);
+        $this->assertStringContainsString('data-compare-row="' . $this->programA . '"', $body);
+        $this->assertStringNotContainsString('data-compare-row="' . $this->programB . '"', $body, 'the table is narrowed to department A (the filter list still offers every program)');
+        preg_match_all('/href="([^"]*monitor\?[^"]*)"/', $body, $links);
         $keeping = array_filter($links[1], fn (string $href): bool => str_contains($href, 'compare=program') && str_contains($href, 'department=' . $this->departmentA));
         $this->assertNotEmpty($keeping, 'sort links keep the grouping and the department filter');
         $this->assertStringContainsString('aria-sort="descending"', $body);
@@ -159,7 +160,7 @@ final class MonitorCollegePageTest extends RouteTestCase
 
         DeanFactory::offering($this->programA, $this->term, 'IT101');
 
-        $this->assertStringContainsString('No courses match these filters', $this->page('?program=' . $this->programB));
+        $this->assertStringContainsString('No sections match these filters', $this->page('?program=' . $this->programB));
     }
 
     public function testNonsenseInTheAddressIsIgnoredNotAnError(): void
@@ -181,7 +182,7 @@ final class MonitorCollegePageTest extends RouteTestCase
 
         $body = $this->page('?program=' . $foreign);
 
-        $this->assertStringContainsString('No courses match these filters', $body);
+        $this->assertStringContainsString('No sections match these filters', $body);
         $this->assertStringNotContainsString('Foreign Law', $body);
     }
 
@@ -189,7 +190,7 @@ final class MonitorCollegePageTest extends RouteTestCase
     {
         $this->loggedInAs(PeopleFactory::person('dean', 'No', 'College', null, $this->institution));
 
-        $response = $this->call('GET', '/dean/monitor-college')->response();
+        $response = $this->call('GET', '/monitor')->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
@@ -270,44 +271,39 @@ final class MonitorCollegePageTest extends RouteTestCase
         $this->assertStringContainsString('No changes recorded yet', $this->page());
     }
 
-    public function testInProgramModeEachProgramLinksToItsPageCarryingTheFilters(): void
+    public function testInProgramModeEachProgramNarrowsToItsSectionsCarryingTheFilters(): void
     {
         DeanFactory::offering($this->programA, $this->term, 'IT101');
 
         $body = html_entity_decode($this->page('?compare=program&term=' . $this->term));
 
         $this->assertStringContainsString('data-program-link', $body);
-        $this->assertStringContainsString("dean/monitor-college/programs/{$this->programA}?term={$this->term}", $body);
+        $this->assertStringContainsString("monitor?tab=college&term={$this->term}&program={$this->programA}&compare=course", $body, 'a program opens narrowed to it, its sections compared');
 
         $departments = html_entity_decode($this->page());
         $this->assertStringNotContainsString('data-program-link', $departments, 'a department row has no drill-down');
     }
 
-    public function testAProgramPageShowsThatProgramReadOnlyForTheDean(): void
+    public function testOneProgramComparesItsSectionsReadOnlyForTheDean(): void
     {
         $it = DeanFactory::offering($this->programA, $this->term, 'IT101', 'A', 'active', 'Intro to Computing');
         DeanFactory::offering($this->programB, $this->term, 'LW100', 'A', 'active', 'Intro to Law');
         $this->enrolled($it, 2);
         $this->chairAction('maria@dept.example', $it, 'POST', '2026-09-02 09:00:00');
 
-        $this->loggedInAs($this->dean);
-        $response = $this->call('GET', "/dean/monitor-college/programs/{$this->programA}")->response();
-        $body     = html_entity_decode($response->getBody());
+        $body = html_entity_decode($this->page("?program={$this->programA}&compare=course"));
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertStringContainsString('Program A', $body);
-        $this->assertStringContainsString('College H · Department A', $body);
+        $this->assertStringContainsString('data-compare-row="' . $it . '"', $body, 'one row per section');
         $this->assertStringContainsString('IT101', $body);
         $this->assertStringNotContainsString('LW100', $body, 'only this program');
         $this->assertStringContainsString('href="' . site_url("dean/courses/{$it}/intro-to-computing") . '"', $body, 'courses open in the dean read-only view');
         $this->assertStringNotContainsString('chairperson/courses', $body);
-        $this->assertStringContainsString('Recent chairperson actions in this program', $body);
+        $this->assertStringContainsString('Recent activity', $body);
         $this->assertStringContainsString('maria@dept.example', $body, 'the dean sees who');
-        $this->assertStringContainsString(site_url('dean/monitor-college?compare=program'), $body);
         $this->assertStringContainsString('id="monitor-program-charts"', $body);
     }
 
-    public function testAProgramPageGivesAtRiskStudentsAndActorsTheirGatedAvatars(): void
+    public function testOneProgramGivesAtRiskStudentsAndActorsTheirGatedAvatars(): void
     {
         $it = DeanFactory::offering($this->programA, $this->term, 'IT101', 'A', 'active', 'Intro to Computing');
         $this->enrolled($it, 2);
@@ -316,8 +312,7 @@ final class MonitorCollegePageTest extends RouteTestCase
         db_connect()->table('institution_users')->insert(['institution_id' => $this->institution, 'user_id' => $seen]);
         $actor = (int) db_connect()->table('audit_logs')->where('action', 'course.chairperson_action')->get()->getRowArray()['actor_user_id'];
 
-        $this->loggedInAs($this->dean);
-        $body = $this->call('GET', "/dean/monitor-college/programs/{$this->programA}")->response()->getBody();
+        $body = $this->page("?program={$this->programA}&compare=course");
 
         $this->assertStringContainsString('data-person-avatar="' . $seen . '"', $body);
         $this->assertStringContainsString('data-person-avatar="' . $actor . '"', $body);
@@ -325,64 +320,66 @@ final class MonitorCollegePageTest extends RouteTestCase
         $this->assertStringContainsString('Dent' . $hidden, $body, 'the hidden student keeps the name the page prints');
     }
 
-    public function testAProgramPageKeepsItsOwnFiltersInItsLinks(): void
+    public function testOneProgramKeepsItsFiltersInItsLinks(): void
     {
         DeanFactory::offering($this->programA, $this->term, 'IT101');
 
-        $this->loggedInAs($this->dean);
-        $body = html_entity_decode($this->call('GET', "/dean/monitor-college/programs/{$this->programA}?term={$this->term}")->response()->getBody());
+        $body = html_entity_decode($this->page("?program={$this->programA}&compare=course&term={$this->term}"));
 
-        $this->assertMatchesRegularExpression('#dean/monitor-college/programs/' . $this->programA . '\?[^"]*sort=#', $body, 'sort links stay on the program page');
+        $this->assertMatchesRegularExpression('#monitor\?tab=college&term=' . $this->term . '&program=' . $this->programA . '&compare=course[^"]*sort=#', $body, 'sort links stay on the program');
         $this->assertStringContainsString('name="term"', $body);
     }
 
-    public function testAnotherCollegesProgramIsNotFound(): void
+    public function testTheOldDrillDownMovesToTheProgramAndAnotherCollegesProgramShowsNothing(): void
     {
         $other   = DeanFactory::college('N', $this->institution);
         $foreign = DeanFactory::program(DeanFactory::department($other['college'], 'N'), 'N');
-        DeanFactory::offering($foreign, $this->term, 'LAW900');
+        DeanFactory::offering($foreign, $this->term, 'LAW900', 'A', 'active', 'Foreign Law');
+        DeanFactory::offering($this->programA, $this->term, 'IT101');
         $this->loggedInAs($this->dean);
 
-        foreach ([$foreign, 999999] as $id) {
-            try {
-                $status = $this->call('GET', "/dean/monitor-college/programs/{$id}")->response()->getStatusCode();
-                $this->fail("program {$id} must be a 404 (got {$status})");
-            } catch (\CodeIgniter\Exceptions\PageNotFoundException) {
-                $this->addToAssertionCount(1);
-            }
-        }
+        $old = $this->call('GET', "/dean/monitor-college/programs/{$foreign}")->response();
+        $this->assertSame(301, $old->getStatusCode());
+        $this->assertSame(site_url('monitor') . "?tab=college&program={$foreign}&compare=course", $old->getHeaderLine('Location'));
+
+        $body = $this->page("?program={$foreign}&compare=course");
+        $this->assertStringContainsString('No sections match these filters', $body);
+        $this->assertStringNotContainsString('LAW900', $body);
     }
 
-    public function testADeanWithoutACollegeSeesTheExplanationOnAProgramPageToo(): void
+    public function testADeanWithoutACollegeSeesTheExplanationForOneProgramToo(): void
     {
         $this->loggedInAs(PeopleFactory::person('dean', 'No', 'College', null, $this->institution));
 
-        $response = $this->call('GET', "/dean/monitor-college/programs/{$this->programA}")->response();
+        $response = $this->call('GET', "/monitor?tab=college&program={$this->programA}")->response();
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('not assigned to a college yet', $response->getBody());
     }
 
-    public function testTheChairpersonsOwnMonitorProgramPageIsUnchanged(): void
+    public function testAChairpersonGetsTheirOwnTabNotTheDeans(): void
     {
         // One PHP process renders every test, and the view renderer keeps data between renders;
         // a real request is a fresh process. Start this page from a clean renderer.
         \CodeIgniter\Config\Services::resetSingle('renderer');
 
-        $chair = CourseFactory::user('chairperson');
+        $chair = DeanFactory::chair($this->departmentA);
+        DeanFactory::offering($this->programA, $this->term, 'IT101');
         $this->loggedInAs($chair);
 
-        $body = $this->call('GET', '/chairperson/monitor-program')->response()->getBody();
+        $body = $this->call('GET', '/monitor')->response()->getBody();
 
-        $this->assertStringContainsString('Monitor Program', $body);
-        $this->assertStringContainsString('How the programs you chair are performing.', $body);
-        $this->assertStringContainsString('chairperson/monitor-program', $body);
-        $this->assertStringNotContainsString('dean/', $body);
+        $this->assertStringContainsString('data-scope="program"', $body);
+        $this->assertStringContainsString('IT101', $body);
+        $this->assertStringNotContainsString('dean/courses', $body);
     }
 
     public function testTheAppsMenuHasAMonitorCollegeTile(): void
     {
-        $this->assertStringContainsString('dean/monitor-college', $this->page());
+        helper('navigation');
+        $this->loggedInAs($this->dean);
+
+        $this->assertContains(site_url('monitor?tab=college'), array_column(global_apps('dean'), 'url'));
     }
 
     public function testTheDataEndpointsGiveTheSameNumbersAsThePage(): void

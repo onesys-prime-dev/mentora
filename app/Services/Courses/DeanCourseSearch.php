@@ -26,6 +26,9 @@ class DeanCourseSearch
 
     private DeanAccessService $access;
 
+    /** @var array<string, bool> atRiskKept() by user and term, so one page asks once */
+    private array $kept = [];
+
     public function __construct(?DeanAccessService $access = null)
     {
         $this->access = $access ?? new DeanAccessService();
@@ -56,6 +59,20 @@ class DeanCourseSearch
         unset($row);
 
         return ['rows' => $rows, 'total' => $total];
+    }
+
+    /**
+     * How many offerings the My college tab holds for a term (null: every term): one COUNT query, no rows.
+     */
+    public function count(User $user, ?int $termId): int
+    {
+        return $this->filtered($user, new DeanCourseFilters(termId: $termId))->countAllResults();
+    }
+
+    /** Whether a weekly Monitor snapshot is kept yet for any of the college's programs. */
+    public function atRiskKept(User $user, ?int $termId = null): bool
+    {
+        return $this->kept[$user->id . ':' . $termId] ??= MonitorTrends::keptFor($this->access->programIds($user), $termId);
     }
 
     /**
@@ -186,6 +203,11 @@ class DeanCourseSearch
 
         if ($filters->instructorId !== null) {
             $builder->where('users.id', $filters->instructorId);
+        }
+
+        // No snapshot kept yet: the toggle cannot narrow anything (the page says so).
+        if ($filters->atRisk && $this->atRiskKept($user, $filters->termId)) {
+            $builder->where(MonitorTrends::atRiskSql(), null, false);
         }
 
         if ($filters->q !== null) {

@@ -32,14 +32,15 @@ const SCREENS = [
     { name: "student-shell", path: "/notifications", as: "student", scope: "[data-app-header]", overflowScope: "[data-app-header]" },
     {
         name: "institution-shell",
-        path: "/institution/dashboard",
+        // The one home (D22) keeps the Institution menu for an administrator-only person.
+        path: "/",
         as: "institutionAdmin",
         scope: "[data-app-header], [data-institution-menu]",
         overflowScope: "[data-app-header]",
         dialogs: ["nav-menu"],
     },
-    { name: "student-dashboard", path: "/student/dashboard", as: "student", scope: "main" },
-    { name: "student-courses", path: "/student/courses", as: "student", scope: "main" },
+    { name: "student-dashboard", path: "/", as: "student", scope: "main" },
+    { name: "courses-enrolled", path: "/courses?tab=enrolled", as: "student", scope: "main" },
     { name: "student-course-overview", path: (page) => coursePath(page, "overview"), as: "student", scope: "main" },
     { name: "student-course-announcements", path: (page) => coursePath(page, "announcements"), as: "student", scope: "main" },
     { name: "student-module-item", path: moduleItemPath, as: "student", scope: "main" },
@@ -50,18 +51,18 @@ const SCREENS = [
     // Scoped to the loaded list, so open() waits for it instead of checking the course skeleton.
     { name: "student-assessments", path: (page) => coursePath(page, "assessments"), as: "student", scope: "[data-assessments-overview]" },
     // Scoped to main once calendar.js has drawn the month, so open() never checks the server skeleton.
-    { name: "student-calendar", path: "/student/calendar", as: "student", scope: "main:has([data-calendar-cell])" },
-    { name: "student-schedule", path: "/student/schedule", as: "student", scope: "main" },
-    // The menu entry redirects to the first child's calendar (/parent/children/{id}/calendar).
-    { name: "parent-calendar", path: "/parent/calendar", as: "parent", scope: "main:has([data-calendar-cell])" },
+    { name: "student-calendar", path: "/calendar", as: "student", scope: "main:has([data-calendar-cell])" },
+    { name: "student-schedule", path: "/schedule", as: "student", scope: "main" },
+    // The one Calendar (D28): the child is a chip (one child: no chips).
+    { name: "parent-calendar", path: "/calendar", as: "parent", scope: "main:has([data-calendar-cell])" },
     // Scoped to main once the course rows have rendered.
-    { name: "student-grades", path: "/student/grades", as: "student", scope: "main:has([data-grades-row])" },
-    { name: "parent-grades", path: "/parent/grades", as: "parent", scope: "main:has([data-grades-row])" },
+    { name: "grades-my-grades", path: "/grades?tab=my-grades", as: "student", scope: "main:has([data-grades-row])" },
+    { name: "grades-children", path: "/grades", as: "parent", scope: "main:has([data-grades-row])" },
     // Messages ships off: the file switches it on once (beforeAll). Scoped to the app once its list has rows.
     { name: "student-messages", path: "/messages", as: "student", scope: "#messages-app:has([data-role=rows] button)" },
     { name: "student-notifications", path: "/notifications", as: "student", scope: "[data-notifications-page]" },
-    { name: "student-announcements", path: "/student/announcements", as: "student", scope: "main" },
-    { name: "instructor-dashboard", path: "/instructor/dashboard", as: "instructor", scope: "main:has([data-phone-tabs])" },
+    { name: "student-announcements", path: "/announcements", as: "student", scope: "main" },
+    { name: "instructor-dashboard", path: "/", as: "instructor", scope: "main:has([data-phone-tabs])" },
     // Scoped to main once the selected student's work has rendered (the list says who is selected), not the skeleton.
     { name: "instructor-grade-work", path: (page) => gradeWorkPath(page), as: "instructor", scope: 'main:has([data-grade-work-student-list]:not([data-selected-student-id=""]))' },
     // A student whose work is graded (the score is locked), for the Regrade dialog.
@@ -151,7 +152,7 @@ const SCREENS = [
         ],
     },
     // The Grades page across every section, scoped to main once the chosen section's grid has loaded into it.
-    { name: "instructor-grades-page", path: "/instructor/grades", as: "instructor", scope: "main:has([data-grades-grid] [data-roster-row])" },
+    { name: "grades-my-sections", path: "/grades?tab=my-sections", as: "instructor", scope: "main:has([data-grades-grid] [data-roster-row])" },
     // The grading scheme editor has no address of its own: IT101-A's Grades tab, then its Grading Scheme button.
     // Its "+ Add manual item" opens the grade item dialog (closed with Escape: nothing is saved).
     {
@@ -206,7 +207,8 @@ const SCREENS = [
     { name: "instructor-resources", path: (page) => resourcesUnitPath(page), as: "instructor", scope: "main:has([data-resources-list] [data-resource-row])" },
     // With one thread of the file's own (seeded by its marker on every visit, removed in afterAll): the seed has none.
     { name: "instructor-discussions", path: (page) => discussionsPath(page), as: "instructor", scope: "main:has([data-discussions-results] [data-thread-open])" },
-    { name: "parent-dashboard", path: "/parent/dashboard", as: "parent", scope: "main:has([data-parent-course])" },
+    // A child's dashboard, opened from the one home (D22).
+    { name: "parent-dashboard", path: parentChildPath, as: "parent", scope: "main:has([data-parent-course])" },
     // #course-content loses aria-busy once the tab's fragment has loaded.
     { name: "parent-course", path: parentCoursePath, as: "parent", scope: "main:has(#course-content:not([aria-busy]))" },
     { name: "parent-profile", path: "/parent/profile", as: "parent", scope: "main" },
@@ -214,22 +216,22 @@ const SCREENS = [
     // The chairperson's and the dean's screens (Phase 6). The Grades pages are scoped to main once the selected
     // section's gradebook has loaded into it (not its skeleton). The dean is dean2: dean1's college has no courses,
     // so every one of its pages is an empty state.
-    { name: "chairperson-dashboard", path: "/chairperson/dashboard", as: "chairperson", scope: "main" },
-    { name: "chairperson-courses", path: "/chairperson/courses", as: "chairperson", scope: "main" },
-    { name: "chairperson-monitor-program", path: "/chairperson/monitor-program", as: "chairperson", scope: "main" },
-    { name: "chairperson-grades", path: "/chairperson/grades", as: "chairperson", scope: "main:has([data-grades-grid] [data-roster-row])", dialogs: [via("nudge-dialog", (page) => page.locator("[data-nudge]"))] },
-    { name: "chairperson-override-requests", path: "/chairperson/override-requests", as: "chairperson", scope: "main" },
-    { name: "chairperson-follow-ups", path: "/chairperson/follow-ups", as: "chairperson", scope: "main" },
-    { name: "chairperson-announcements", path: "/chairperson/announcements", as: "chairperson", scope: "main" },
-    { name: "dean-dashboard", path: "/dean/dashboard", as: "dean2", scope: "main" },
-    { name: "dean-courses", path: "/dean/courses", as: "dean2", scope: "main" },
-    { name: "dean-grades", path: "/dean/grades", as: "dean2", scope: "main:has([data-grades-grid] [data-roster-row])", dialogs: [via("nudge-dialog", (page) => page.locator("[data-nudge]"))] },
-    { name: "dean-approvals", path: "/dean/approvals", as: "dean2", scope: "main" },
-    { name: "dean-signoff", path: "/dean/signoff", as: "dean2", scope: "main" },
-    { name: "dean-announcements", path: "/dean/announcements", as: "dean2", scope: "main" },
-    { name: "dean-teaching-load", path: "/dean/teaching-load", as: "dean2", scope: "main" },
+    { name: "chairperson-dashboard", path: "/", as: "chairperson", scope: "main" },
+    { name: "courses-department", path: "/courses?tab=department", as: "chairperson", scope: "main" },
+    { name: "monitor-program", path: "/monitor?tab=program", as: "chairperson", scope: "main" },
+    { name: "grades-program", path: "/grades?tab=program", as: "chairperson", scope: "main:has([data-grades-grid] [data-roster-row])", dialogs: [via("nudge-dialog", (page) => page.locator("[data-nudge]"))] },
+    { name: "approvals-department", path: "/approvals?tab=department", as: "chairperson", scope: "main" },
+    { name: "follow-ups-chairperson", path: "/follow-ups?tab=chairperson", as: "chairperson", scope: "main" },
+    { name: "chairperson-announcements", path: "/announcements", as: "chairperson", scope: "main" },
+    { name: "dean-dashboard", path: "/", as: "dean2", scope: "main" },
+    { name: "courses-college", path: "/courses?tab=college", as: "dean2", scope: "main" },
+    { name: "grades-college", path: "/grades?tab=college", as: "dean2", scope: "main:has([data-grades-grid] [data-roster-row])", dialogs: [via("nudge-dialog", (page) => page.locator("[data-nudge]"))] },
+    { name: "approvals-college", path: "/approvals?tab=college", as: "dean2", scope: "main" },
+    { name: "signoff-college", path: "/signoff?tab=college", as: "dean2", scope: "main" },
+    { name: "announcements-posted", path: "/announcements?level=posted", as: "dean2", scope: "main" },
+    { name: "teaching-load-college", path: "/teaching-load?tab=college", as: "dean2", scope: "main" },
     { name: "dean-chairperson-review", path: "/dean/chairperson-review", as: "dean2", scope: "main" },
-    { name: "dean-monitor-college", path: "/dean/monitor-college", as: "dean2", scope: "main" },
+    { name: "monitor-college", path: "/monitor?tab=college", as: "dean2", scope: "main" },
     // The shared Course Workspace as the chairperson (IT101-A) and the dean (the first course on dean2's Courses
     // page) see it, each scoped to main once the tab's own content has loaded (not the course skeleton).
     ...["chairperson", "dean"].flatMap((role) => [
@@ -248,7 +250,7 @@ const SCREENS = [
     // as she holds courses.manage, and Add Reminder), each closed with Escape: nothing is saved.
     {
         name: "chairperson-calendar",
-        path: "/chairperson/calendar",
+        path: "/calendar",
         as: "chairperson",
         scope: "main:has([data-calendar-cell])",
         dialogs: [
@@ -281,7 +283,8 @@ const SCREENS = [
     // carry the marker RF7 and are removed by it (runSql returns no ids), before the test and in finally.
     ...["dashboard", "structure", "terms", "offerings", "terms/copy", "sections", "people", "people/parents", "courses", "roles", "people/upload", "export", "reports", "reports/courses", "reports/at-risk", "integrations", "settings", "settings/parents", "subscription", "audit"].map((p) => ({
         name: `institution-${p.replaceAll("/", "-")}`,
-        path: `/institution/${p}`,
+        // The old institution home is the one home (D22).
+        path: p === "dashboard" ? "/" : `/institution/${p}`,
         as: "institutionAdmin",
         scope: "main",
         ...(p === "structure" && { dialogs: structureDialogs() }),
@@ -433,7 +436,7 @@ for (const [chair, instructor] of [["chairperson-course-modules", "instructor-mo
     // A copy: a later push onto one row's list must not reach the other's.
     SCREENS.find((s) => s.name === chair).dialogs = [...SCREENS.find((s) => s.name === instructor).dialogs];
 }
-SCREENS.find((s) => s.name === "chairperson-grades").dialogs.push(via("edit-as-chair-dialog", (page) => page.locator("[data-edit-as-chair]")));
+SCREENS.find((s) => s.name === "grades-program").dialogs.push(via("edit-as-chair-dialog", (page) => page.locator("[data-edit-as-chair]")));
 
 /** IT101-A's "Getting Started" module page as the chairperson opens it, by the id its card on her Modules tab carries. */
 async function staffModulePath(page) {
@@ -484,10 +487,18 @@ test.afterAll(() => disableMessages());
 // The discussion thread this file seeds (the seed has none) goes too.
 test.afterAll(() => removeThread());
 
-/** The first course card on the parent's dashboard (the address may carry /index.php, so the match is not anchored). */
+/** The first child's dashboard, from the one home's children card. */
+async function parentChildPath(page) {
+    await page.goto("/");
+    const href = await page.locator("[data-home-child]").first().getAttribute("href");
+
+    return new URL(href, page.url()).pathname;
+}
+
+/** The first course card on the parent's child dashboard (the address may carry /index.php, so the match is not anchored). */
 async function parentCoursePath(page) {
-    await page.goto("/parent/dashboard");
-    const href = await page.locator("[data-parent-course] a").first().getAttribute("href");
+    await page.goto(await parentChildPath(page));
+    const href = await page.locator("a[data-parent-course]").first().getAttribute("href");
 
     return new URL(href, page.url()).pathname;
 }
@@ -806,7 +817,7 @@ async function openAssignmentRow(page) {
 
 /** The first course on the student's course list, opened on one of its tabs. */
 async function coursePath(page, feature) {
-    await page.goto("/student/courses");
+    await page.goto("/courses?tab=enrolled");
     const href = await page.locator('ul[aria-label="Your courses"] a[href*="/student/courses/"]').first().getAttribute("href");
 
     // Not anchored: the address may carry /index.php before /student (the e2e server's indexPage).
@@ -819,7 +830,7 @@ async function coursePath(page, feature) {
  * so the first course on the list is not always the one with modules.
  */
 async function moduleItemPath(page, title) {
-    await page.goto("/student/courses");
+    await page.goto("/courses?tab=enrolled");
     const hrefs = await page.locator('ul[aria-label="Your courses"] a[href*="/student/courses/"]').evaluateAll((as) => as.map((a) => a.href));
     // Not anchored: the address may carry /index.php before /student (the e2e server's indexPage).
     const bases = [...new Set(hrefs.map((href) => new URL(href).pathname.match(/\/student\/courses\/\d+\/[^/]+/)[0]))];
@@ -1229,13 +1240,11 @@ test.describe("shell", () => {
         test.use(phone(320, 640));
 
         test("phone header fits at 320", async ({ page }) => {
-            // A page with no <h1> of its own, so the header shows its title (layouts/app.php).
-            await signIn(page, "student", "/student/schedule");
-            const title = page.locator("[data-header-title]");
-            await expect(title).toBeVisible();
-            await title.evaluate((el) => {
-                el.textContent = "A very long page title ".repeat(6).slice(0, 120);
-            });
+            // Every page of the app now has an <h1> of its own (Schedule too, D28; the home's is its term heading), so the header never carries the page title (layouts/app.php): nothing to overflow.
+            // The header's own controls must still fit one line at 320.
+            await signIn(page, "student", "/schedule");
+            await expect(page.locator("h1")).toHaveCount(1);
+            await expect(page.locator("[data-header-title]")).toHaveCount(0);
 
             await expectInViewport(page, '[data-profile-menu-trigger][aria-label^="More"]');
             await expectInViewport(page, "#notifications-button");
@@ -1252,7 +1261,7 @@ test.describe("shell", () => {
             test.use({ ...phone(w, h), reducedMotion: "reduce" });
 
             test(`⋯ and bell panels stay on screen at ${w}`, async ({ page }) => {
-                await signIn(page, "student", "/student/dashboard");
+                await signIn(page, "student", "/");
 
                 for (const [trigger, panel] of [
                     ["[data-profile-menu-trigger] >> visible=true", "#profile-menu-panel"],
@@ -1271,7 +1280,7 @@ test.describe("shell", () => {
         test.use({ viewport: { width: 1024, height: 768 } });
 
         test("rail overlay does not move the page at 1024", async ({ page }) => {
-            await signIn(page, "institutionAdmin", "/institution/dashboard");
+            await signIn(page, "institutionAdmin", "/");
             const main = page.locator("main");
             const before = (await main.boundingBox()).x;
 
@@ -1417,7 +1426,7 @@ test.describe("shell", () => {
 
     test("lock applies only when wide and tall", async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 768 });
-        await signIn(page, "student", "/student/dashboard");
+        await signIn(page, "student", "/");
         const overflowY = () => page.locator("body").evaluate((el) => globalThis.getComputedStyle(el).overflowY);
 
         expect(await overflowY(), "1366×768").toBe("hidden");
@@ -1429,7 +1438,7 @@ test.describe("shell", () => {
 
     test("a locked page fits main and scrolls inside its cards", async ({ page }) => {
         await page.setViewportSize({ width: 1366, height: 768 });
-        await signIn(page, "student", "/student/dashboard");
+        await signIn(page, "student", "/");
 
         const m = await page.locator("main").evaluate((main) => {
             const root = [...main.firstElementChild.children].find((el) => el.tagName === "DIV");
@@ -1446,7 +1455,7 @@ test.describe("shell", () => {
         test.use(phone(375, 812));
 
         test("phone menu opens and closes", async ({ page }) => {
-            await signIn(page, "institutionAdmin", "/institution/dashboard");
+            await signIn(page, "institutionAdmin", "/");
             const opener = page.locator('[data-dialog-open="nav-menu"]');
             const menu = page.locator("#nav-menu");
 
@@ -1710,35 +1719,39 @@ test.describe("components", () => {
     });
 });
 
-// The instructor dashboard's phone tabs: To grade, Sections, Updates below lg; the whole grid from lg up.
+// The home's phone tabs for an instructor (D22): "Needs you" and "Instructor" below lg; the whole grid from lg up.
 test.describe("instructor", () => {
     const dashboard = SCREENS.find((s) => s.name === "instructor-dashboard");
-    const card = (page, title) => page.locator("main span.text-xl").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const card = (page, title) => page.locator("main [data-card-title]").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const needs = (page) => page.locator("main h2").filter({ hasText: /^\s*Needs you\s*$/ });
+
+    /** Taps the Instructor tab until the script has taken it. */
+    async function showInstructor(page) {
+        const tab = page.getByRole("tablist", { name: "Home sections" }).getByRole("tab", { name: /^Instructor/ });
+        // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
+        await expect(async () => {
+            await tab.tap({ timeout: 2_000 });
+            await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
+        }).toPass({ timeout: 20_000 });
+    }
 
     test.describe("375 phone", () => {
         test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
-        test("only To grade shows, and Sections switches to the teaching widgets", async ({ page }) => {
+        test("only Needs you shows, and Instructor switches to the teaching widgets", async ({ page }) => {
             await open(page, dashboard, "light");
 
-            const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(["To grade", "Sections", "Updates"].map((t) => new RegExp(`^\\s*${t}`)));
-            await expect(card(page, "Grading Queue")).toBeVisible();
-            await expect(card(page, "Needs Your Attention")).toBeVisible();
-            await expect(card(page, "Teaching Load")).toBeHidden();
-            await expect(card(page, "Quick Access")).toBeHidden();
+            const tabs = page.getByRole("tablist", { name: "Home sections" });
+            await expect(tabs.getByRole("tab")).toHaveText(["Needs you", "Instructor"].map((t) => new RegExp(`^\\s*${t}`)));
+            await expect(needs(page)).toBeVisible();
+            await expect(card(page, "My Sections")).toBeHidden();
 
-            // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
-            const sections = tabs.getByRole("tab", { name: /^Sections/ });
-            await expect(async () => {
-                await sections.tap({ timeout: 2_000 });
-                await expect(sections).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
-            }).toPass({ timeout: 20_000 });
+            await showInstructor(page);
 
-            for (const title of ["Teaching Load", "Class Progress", "Unpublished", "Quick Access"]) {
+            for (const title of ["My Sections", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
-            await expect(card(page, "Grading Queue")).toBeHidden();
+            await expect(needs(page)).toBeHidden();
             await expectNoPageOverflow(page);
             // The sweep only sees the first tab, so the switched-to panels are checked here.
             // (The tab itself is mid-press-scale just after the tap, so it is left out of the touch check.)
@@ -1746,24 +1759,23 @@ test.describe("instructor", () => {
             await expectAccessible(page, "main");
         });
 
-        test("the grading queue shows at most five rows", async ({ page }) => {
+        test("work to grade waits in Needs you", async ({ page }) => {
             await open(page, dashboard, "light");
 
-            // The seed's instructor has a late submission waiting, so the queue is not empty.
-            const rows = page.locator("[data-queue-row]");
-            await expect(rows.first()).toBeVisible();
-            expect(await rows.filter({ visible: true }).count()).toBeLessThanOrEqual(5);
+            // The seed's instructor has a late submission waiting: one Needs you item per assessment (H4).
+            await expect(page.locator("main [data-needs-item]").filter({ hasText: "to grade" }).first()).toBeVisible();
         });
     });
 
     test.describe("1366 laptop", () => {
         test.use({ viewport: { width: 1366, height: 768 } });
 
-        test("no tabs, every widget shows", async ({ page }) => {
+        test("no tabs, Needs you and every widget show", async ({ page }) => {
             await open(page, dashboard, "light");
 
             await expect(page.locator("[data-phone-tabs]")).toBeHidden();
-            for (const title of ["Grading Queue", "Needs Your Attention", "Teaching Load", "Class Progress", "Unpublished", "Quick Access"]) {
+            await expect(needs(page)).toBeVisible();
+            for (const title of ["My Sections", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             for (const link of await page.locator("main [data-view-all]").all()) {
@@ -2483,13 +2495,13 @@ test.describe("instructor", () => {
         });
 
         test("the Grades page: section cards scroll sideways, the To grade filters stack", async ({ page }) => {
-            await open(page, SCREENS.find((s) => s.name === "instructor-grades-page"), "light");
+            await open(page, SCREENS.find((s) => s.name === "grades-my-sections"), "light");
 
             const cards = page.locator("[data-section-cards]");
             expect(await cards.evaluate((el) => globalThis.getComputedStyle(el).scrollSnapType)).toContain("x");
             expect(await cards.evaluate((el) => globalThis.getComputedStyle(el).overflowX)).toBe("auto");
 
-            await page.goto(`${new URL(page.url()).pathname}?tab=to-grade`);
+            await page.goto(`${new URL(page.url()).pathname}?tab=my-sections&sub=to-grade`);
             const section = page.locator("[data-queue-section]");
             const type = page.locator("[data-queue-type]");
             await expect(section).toBeVisible();
@@ -3139,17 +3151,17 @@ test.describe("instructor course workspace", () => {
 // (and the course tabs of this task) at a 1100 laptop and a short 1366×657 desktop, half way down the page.
 test.describe("sticky bars below the lock", () => {
     const PAGES = [
-        { name: "instructor courses", as: "instructor", path: "/instructor/courses", scope: 'main:has(ul[aria-label="Your courses"])' },
-        { name: "instructor dashboard", as: "instructor", path: "/instructor/dashboard", scope: "main:has([data-phone-tabs])" },
+        { name: "instructor courses", as: "instructor", path: "/courses?tab=teaching", scope: 'main:has(ul[aria-label="Your courses"])' },
+        { name: "instructor dashboard", as: "instructor", path: "/", scope: "main:has([data-phone-tabs])" },
         // Server-rendered (no script loads it): scoped to the week grid so an empty or wrong page cannot pass.
-        { name: "instructor schedule", as: "instructor", path: "/instructor/schedule", scope: "main:has([data-scroll-x])" },
-        { name: "instructor calendar", as: "instructor", path: "/instructor/calendar", scope: "main:has([data-calendar-cell])" },
+        { name: "instructor schedule", as: "instructor", path: "/schedule", scope: "main:has([data-scroll-x])" },
+        { name: "instructor calendar", as: "instructor", path: "/calendar", scope: "main:has([data-calendar-cell])" },
         // The learning item panel's Contents column (Task 7's fix): a student on an item, and an instructor's item editor.
         { name: "student module item", as: "student", path: moduleItemPath, scope: "main:has([data-contents])" },
         { name: "instructor item editor", as: "instructor", path: (page) => itemEditorPath(page, READING_TITLE), scope: "main:has([data-learning-item-editor] #reading-editor [contenteditable])" },
         ...["instructor-course-overview", "instructor-announcements", "instructor-resources", "instructor-discussions"].map((name) => SCREENS.find((s) => s.name === name)),
         // Phase 6: the chairperson's and the dean's lg:overflow-y-auto page cards.
-        ...["chairperson-courses", "chairperson-monitor-program", "dean-courses"].map((name) => SCREENS.find((s) => s.name === name)),
+        ...["courses-department", "monitor-program", "courses-college"].map((name) => SCREENS.find((s) => s.name === name)),
     ];
 
     for (const size of [{ w: 1100, h: 768 }, { w: 1366, h: 657 }]) {
@@ -3194,61 +3206,65 @@ test.describe("sticky bars below the lock", () => {
     }
 });
 
-// The student dashboard's phone tabs (components/phone-tabs): Today, Courses, Updates below lg; the whole grid from lg up.
+// The home's phone tabs for a student (D22, components/phone-tabs): "Needs you" and "Student" below lg; the whole grid from lg up.
 test.describe("student", () => {
     const dashboard = SCREENS.find((s) => s.name === "student-dashboard");
     // A card by its heading (key-metrics also has a "Pending Tasks" label, in smaller type).
-    const card = (page, title) => page.locator("main span.text-xl").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const card = (page, title) => page.locator("main [data-card-title]").filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+    const needs = (page) => page.locator("main h2").filter({ hasText: /^\s*Needs you\s*$/ });
+
+    /** Taps the Student tab until the script has taken it. */
+    async function showStudent(page) {
+        const tab = page.getByRole("tablist", { name: "Home sections" }).getByRole("tab", { name: /^Student/ });
+        // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
+        await expect(async () => {
+            await tab.tap({ timeout: 2_000 });
+            await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
+        }).toPass({ timeout: 20_000 });
+    }
 
     test.describe("375 phone", () => {
         test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
-        test("only Today shows, and Courses switches to the course list", async ({ page }) => {
+        test("only Needs you shows, and Student switches to the student's widgets", async ({ page }) => {
             await open(page, dashboard, "light");
 
-            const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(["Today", "Courses", "Updates"].map((t) => new RegExp(`^\\s*${t}`)));
-            await expect(card(page, "Pending Tasks")).toBeVisible();
-            await expect(card(page, "Reminders")).toBeVisible();
+            const tabs = page.getByRole("tablist", { name: "Home sections" });
+            await expect(tabs.getByRole("tab")).toHaveText(["Needs you", "Student"].map((t) => new RegExp(`^\\s*${t}`)));
+            await expect(needs(page)).toBeVisible();
             await expect(card(page, "My Courses")).toBeHidden();
-            await expect(card(page, "Announcements")).toBeHidden();
 
-            // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
-            const courses = tabs.getByRole("tab", { name: /^Courses/ });
-            await expect(async () => {
-                await courses.tap({ timeout: 2_000 });
-                await expect(courses).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
-            }).toPass({ timeout: 20_000 });
+            await showStudent(page);
 
-            await expect(card(page, "My Courses")).toBeVisible();
-            await expect(card(page, "Quick Access")).toBeVisible();
-            await expect(card(page, "Pending Tasks")).toBeHidden();
+            for (const title of ["Reminders", "My Courses", "Announcements"]) {
+                await expect(card(page, title), title).toBeVisible();
+            }
+            await expect(needs(page)).toBeHidden();
         });
 
-        test("the task list shows at most five rows, with View all past that", async ({ page }) => {
+        test("My courses shows course cards, at most five on a phone", async ({ page }) => {
             await open(page, dashboard, "light");
+            await showStudent(page);
 
-            const rows = page.locator("[data-task-row]");
+            // The Courses page's card, compact (H3); the seed decides how many courses there are.
+            const rows = page.locator("main [data-course-row]");
             const total = await rows.count();
-            // The seed decides how many tasks there are; with more than five, View all leads to the rest.
+            expect(total).toBeGreaterThan(0);
             await expect(rows.filter({ visible: true })).toHaveCount(Math.min(total, 5));
-            const viewAll = page.locator("main [data-view-all]").filter({ hasText: "View all" }).first();
-            if (total > 5) {
-                await expect(viewAll).toBeVisible();
-                await expect(viewAll).toHaveAttribute("href", /\/student\/calendar$/);
-            }
+            await expect(rows.first().locator("a[aria-labelledby^='course-title-']")).toBeVisible();
         });
     });
 
     test.describe("1366 laptop", () => {
         test.use({ viewport: { width: 1366, height: 768 } });
 
-        test("no tabs, every widget shows", async ({ page }) => {
+        test("no tabs, Needs you and every widget show", async ({ page }) => {
             await open(page, dashboard, "light");
 
             await expect(page.locator("[data-phone-tabs]")).toBeHidden();
+            await expect(needs(page)).toBeVisible();
             await expect(page.locator("main").getByText("Courses Enrolled", { exact: true })).toBeVisible();
-            for (const title of ["Pending Tasks", "Reminders", "My Courses", "Quick Access", "Announcements"]) {
+            for (const title of ["Reminders", "My Courses", "Announcements"]) {
                 await expect(card(page, title), title).toBeVisible();
             }
             for (const link of await page.locator("main [data-view-all]").all()) {
@@ -3264,7 +3280,7 @@ test.describe("student", () => {
             await open(page, SCREENS.find((s) => s.name === "parent-dashboard"), "light");
 
             const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(["Attention", "Courses", "Deadlines"].map((t) => new RegExp(`^\\s*${t}`)));
+            await expect(tabs.getByRole("tab")).toHaveText(["Attention", "Courses"].map((t) => new RegExp(`^\\s*${t}`)));
             await expect(page.locator("[data-parent-course]").first()).toBeHidden();
 
             const courses = tabs.getByRole("tab", { name: /^Courses/ });
@@ -3274,7 +3290,7 @@ test.describe("student", () => {
             }).toPass({ timeout: 20_000 });
 
             await expect(page.locator("[data-parent-course]").first()).toBeVisible();
-            await expect(page.locator("[data-parent-deadlines]")).toBeHidden();
+            await expect(page.locator("[data-parent-attention]")).toBeHidden();
             await expectNoPageOverflow(page);
         });
     });
@@ -3378,7 +3394,7 @@ test.describe("student", () => {
             const id = await page.locator("[data-role=rows] button[data-id]").first().getAttribute("data-id");
 
             // The browser's Back.
-            await page.goto("/student/dashboard");
+            await page.goto("/");
             await page.goto(`/messages/${id}`);
             await expect(app(page)).toHaveAttribute("data-view", "thread");
             await expect(page.locator("[data-role=back]")).toBeFocused();
@@ -3528,7 +3544,7 @@ test.describe("student module item", () => {
 
 // The courses grid follows its container width, not the viewport.
 test.describe("student courses", () => {
-    const courses = SCREENS.find((s) => s.name === "student-courses");
+    const courses = SCREENS.find((s) => s.name === "courses-enrolled");
     /**
      * How many columns the courses grid lays out. Read from the grid, not by counting cards in the first row: the
      * seeded student has only two current courses, so a row of cards can never show three or four columns.
@@ -3689,6 +3705,11 @@ test.describe("calendar and schedule", () => {
         await open(page, calendar, "light");
 
         const past = page.locator("[data-calendar-cell][data-calendar-past]:has([data-calendar-dot])").last();
+        // Early in a month the grid holds few past days (on the 1st, only the days of the week before it), so the
+        // seeded past events may sit in the month before: go back one month when none shows here.
+        if ((await past.count()) === 0) {
+            await page.locator('[data-calendar-nav="prev"]').tap();
+        }
         await expect(past).toHaveCount(1);
         const date = await past.getAttribute("data-calendar-cell");
         const shown = await past.locator("[data-calendar-dot]").count();
@@ -3704,7 +3725,27 @@ test.describe("calendar and schedule", () => {
         await expect(page.locator("[data-calendar-label]")).toContainText(`${d}, ${y}`);
     });
 
-    test("375 schedule grid scrolls in its box with the hours pinned", async ({ page }) => {
+    // A phone gets the week as a stacked list of days (D28); the grid is for wider screens.
+    test("375 schedule is a stacked day list with today in it", async ({ page }) => {
+        await open(page, schedule, "light");
+
+        await expect(page.locator("[data-scroll-x][data-sticky-first]")).toBeHidden();
+        const days = page.locator("[data-schedule-days]");
+        await expect(days).toBeVisible();
+        await expect(days.locator('[aria-current="date"]')).toHaveCount(1);
+        await expectTouchTargets(page, "[data-schedule-days]");
+
+        await expectNoPageOverflow(page);
+    });
+});
+
+test.describe("schedule grid", () => {
+    const schedule = SCREENS.find((s) => s.name === "student-schedule");
+    const box = (locator) => locator.evaluate((el) => el.getBoundingClientRect().toJSON());
+
+    test.use({ viewport: { width: 700, height: 900 }, hasTouch: true, isMobile: true });
+
+    test("700 schedule grid scrolls in its box with the hours pinned", async ({ page }) => {
         await open(page, schedule, "light");
 
         const scroller = page.locator("[data-scroll-x][data-sticky-first]");
@@ -3742,7 +3783,7 @@ test.describe("grades breakdown", () => {
     test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
     test("the breakdown grid scrolls inside its box at 375", async ({ page }) => {
-        await open(page, SCREENS.find((s) => s.name === "student-grades"), "light");
+        await open(page, SCREENS.find((s) => s.name === "grades-my-grades"), "light");
 
         const toggle = page.locator("[data-grades-row] [data-disclosure]").first();
         const grid = page.locator("[data-grades-row] [data-scroll-x]").first();
@@ -3759,122 +3800,69 @@ test.describe("grades breakdown", () => {
     });
 });
 
-// The chairperson dashboard's phone tabs: Attention, Program, Updates below lg; strip, rail and main column from lg up.
-test.describe("chairperson", () => {
-    const dashboard = SCREENS.find((s) => s.name === "chairperson-dashboard");
-    const TABS = {
-        Attention: ["Needs Attention"],
-        Program: ["Program snapshot", "Instructor workload"],
-        Updates: ["Announcements", "Your Recent Actions"],
-    };
-    // A card by its heading (a span; the quick-access strip has an Announcements link too).
-    const card = (page, title) => page.locator("main span").getByText(title, { exact: true });
+// The home's phone tabs for a chairperson and a dean (D22): "Needs you" and the role below lg; the whole grid from lg up.
+for (const { role, label, others = [], screen, titles } of [
+    { role: "chairperson", label: "Chairperson", screen: "chairperson-dashboard", titles: ["Monitor", "Instructor workload", "Announcements", "Your Recent Actions"] },
+    // dean2 also teaches, so the one home gives them an Instructor section (and tab) after the Dean one (D22).
+    { role: "dean", label: "Dean", others: ["Instructor"], screen: "dean-dashboard", titles: ["Monitor", "Chairperson activity", "College announcements"] },
+]) {
+    test.describe(role, () => {
+        const dashboard = SCREENS.find((s) => s.name === screen);
+        // A card by its heading, in any of the role's sections: on a one-role home only the lead card is in the named
+        // rail section; the rest sit in the right column's section, which shares the role's phone panel.
+        const card = (page, title) => page.locator(`main section[data-phone-panel="${role}"]`).getByText(title, { exact: true }).first();
+        const needs = (page) => page.locator("main [data-home-needs] h2");
 
-    test.describe("375 phone", () => {
-        test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+        test.describe("375 phone", () => {
+            test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
-        test("each tab shows its own cards and hides the others", async ({ page }) => {
-            await open(page, dashboard, "light");
+            test("Needs you shows first, and the role's tab shows its own cards", async ({ page }) => {
+                await open(page, dashboard, "light");
 
-            const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(Object.keys(TABS).map((t) => new RegExp(`^\\s*${t}`)));
+                const tabs = page.getByRole("tablist", { name: "Home sections" });
+                await expect(tabs.getByRole("tab")).toHaveText(["Needs you", label, ...others].map((t) => new RegExp(`^\\s*${t}`)));
+                await expect(needs(page)).toBeVisible();
+                await expect(card(page, titles[0])).toBeHidden();
 
-            for (const name of Object.keys(TABS)) {
-                const tab = tabs.getByRole("tab", { name: new RegExp(`^${name}`) });
+                const tab = tabs.getByRole("tab", { name: new RegExp(`^${label}`) });
                 // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
                 await expect(async () => {
                     await tab.tap({ timeout: 2_000 });
                     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
                 }).toPass({ timeout: 20_000 });
 
-                for (const [other, others] of Object.entries(TABS)) {
-                    for (const title of others) {
-                        await expect(card(page, title), `${title} on ${name}`)[other === name ? "toBeVisible" : "toBeHidden"]();
-                    }
+                for (const title of titles) {
+                    await expect(card(page, title), title).toBeVisible();
                 }
-                await expect(page.locator('main [data-phone-panel="program"]').first(), `quick access on ${name}`)[name === "Program" ? "toBeVisible" : "toBeHidden"]();
+                await expect(needs(page)).toBeHidden();
                 await expectNoPageOverflow(page);
                 // The sweep only sees the first tab, so the switched-to panels are checked here.
                 await expectTouchTargets(page, "main [data-phone-panel]");
-            }
+            });
         });
-    });
 
-    test.describe("1366 laptop", () => {
-        test.use({ viewport: { width: 1366, height: 768 } });
+        test.describe("1366 laptop", () => {
+            test.use({ viewport: { width: 1366, height: 768 } });
 
-        test("no tabs, every card shows and the page does not scroll", async ({ page }) => {
-            await open(page, dashboard, "light");
+            test("no tabs, every card shows and the page does not scroll", async ({ page }) => {
+                await open(page, dashboard, "light");
 
-            await expect(page.locator("[data-phone-tabs]")).toBeHidden();
-            for (const title of Object.values(TABS).flat()) {
-                await expect(card(page, title), title).toBeVisible();
-            }
-            expect(await page.evaluate(() => globalThis.document.documentElement.scrollHeight - globalThis.innerHeight)).toBeLessThanOrEqual(1);
-        });
-    });
-});
-
-// The dean dashboard's phone tabs: Attention, College, Updates below lg; strip, rail and main column from lg up.
-test.describe("dean", () => {
-    const dashboard = SCREENS.find((s) => s.name === "dean-dashboard");
-    const TABS = {
-        Attention: ["Needs Attention"],
-        College: ["Your college", "Courses running"],
-        Updates: ["Chairperson activity", "College announcements"],
-    };
-    const card = (page, title) => page.locator("main").getByText(title, { exact: true });
-
-    test.describe("375 phone", () => {
-        test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
-        test("each tab shows its own cards and hides the others", async ({ page }) => {
-            await open(page, dashboard, "light");
-
-            const tabs = page.getByRole("tablist", { name: "Dashboard sections" });
-            await expect(tabs.getByRole("tab")).toHaveText(Object.keys(TABS).map((t) => new RegExp(`^\\s*${t}`)));
-
-            for (const name of Object.keys(TABS)) {
-                const tab = tabs.getByRole("tab", { name: new RegExp(`^${name}`) });
-                // A tap that lands before the script has attached does nothing, so it is repeated until it takes.
-                await expect(async () => {
-                    await tab.tap({ timeout: 2_000 });
-                    await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
-                }).toPass({ timeout: 20_000 });
-
-                for (const [other, others] of Object.entries(TABS)) {
-                    for (const title of others) {
-                        await expect(card(page, title), `${title} on ${name}`)[other === name ? "toBeVisible" : "toBeHidden"]();
-                    }
+                await expect(page.locator("[data-phone-tabs]")).toBeHidden();
+                await expect(needs(page)).toBeVisible();
+                for (const title of titles) {
+                    await expect(card(page, title), title).toBeVisible();
                 }
-                await expect(page.locator('main [data-phone-panel="college"]').first(), `quick access on ${name}`)[name === "College" ? "toBeVisible" : "toBeHidden"]();
-                await expectNoPageOverflow(page);
-                // The sweep only sees the first tab, so the switched-to panels are checked here.
-                await expectTouchTargets(page, "main [data-phone-panel]");
-            }
+                expect(await page.evaluate(() => globalThis.document.documentElement.scrollHeight - globalThis.innerHeight)).toBeLessThanOrEqual(1);
+            });
         });
     });
-
-    test.describe("1366 laptop", () => {
-        test.use({ viewport: { width: 1366, height: 768 } });
-
-        test("no tabs, every card shows and the page does not scroll", async ({ page }) => {
-            await open(page, dashboard, "light");
-
-            await expect(page.locator("[data-phone-tabs]")).toBeHidden();
-            for (const title of Object.values(TABS).flat()) {
-                await expect(card(page, title), title).toBeVisible();
-            }
-            expect(await page.evaluate(() => globalThis.document.documentElement.scrollHeight - globalThis.innerHeight)).toBeLessThanOrEqual(1);
-        });
-    });
-});
+}
 
 // Global grades (the chairperson's Program table, the dean's College table): the table scrolls sideways inside its
 // card with the Section column pinned, Nudge and Download sit in the section's action bar below lg, and the nudge
 // dialog is a full-screen form on a phone.
 test.describe("global grades", () => {
-    const rows = SCREENS.filter((s) => s.name === "chairperson-grades" || s.name === "dean-grades");
+    const rows = SCREENS.filter((s) => s.name === "grades-program" || s.name === "grades-college");
     const scroller = (page) => page.locator("[data-scroll-x]:has(> [data-program-table])");
 
     for (const size of [{ w: 320, h: 640 }, { w: 375, h: 812 }, { w: 768, h: 1024 }]) {
@@ -3953,9 +3941,10 @@ test.describe("global grades", () => {
 // Monitor Program and Monitor College: the comparison tables scroll sideways inside their card with the first
 // column (the course, the department or program) pinned, and the page itself never scrolls sideways.
 test.describe("staff monitors", () => {
+    // One Monitor page for both roles (D29): the same table, whichever tab.
     const tables = [
-        { screen: SCREENS.find((s) => s.name === "chairperson-monitor-program"), table: "[data-course-comparison]" },
-        { screen: SCREENS.find((s) => s.name === "dean-monitor-college"), table: "[data-college-comparison]" },
+        { screen: SCREENS.find((s) => s.name === "monitor-program"), table: "[data-college-comparison]" },
+        { screen: SCREENS.find((s) => s.name === "monitor-college"), table: "[data-college-comparison]" },
     ];
 
     for (const size of [{ w: 320, h: 640 }, { w: 375, h: 812 }]) {
@@ -3963,21 +3952,16 @@ test.describe("staff monitors", () => {
             test.use({ viewport: { width: size.w, height: size.h }, hasTouch: true, isMobile: true });
 
             for (const { screen, table } of tables) {
-                test(`${screen.name}: the comparison scrolls in its card with the first column pinned`, async ({ page }) => {
+                test(`${screen.name}: the comparison is phone rows`, async ({ page }) => {
                     await open(page, screen, "light");
+                    // The comparison is a chart first (D29); the table is one click away (once the page script has loaded).
+                    await page.waitForLoadState("networkidle");
+                    await page.locator("[data-compare-toggle]").click();
                     await expectNoPageOverflow(page);
 
-                    const box = page.locator(`[data-scroll-x][data-sticky-first]:has(${table})`);
-                    await box.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
-                    expect(await box.evaluate((el) => el.scrollLeft), "the table scrolls sideways").toBeGreaterThan(0);
-
-                    const frame = await box.boundingBox();
-                    for (const cell of [page.locator(`${table} thead tr > :first-child`), page.locator(`${table} tbody tr > :first-child`).first()]) {
-                        const at = await cell.boundingBox();
-                        expect(at.x, "the pinned cell's left edge").toBeGreaterThanOrEqual(frame.x - 1);
-                        expect(at.x + at.width, "the pinned cell's right edge").toBeLessThanOrEqual(frame.x + frame.width + 1);
-                    }
-                    await expectTouchTargets(page, `[data-scroll-x]:has(${table})`);
+                    // The comparison is the data-table: phone rows, so nothing scrolls sideways.
+                    await expect(page.locator(`${table} [data-row]`).first()).toBeVisible();
+                    await expectTouchTargets(page, table);
                     await expectNoPageOverflow(page);
                 });
             }
@@ -3995,7 +3979,11 @@ test.describe("staff monitors", () => {
             test(`${screen.name}${query}: every link in a table or list is 44px tall`, async ({ page }) => {
                 await open(page, screen, "light");
                 if (query) {
-                    await page.goto(screen.path + query);
+                    await page.goto(screen.path + query.replace("?", "&"));
+                }
+                await page.waitForLoadState("networkidle"); // the page script must have loaded for the toggle
+                await page.locator("[data-compare-toggle]").click();
+                if (query) {
                     await expect(page.locator("[data-program-link]").first()).toBeVisible();
                 }
 
@@ -4015,11 +4003,11 @@ test.describe("staff monitors", () => {
         test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
         const removeEntry = () => runSql("DELETE FROM audit_logs WHERE actor_label = 'RF6T5 Chair'");
 
-        test("dean-monitor-college: each change is a phone row whose ⋯ sheet shows Acting as and When", async ({ page }) => {
+        test("monitor-college: each change is a phone row whose ⋯ sheet shows Acting as and When", async ({ page }) => {
             removeEntry();
             runSql(`INSERT INTO audit_logs (actor_label, acting_role, action, target_type, target_id, institution_id, new_values, created_at) SELECT 'RF6T5 Chair', 'chairperson', 'course.chairperson_action', 'course_offering', ${offeringIt101A}, 1, '{"method":"update"}', NOW()`);
             try {
-                await open(page, SCREENS.find((s) => s.name === "dean-monitor-college"), "light");
+                await open(page, SCREENS.find((s) => s.name === "monitor-college"), "light");
 
                 const audit = page.locator('[data-section="audit"]');
                 const row = audit.locator("[data-table][data-phone-rows] [data-row]").filter({ hasText: "RF6T5 Chair" });
@@ -4181,11 +4169,11 @@ test.describe("staff lists", () => {
             test.use({ viewport: { width: size.w, height: size.h }, hasTouch: true, isMobile: true });
 
             for (const theme of THEMES) {
-                test(`dean-approvals ${theme}: the request row and its review dialog`, async ({ page }) => {
+                test(`approvals-college ${theme}: the request row and its review dialog`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/dean/approvals", as: "dean2" }, theme);
+                        await open(page, { path: "/approvals?tab=college", as: "dean2" }, theme);
                         await checkPage(page, "[data-table] [data-row]");
                         const row = page.locator("[data-table] [data-row]").first();
                         await checkDialog(page, await action(page, row, '[data-dialog-open^="review-"]'), (dialog) => reasonField(dialog, "reason", phone ? /^Approve 75%$/ : "Reject", phone));
@@ -4194,11 +4182,11 @@ test.describe("staff lists", () => {
                     }
                 });
 
-                test(`chairperson-override-requests ${theme}: the request row, endorse and send back`, async ({ page }) => {
+                test(`approvals-department ${theme}: the request row, endorse and send back`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/chairperson/override-requests", as: "chairperson" }, theme);
+                        await open(page, { path: "/approvals?tab=department", as: "chairperson" }, theme);
                         await checkPage(page, "[data-table] [data-row]");
                         const row = page.locator("[data-table] [data-row]").filter({ hasText: "RF6T6" });
                         await checkDialog(page, await action(page, row, '[data-dialog-open^="endorse-"]'), (dialog) => reasonField(dialog, "comment", "Endorse", phone));
@@ -4208,11 +4196,11 @@ test.describe("staff lists", () => {
                     }
                 });
 
-                test(`chairperson-follow-ups ${theme}: the thread, the course picker and the new follow-up form`, async ({ page }) => {
+                test(`follow-ups-chairperson ${theme}: the thread, the course picker and the new follow-up form`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/chairperson/follow-ups", as: "chairperson" }, theme);
+                        await open(page, { path: "/follow-ups?tab=chairperson", as: "chairperson" }, theme);
                         await checkPage(page, "[data-table] [data-row]");
                         const row = page.locator("[data-table] [data-row]").filter({ hasText: "RF6T6" });
                         await checkDialog(page, await action(page, row, '[data-dialog-open^="thread-"]'), (dialog) => reasonField(dialog, "body", phone ? "Send reply" : "Mark as done", phone));
@@ -4235,11 +4223,11 @@ test.describe("staff lists", () => {
                 });
 
                 // The dean's page is the same file with the sent box only (no pass-on): the thread they sent, and a new one.
-                test(`dean-follow-ups ${theme}: the thread, the course picker and the new follow-up form`, async ({ page }) => {
+                test(`follow-ups-dean ${theme}: the thread, the course picker and the new follow-up form`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/dean/follow-ups", as: "dean2" }, theme);
+                        await open(page, { path: "/follow-ups?tab=dean", as: "dean2" }, theme);
                         await checkPage(page, "[data-table] [data-row]");
                         const row = page.locator("[data-table] [data-row]").filter({ hasText: "RF6T6" });
                         await checkDialog(page, await action(page, row, '[data-dialog-open^="thread-"]'), (dialog) => reasonField(dialog, "body", phone ? "Send reply" : "Mark as done", phone));
@@ -4260,11 +4248,11 @@ test.describe("staff lists", () => {
                     }
                 });
 
-                test(`dean-announcements ${theme}: the row, new, edit and end`, async ({ page }) => {
+                test(`announcements-posted ${theme}: the row, new, edit and end`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/dean/announcements", as: "dean2" }, theme);
+                        await open(page, { path: "/announcements?level=posted", as: "dean2" }, theme);
                         await checkPage(page, "[data-table] [data-row]");
                         const row = page.locator("[data-table] [data-row]").filter({ hasText: "RF6T6" });
                         await checkDialog(page, page.locator('main [data-dialog-open="announcement-new"]'), (dialog) => reasonField(dialog, "message", "Post announcement", phone));
@@ -4279,7 +4267,7 @@ test.describe("staff lists", () => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: "/chairperson/announcements?level=college", as: "chairperson" }, theme);
+                        await open(page, { path: "/announcements?level=college", as: "chairperson" }, theme);
                         await expect(page.locator("[data-college-announcement]").filter({ hasText: "RF6T6" })).toBeVisible();
                         await checkPage(page, "[data-college-announcement]");
                     } finally {
@@ -4300,11 +4288,11 @@ test.describe("staff lists", () => {
                     }
                 });
 
-                test(`dean-signoff ${theme}: sign off, sign off all, the password step and reopen`, async ({ page }) => {
+                test(`signoff-college ${theme}: sign off, sign off all, the password step and reopen`, async ({ page }) => {
                     removeRows();
                     seedRows();
                     try {
-                        await open(page, { path: `/dean/signoff${SEEDED_TERM}`, as: "dean2" }, theme);
+                        await open(page, { path: `/signoff?tab=college&${SEEDED_TERM.slice(1)}`, as: "dean2" }, theme);
                         await checkPage(page, '[data-state="signed_off"]');
                         await checkDialog(page, page.locator('[data-state="signed_off"] [data-dialog-open^="reopen-"]'), (dialog) => reasonField(dialog, "reason", "Reopen", phone));
                         await checkDialog(page, page.locator("[data-signoff-all]").first());
@@ -4337,8 +4325,8 @@ test.describe("staff lists", () => {
     test.describe("375 sort links", () => {
         test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
-        test("dean-teaching-load: a focused sort link shows its heading row, 44px, inside the window", async ({ page }) => {
-            await open(page, { path: `/dean/teaching-load${SEEDED_TERM}`, as: "dean2" }, "light");
+        test("teaching-load-college: a focused sort link shows its heading row, 44px, inside the window", async ({ page }) => {
+            await open(page, { path: `/teaching-load?tab=college&${SEEDED_TERM.slice(1)}`, as: "dean2" }, "light");
             const link = page.locator("[data-table] thead th[aria-sort] a").first();
             await expect(link).toHaveAttribute("href", /sort=/);
             expect((await page.locator("[data-table] thead").boundingBox()).height, "hidden until focused").toBeLessThanOrEqual(1);
@@ -4371,14 +4359,14 @@ test.describe("staff lists", () => {
         const deanship = deanOneHasCollege;
 
         test("dean1's empty lists fit", async ({ page }) => {
-            await open(page, { path: "/dean/dashboard", as: "dean" }, "light");
+            await open(page, { path: "/", as: "dean" }, "light");
             for (const [path, text] of [
-                ["/dean/approvals", "Nothing waiting for you"],
-                ["/dean/signoff", "No sections to sign off"],
-                ["/dean/follow-ups", "No open follow-ups"],
-                ["/dean/announcements", "No announcements showing"],
+                ["/approvals?tab=college", "Nothing waiting for you"],
+                ["/signoff?tab=college", "No sections to sign off"],
+                ["/follow-ups?tab=dean", "No open follow-ups"],
+                ["/announcements?level=posted", "No announcements showing"],
                 ["/dean/chairperson-review", "Nothing to review"],
-                ["/dean/teaching-load", "When your college has courses running in a term"],
+                ["/teaching-load?tab=college", "When your college has courses running in a term"],
             ]) {
                 await page.goto(path);
                 await expect(page.locator("main").getByText(text).first(), path).toBeVisible();
@@ -4391,8 +4379,9 @@ test.describe("staff lists", () => {
             deanship(true);
             deanship(false);
             try {
-                await open(page, { path: "/dean/dashboard", as: "dean" }, "light");
-                await expect(page.getByText("You are not assigned to a college yet")).toBeVisible();
+                await open(page, { path: "/", as: "dean" }, "light");
+                // Said in Needs you (the tab a phone opens on) and again in the dean's section.
+                await expect(page.locator("[data-home-needs]").getByText("You are not assigned to a college yet")).toBeVisible();
                 await expectNoPageOverflow(page);
                 await expectTouchTargets(page, "main");
             } finally {

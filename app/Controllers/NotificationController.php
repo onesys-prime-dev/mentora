@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationService;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -21,13 +22,16 @@ class NotificationController extends BaseController
 
         // The same page for every role: the administrator's copy keeps their menu, but has the same
         // background and lit bell as everyone else's.
+        $rows = (new NotificationService())->listFor((int) $user->id);
+
         return view('pages/notifications/index', [
+            'roleChips'     => NotificationRoles::labelsFor($rows, $user),
             'title'         => 'Notifications',
             'fullHeight'    => ! $isAdmin,
             'flat'          => false,
             'page'          => 'notifications',
             'user'          => $user,
-            'noteRows'      => (new NotificationService())->listFor((int) $user->id),
+            'noteRows'      => $rows,
             'noteIsAdmin'   => $isAdmin,
         ]);
     }
@@ -47,8 +51,10 @@ class NotificationController extends BaseController
 
         $html = '';
 
+        $chips = NotificationRoles::labelsFor($page['rows'], auth()->user());
+
         foreach ($page['rows'] as $row) {
-            $html .= view('layouts/partials/notification-item', ['row' => $row], ['saveData' => false]);
+            $html .= view('layouts/partials/notification-item', ['row' => $row, 'roleChip' => $chips[(int) $row['id']] ?? null], ['saveData' => false]);
         }
 
         return $this->response->setJSON([

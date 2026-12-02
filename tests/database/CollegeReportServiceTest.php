@@ -95,7 +95,7 @@ final class CollegeReportServiceTest extends DatabaseTestCase
         $export = $this->service->csv('monitor', $this->report('monitor'));
         $rows   = $this->rows($export['csv']);
 
-        $this->assertSame(['Department', 'Department', 'Courses', 'Instructors', 'Students', 'Completion %', 'Average grade %', 'Graded %', 'Grading turnaround (hours)', 'At risk', 'Last activity'], $rows[0]);
+        $this->assertSame(['Department', 'Department', 'Courses', 'Instructors', 'Students', 'Completion %', 'Average grade %', 'Graded %', 'Grading turnaround (hours)', 'Overdue grading', 'At risk', 'Last activity'], $rows[0]);
         $this->assertSame(['College total', 'Department A', 'Department B'], [$rows[1][0], $rows[2][0], $rows[3][0]]);
         $this->assertSame('3', $rows[1][4], 'the college has 3 students');
         $this->assertSame(['1', '2'], [$rows[2][2], $rows[2][4]], 'Department A: 1 course, 2 students');

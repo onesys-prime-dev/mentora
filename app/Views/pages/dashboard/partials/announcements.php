@@ -3,7 +3,7 @@
  * "Did anything change since I last looked?" — so rows lead with the
  * headline and carry a posted-at timestamp, not a due date.
  */
-$userRole = esc(active_role() ?: ($user->getGroups()[0] ?? ''));
+$userRole = esc(\App\Services\Auth\ActingRole::forPage($user, service('request')) ?: ($user->getGroups()[0] ?? ''));
 
 $announcements = $data['announcements'] ?? [];
 ?>
@@ -11,8 +11,8 @@ $announcements = $data['announcements'] ?? [];
 <!-- announcements -->
 <div class="h-full min-h-0 flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip">
 
-    <div class="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
-        <span class="text-xl font-display">Announcements</span>
+    <div class="card-head shrink-0 flex items-center justify-between px-4 sm:px-6 py-3 bg-black/10">
+        <a class="card-head-link text-xl font-display" href="<?= site_url('announcements') ?>" data-card-title data-card-header>Announcements</a>
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto scroll-area px-4 sm:px-6 py-4">
@@ -76,7 +76,7 @@ $announcements = $data['announcements'] ?? [];
             </div>
 
             <?php if (count($announcements) > 5): ?>
-                <a href="<?= site_url($userRole . '/announcements') ?>" data-view-all class="lg:hidden mt-2 inline-flex items-center pointer-coarse:min-h-11 text-xs font-medium text-blue-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View all</a>
+                <a href="<?= site_url('announcements') ?>" data-view-all class="lg:hidden mt-2 inline-flex items-center pointer-coarse:min-h-11 text-xs font-medium text-blue-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">View all</a>
             <?php endif; ?>
 
         <?php endif; ?>

@@ -58,8 +58,9 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         $this->departmentB        = DeanFactory::department($this->college, 'B');
         $programA          = DeanFactory::program($this->departmentA, 'A');
         $programB          = DeanFactory::program($this->departmentB, 'B');
-        $this->term        = DeanFactory::term($this->institution, 'Second', '2027-01-10');
-        $earlier           = DeanFactory::term($this->institution, 'First', '2026-08-01');
+        // The running term has begun (a section of a term not started yet is neither quiet nor late, Phase 9 review).
+        $this->term        = DeanFactory::term($this->institution, 'Second', date('Y-m-d', strtotime('-1 month')));
+        $earlier           = DeanFactory::term($this->institution, 'First', date('Y-m-d', strtotime('-6 months')));
         $this->dean        = DeanFactory::dean($this->institution, $this->college);
         $this->chair       = DeanFactory::chair($this->departmentA, 'Ann');
         $this->teacher     = PeopleFactory::person('instructor', 'Tess', 'Teacher', null, $this->institution);
@@ -154,22 +155,15 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         return array_column($overview['attention'], null, 'key');
     }
 
-    public function testTheSnapshotCountsWhatIsRunningNow(): void
+    public function testTheOverviewNamesTheCollege(): void
     {
-        $snapshot = $this->service->overview($this->dean)['snapshot'];
-
-        $this->assertSame(2, $snapshot['departments']);
-        $this->assertSame(2, $snapshot['programs']);
-        $this->assertSame(3, $snapshot['courses'], 'IT099 is completed');
-        $this->assertSame(1, $snapshot['instructors']);
-        $this->assertSame(2, $snapshot['students'], 'the two on IT101');
         $this->assertSame(['id' => $this->college, 'name' => 'College H'], $this->service->overview($this->dean)['college']);
     }
 
     public function testOverridesWaitingForTheDeanAreCounted(): void
     {
         $this->assertSame(1, $this->attention()['overrides']['count']);
-        $this->assertStringEndsWith('dean/approvals', $this->attention()['overrides']['url']);
+        $this->assertStringEndsWith('/approvals?tab=college', $this->attention()['overrides']['url']);
     }
 
     public function testSectionsReadyAndHoldingUpSignOffAreCountedAndAgreeWithTheSignOffBoard(): void
@@ -302,7 +296,6 @@ final class DeanDashboardServiceTest extends DatabaseTestCase
         $overview = $this->service->overview($dean);
 
         $this->assertSame([], $overview['attention']);
-        $this->assertSame(['departments' => 0, 'programs' => 0, 'courses' => 0, 'instructors' => 0, 'students' => 0], $overview['snapshot']);
         $this->assertSame(['to_review' => 0, 'entries' => []], $overview['chairperson_activity']);
         $this->assertSame([], $overview['announcements']);
     }

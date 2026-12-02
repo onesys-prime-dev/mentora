@@ -8,10 +8,9 @@ use Tests\Support\GradeFactory;
 use Tests\Support\RouteTestCase;
 
 /**
- * Monitor Program's page end to end (R5 of the chairperson plan, branch
- * feat/monitor-program-page): the route renders for a chairperson, filters
- * reach the page, course comparison rows link into the chairperson's own
- * courses, and a course outside the program never appears.
+ * The chairperson's Program tab of the one Monitor page (D29; R5 of the chairperson plan): it renders for a
+ * chairperson, filters reach the page, the section comparison links into the chairperson's own courses, and a
+ * course outside the program never appears. The old address still refuses an instructor.
  *
  * @internal
  */
@@ -52,10 +51,21 @@ final class MonitorProgramPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
-        $result->assertSee('Monitor Program');
+        $result->assertSee('Monitor');
+        $this->assertStringContainsString('data-scope="program"', $result->getBody());
+    }
+
+    public function testTheTableHasASortableOverdueGradingColumn(): void
+    {
+        $this->loggedInAs($this->chair);
+
+        $body = $this->get('monitor?tab=program&sort=overdue_grading&dir=desc')->getBody();
+
+        $this->assertMatchesRegularExpression('#<th[^>]*>.*?Overdue grading#s', $body);
+        $this->assertStringContainsString('sort=overdue_grading', $body, 'the header sorts by it');
     }
 
     public function testAnInstructorIsDenied(): void
@@ -77,7 +87,7 @@ final class MonitorProgramPageTest extends RouteTestCase
             ->where('co.id', $this->mine)
             ->get()->getRowArray()['course_code'];
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
         $result->assertSee($mineCode);
@@ -94,7 +104,7 @@ final class MonitorProgramPageTest extends RouteTestCase
             ->where('co.id', $this->elsewhere)
             ->get()->getRowArray()['course_code'];
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
         $result->assertDontSee($elsewhereCode);
@@ -104,7 +114,7 @@ final class MonitorProgramPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/monitor-program?term=999999');
+        $result = $this->get('monitor?tab=program&term=999999');
 
         $result->assertStatus(200);
     }
@@ -113,7 +123,7 @@ final class MonitorProgramPageTest extends RouteTestCase
     {
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/monitor-program?sort=not_a_real_column');
+        $result = $this->get('monitor?tab=program&sort=not_a_real_column');
 
         $result->assertStatus(200);
     }
@@ -122,10 +132,11 @@ final class MonitorProgramPageTest extends RouteTestCase
     {
         $this->loggedInAs(CourseFactory::user('chairperson'));
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
-        $result->assertSee('Nothing to monitor yet');
+        // No department chaired: the page says who can fix it (it used to show an empty program).
+        $result->assertSee('You do not chair a department yet');
     }
 
     public function testAnAtRiskStudentShowsWithTheirCourseLabel(): void
@@ -140,7 +151,7 @@ final class MonitorProgramPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
         $result->assertSee('Ada Lovelace');
@@ -168,7 +179,7 @@ final class MonitorProgramPageTest extends RouteTestCase
             };
             $this->loggedInAs($this->chair);
             \CodeIgniter\Events\Events::on('DBQuery', $l);
-            $body = $this->get('chairperson/monitor-program')->response()->getBody();
+            $body = $this->get('monitor?tab=program')->response()->getBody();
             \CodeIgniter\Events\Events::removeListener('DBQuery', $l);
 
             return [$n, $body];
@@ -211,7 +222,7 @@ final class MonitorProgramPageTest extends RouteTestCase
 
         $this->loggedInAs($this->chair);
 
-        $result = $this->get('chairperson/monitor-program');
+        $result = $this->get('monitor?tab=program');
 
         $result->assertStatus(200);
         $result->assertSee('88');

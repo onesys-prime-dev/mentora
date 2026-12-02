@@ -41,9 +41,9 @@ final class InstitutionReauthTest extends RouteTestCase
         $this->withSession();
 
         $this->withRoutes([
-            ['get', 'institution/guarded', '\App\Controllers\Institution\HomeController::index', ['filter' => ['role:institutional_admin', 'reauth']]],
-            ['post', 'institution/guarded', '\App\Controllers\Institution\HomeController::index', ['filter' => ['role:institutional_admin', 'reauth']]],
-            ['get', 'institution/open', '\App\Controllers\Institution\HomeController::index', ['filter' => 'role:institutional_admin']],
+            ['get', 'institution/guarded', '\App\Controllers\Dashboard\DashboardController::index', ['filter' => ['role:institutional_admin', 'reauth']]],
+            ['post', 'institution/guarded', '\App\Controllers\Dashboard\DashboardController::index', ['filter' => ['role:institutional_admin', 'reauth']]],
+            ['get', 'institution/open', '\App\Controllers\Dashboard\DashboardController::index', ['filter' => 'role:institutional_admin']],
             ['get', 'reauth', '\App\Controllers\ReauthController::show', ['filter' => 'role:institutional_admin']],
             ['post', 'reauth', '\App\Controllers\ReauthController::confirm', ['filter' => 'role:institutional_admin']],
             ['get', 'login', '\CodeIgniter\Shield\Controllers\LoginController::loginView'],
@@ -139,7 +139,7 @@ final class InstitutionReauthTest extends RouteTestCase
 
     public function testWithNothingPendingTheRightPasswordGoesToTheInstitutionHome(): void
     {
-        $this->assertStringEndsWith('institution/dashboard', $this->location('POST', 'reauth', ['password' => self::PASSWORD]));
+        $this->assertSame(site_url('/'), $this->location('POST', 'reauth', ['password' => self::PASSWORD]));
     }
 
     public function testAPlantedReturnAddressCannotLeaveTheAdministrativeAreas(): void
@@ -150,7 +150,7 @@ final class InstitutionReauthTest extends RouteTestCase
 
             $location = $this->location('POST', 'reauth', ['password' => self::PASSWORD]);
 
-            $this->assertStringEndsWith('institution/dashboard', $location, $planted);
+            $this->assertSame(site_url('/'), $location, $planted);
             $this->assertStringNotContainsString('evil.example', $location);
         }
     }

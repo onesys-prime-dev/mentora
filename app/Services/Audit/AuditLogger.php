@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 use App\Models\Audit\AuditLogModel;
-use App\Services\Auth\ActiveRoleService;
+use App\Services\Auth\ActingRole;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\Shield\Entities\User;
 
@@ -99,16 +99,19 @@ class AuditLogger
     }
 
     /**
-     * The role they were acting as when this happened — not just any group
-     * they hold, since a multi-role user's audit trail must say which hat
-     * they had on. Callers that already know better (e.g. a system action
-     * with no real actor) pass `acting_role` instead.
+     * The role they were acting as when this happened: the one the place picks
+     * (course, URL area), not just any group they hold. Null outside a web
+     * request (spark, jobs). Callers that already know better (e.g. a system
+     * action with no real actor) pass `acting_role` instead. Reads only.
      */
     private function roleOf(User $user): ?string
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        if (! service('request') instanceof IncomingRequest) {
+            return null;
+        }
 
-        return $role !== '' ? $role : null;
+        // Roles outside the ranked ones (system admin, registrar) have no area: their own group.
+        return ActingRole::current($user) ?? ($user->getGroups()[0] ?? null);
     }
 
     private function institutionOf(User $user): ?int

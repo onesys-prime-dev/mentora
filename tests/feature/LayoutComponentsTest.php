@@ -15,6 +15,9 @@ final class LayoutComponentsTest extends CIUnitTestCase
     {
         parent::setUp();
 
+        // The shared renderer keeps data saved by earlier tests' pages (e.g. 'active'); start from none, as a request does.
+        \CodeIgniter\Config\Services::resetSingle('renderer');
+
         helper(['form', 'url', 'icon']);
     }
 
@@ -41,13 +44,24 @@ final class LayoutComponentsTest extends CIUnitTestCase
         $this->assertSame(1, $plain->query('//span[contains(@class,"text-2xl")]')->length);
     }
 
+    public function testMetricCardDropsTheWordOfANumberAndWordValueASize(): void
+    {
+        $word = $this->xpath('metric-card', ['label' => 'To grade', 'value' => '5 submissions', 'icon' => 'user']);
+        $this->assertSame('submissions', trim($word->query('//span[contains(@class,"text-base")]')->item(0)->textContent));
+        $this->assertStringContainsString('5 submissions', preg_replace('/\s+/', ' ', $word->query('//span[contains(@class,"text-2xl")]')->item(0)->textContent));
+
+        foreach (['70%', 'A-', 'No grade'] as $value) {
+            $this->assertSame(0, $this->xpath('metric-card', ['label' => 'X', 'value' => $value, 'icon' => 'user'])->query('//span[contains(@class,"text-base")]')->length, $value);
+        }
+    }
+
     public function testMetricCardIconHidesOnlyOnTinyCards(): void
     {
         $prominent = $this->xpath('metric-card', ['label' => 'Grade', 'value' => '90', 'icon' => 'user', 'size' => 'prominent']);
         $plain = $this->xpath('metric-card', ['label' => 'Grade', 'value' => '90', 'icon' => 'user']);
 
-        $this->assertSame(1, $prominent->query('//span[contains(concat(" ",@class," ")," @max-[10rem]:hidden ")]')->length);
-        $this->assertSame(1, $plain->query('//*[local-name()="svg"][contains(concat(" ",@class," ")," @max-[10rem]:hidden ")]')->length);
+        $this->assertSame(1, $prominent->query('//span[contains(concat(" ",@class," ")," @max-[12rem]:hidden ")]')->length);
+        $this->assertSame(1, $plain->query('//*[local-name()="svg"][contains(concat(" ",@class," ")," @max-[12rem]:hidden ")]')->length);
         $this->assertSame(0, $prominent->query('//*[contains(@class,"@max-[14rem]")]')->length);
     }
 

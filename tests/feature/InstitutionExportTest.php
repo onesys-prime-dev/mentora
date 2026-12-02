@@ -108,7 +108,9 @@ final class InstitutionExportTest extends RouteTestCase
     {
         $response = $this->step('GET', '/')->response();
 
-        $this->assertStringContainsString('institution/dashboard', $response->getHeaderLine('Location'));
+        // The one home (D22), with the Institution section.
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('data-home-section="institutional_admin"', (string) $response->getBody());
     }
 
     public function testTheAdministratorOfAReadOnlyInstitutionCanCreateAndDownloadAnExport(): void

@@ -77,6 +77,15 @@ describe("app menu", () => {
         expect(panel().classList.contains("hidden")).toBe(true);
         expect(button().getAttribute("aria-expanded")).toBe("false");
     });
+
+    it("gives the focus back to the Apps button when Escape closes it from inside", () => {
+        button().click();
+        document.getElementById("inside").focus();
+
+        key("Escape");
+
+        expect(document.activeElement).toBe(button());
+    });
 });
 
 describe("profile menu", () => {

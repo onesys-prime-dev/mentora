@@ -84,11 +84,9 @@ final class CourseRoleChecksTest extends DatabaseTestCase
     public function testTheirCourseCardsFollowTheRoleTheyAreActingAs(): void
     {
         auth()->login($this->teacher);
-        session()->set('active_role', 'instructor');
-        $this->assertSame([$this->taught], array_map('intval', array_column((new CourseService())->getCourseOfferings($this->teacher), 'offering_id')));
+        $this->assertSame([$this->taught], array_map('intval', array_column((new CourseService())->getCourseOfferings($this->teacher, false, 'instructor'), 'offering_id')));
 
-        session()->set('active_role', 'student');
-        $this->assertSame([$this->studied], array_map('intval', array_column((new CourseService())->getCourseOfferings($this->teacher), 'offering_id')));
+        $this->assertSame([$this->studied], array_map('intval', array_column((new CourseService())->getCourseOfferings($this->teacher, false, 'student'), 'offering_id')));
     }
 
     public function testADeanActingAsDeanIsNotAStudentOfACourseTheyLookAt(): void
@@ -98,10 +96,9 @@ final class CourseRoleChecksTest extends DatabaseTestCase
         $dean = DeanFactory::dean($home['institution'], $home['college']);
         db_connect()->table('auth_groups_users')->insert(['user_id' => $dean->id, 'group' => 'student', 'created_at' => date('Y-m-d H:i:s')]);
         $dean = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($dean->id);
-        session()->set('active_role', 'dean');
         service('courseContext')->clear();
 
-        $this->assertTrue(CourseViewer::isReadOnlyViewer($dean));
+        $this->assertTrue(CourseViewer::isReadOnlyViewer($dean, 'dean'));
         $this->assertFalse(CourseViewer::isStudentHere($dean));
     }
 

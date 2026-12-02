@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Auth\ActiveRoleService;
 use App\Services\Notifications\NotificationService;
 use CodeIgniter\Shield\Entities\User;
 
@@ -31,9 +30,9 @@ class FollowUpService
     }
 
     /** The role this person acts as when it is one that may send requests, else null. */
-    public function senderRole(User $user): ?string
+    public function senderRole(User $user, ?string $asRole = null): ?string
     {
-        $role = (new ActiveRoleService())->resolve($user);
+        $role = $asRole ?? \App\Services\Auth\ActingRole::current($user);
 
         return in_array($role, [FollowUpRules::DEAN, FollowUpRules::CHAIRPERSON], true) ? $role : null;
     }
@@ -44,9 +43,9 @@ class FollowUpService
      *
      * @return list<array{id: int, name: string, role: string}>
      */
-    public function recipientsFor(User $sender, int $offeringId): array
+    public function recipientsFor(User $sender, int $offeringId, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return [];
@@ -100,9 +99,9 @@ class FollowUpService
      *
      * @return list<array{id: int, label: string}>
      */
-    public function offeringsFor(User $sender): array
+    public function offeringsFor(User $sender, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return [];
@@ -137,9 +136,9 @@ class FollowUpService
      *
      * @return array{success: bool, message: string, id?: int}
      */
-    public function send(User $sender, array $input): array
+    public function send(User $sender, array $input, ?string $asRole = null): array
     {
-        $role = $this->senderRole($sender);
+        $role = $this->senderRole($sender, $asRole);
 
         if ($role === null) {
             return $this->refused('Only a dean or a chairperson can send a follow-up.');
@@ -149,7 +148,7 @@ class FollowUpService
         $recipientId = (int) ($input['recipient_id'] ?? 0);
         $recipient   = null;
 
-        foreach ($this->recipientsFor($sender, $offeringId) as $candidate) {
+        foreach ($this->recipientsFor($sender, $offeringId, $role) as $candidate) {
             if ($candidate['id'] === $recipientId) {
                 $recipient = $candidate;
             }
@@ -198,11 +197,11 @@ class FollowUpService
      *
      * @return array{success: bool, message: string, id?: int}
      */
-    public function passDown(User $chair, int $followUpId, int $instructorId, string $note = ''): array
+    public function passDown(User $chair, int $followUpId, int $instructorId, string $note = '', ?string $asRole = null): array
     {
         $parent = $this->find($followUpId);
 
-        if ($this->senderRole($chair) !== FollowUpRules::CHAIRPERSON || $parent === null
+        if ($this->senderRole($chair, $asRole) !== FollowUpRules::CHAIRPERSON || $parent === null
             || (int) $parent['recipient_id'] !== (int) $chair->id || $parent['sender_role'] !== FollowUpRules::DEAN) {
             return $this->refused('That request is not one you can pass on.');
         }
@@ -213,7 +212,7 @@ class FollowUpService
 
         $instructor = null;
 
-        foreach ($this->recipientsFor($chair, (int) $parent['offering_id']) as $candidate) {
+        foreach ($this->recipientsFor($chair, (int) $parent['offering_id'], FollowUpRules::CHAIRPERSON) as $candidate) {
             if ($candidate['id'] === $instructorId && $candidate['role'] === FollowUpRules::INSTRUCTOR) {
                 $instructor = $candidate;
             }
@@ -305,22 +304,27 @@ class FollowUpService
      *
      * @param 'received'|'sent' $box
      * @param 'open'|'overdue'|'done' $tab
+     * @param string|null $asRole only the requests sent or received as this role (one tab of the Follow-ups page); null = all
      *
      * @return array{rows: list<array<string, mixed>>, counts: array{open: int, overdue: int, done: int}}
      */
-    public function listFor(User $user, string $box, string $tab = 'open', ?string $today = null): array
+    public function listFor(User $user, string $box, string $tab = 'open', ?string $today = null, ?string $asRole = null): array
     {
         $today ??= date('Y-m-d');
         $db     = db_connect();
-        $column = $box === 'sent' ? 'f.sender_id' : 'f.recipient_id';
+        $side   = $box === 'sent' ? 'sender' : 'recipient';
 
-        $rows = $db->table('follow_ups f')
+        $builder = $db->table('follow_ups f')
             ->select(['f.*', 'c.course_code', 'c.course_title', 'co.section_code'])
             ->join('course_offerings co', 'co.id = f.offering_id')
             ->join('courses c', 'c.id = co.course_id')
-            ->where($column, (int) $user->id)
-            ->orderBy('f.id', 'DESC')->limit(200)
-            ->get()->getResultArray();
+            ->where("f.{$side}_id", (int) $user->id);
+
+        if ($asRole !== null) {
+            $builder->where("f.{$side}_role", $asRole);
+        }
+
+        $rows = $builder->orderBy('f.id', 'DESC')->limit(200)->get()->getResultArray();
 
         $ids        = array_map('intval', array_column($rows, 'id'));
         $replyRows  = $ids === [] ? [] : $db->table('follow_up_replies')->whereIn('follow_up_id', $ids)->orderBy('id', 'ASC')->get()->getResultArray();
@@ -384,6 +388,28 @@ class FollowUpService
         $sent     = $this->listFor($user, 'sent', 'open', $today)['counts'];
 
         return ['received' => $received['open'], 'sent_open' => $sent['open'], 'sent_overdue' => $sent['overdue']];
+    }
+
+    /**
+     * How many open requests a person has as each role, sent and received together (one query per side), for
+     * the Follow-ups page's tab counts.
+     *
+     * @return array<string, int> role => open count
+     */
+    public function openByRole(User $user): array
+    {
+        $counts = [];
+
+        foreach (['sender', 'recipient'] as $side) {
+            $rows = db_connect()->table('follow_ups')->select("{$side}_role AS role, COUNT(*) AS n", false)
+                ->where(["{$side}_id" => (int) $user->id, 'status' => 'open'])->groupBy("{$side}_role")->get()->getResultArray();
+
+            foreach ($rows as $row) {
+                $counts[$row['role']] = ($counts[$row['role']] ?? 0) + (int) $row['n'];
+            }
+        }
+
+        return $counts;
     }
 
     /** @return array<string, mixed>|null */
@@ -494,7 +520,7 @@ class FollowUpService
 
     private function linkFor(string $role): string
     {
-        return site_url($role . '/follow-ups');
+        return \App\Services\Navigation\PageBlocks::urlFor('followups', $role) ?? site_url('follow-ups');
     }
 
     /** @return array<string, mixed>|null */

@@ -1,0 +1,76 @@
+<style>
+  .wp{background:url('/files/light.png') center/cover;padding:12px;border-radius:14px;font-family:Poppins,system-ui,sans-serif;color:#1A1C1E}
+  .panel{background:#fff;border-radius:20px;padding:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:9.5px}
+  .h1{font-size:15px;color:#0040A6;font-weight:600}
+  .desc{color:#646464;font-size:9px;margin:2px 0 6px}
+  .g{background:rgba(255,255,255,.2);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 25px -5px rgba(0,0,0,.1);border-radius:16px;overflow:hidden;font-size:9px}
+  .gh{background:rgba(0,0,0,.1);padding:5px 10px;font-family:Parkinsans,Poppins,sans-serif;font-size:11px;display:flex;justify-content:space-between}
+  .gh a{font-family:Poppins;font-size:8px;color:#1e40af}
+  .gb{padding:6px 10px}
+  .grid{display:grid;gap:6px}
+  .av{width:30px;height:30px;border-radius:50%;background:#946200;margin:0 auto 3px}
+  .cc{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .c{display:flex;flex-direction:column;overflow:hidden;border-radius:10px;border:1px solid #E5E7EB;background:#fff}
+  .c img{height:30px;width:100%;object-fit:cover}
+  .cb{padding:5px 6px;display:flex;flex-direction:column;gap:3px}
+  .code{font-size:7px;font-weight:600;text-transform:uppercase;color:#646464}
+  .tt{font-size:9px;font-weight:700;line-height:1.2}
+  .xs{font-size:7.5px;color:#646464}
+  .pg{border-top:1px solid #F3F4F6;padding-top:4px;display:flex;justify-content:space-between;font-size:7.5px;color:#646464}
+  .pg b{color:#1A1C1E}
+  .tag{border-radius:99px;padding:0 5px;font-size:7px;font-weight:600}
+  .ok{background:#E8F3EC;color:#2B7549}.warn{background:#FBE9E9;color:#C33939}
+  .ul{display:flex;gap:14px;border-bottom:1px solid #E3E6EE;margin-bottom:6px}
+  .ul span{padding:3px 0;color:#646464;font-weight:500}
+  .ul .on{color:#0040A6;border-bottom:2px solid #0040A6;font-weight:600}
+  .r{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #F3F4F6}
+  .strip{display:flex;gap:8px;align-items:center;border:1px solid #E5E7EB;border-radius:12px;padding:6px;margin-bottom:6px}
+</style>
+
+<h2>A child's page (the "Ana" tile)</h2>
+<p class="subtitle">D23 gives each linked child their own tile, so the page needs no child switcher. Today the parent dashboard is loose white sections on the wallpaper, titled "Parent", with its own course card. Same content in each option: Ana's attention items, courses with her standing, deadlines. Parents see standing (grade, band) rather than "class progress".</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-student-mirror" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-family:Parkinsans,Poppins,sans-serif;font-size:14px">Ana · 1st term 2026-27</span><span class="desc">View calendar</span></div>
+      <div class="grid" style="grid-template-columns:1fr 2.4fr 1.4fr">
+        <div class="g"><div class="gb" style="text-align:center"><div class="av"></div><b>Ana Reyes</b><div class="xs">BSIT · 2nd year</div><div style="margin-top:4px"><b style="font-family:Parkinsans;font-size:14px">88%</b><div class="xs">Average</div></div></div></div>
+        <div class="g"><div class="gh">Courses<a>See all</a></div><div class="gb"><div class="cc">
+          <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">SCI 101 · A</span><span class="tt">General Science</span><span class="xs">Instr. M. Uy</span><div class="pg"><span>So far</span><b>72% <span class="tag warn">Needs help</span></b></div></div></div>
+          <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 101 · B</span><span class="tt">Intro to Computing</span><span class="xs">Instr. J. Cruz</span><div class="pg"><span>So far</span><b>93% <span class="tag ok">On track</span></b></div></div></div>
+          <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">ENG 102 · A</span><span class="tt">Purposive Writing</span><span class="xs">Instr. R. Diaz</span><div class="pg"><span>So far</span><b>90%</b></div></div></div>
+        </div></div></div>
+        <div class="grid"><div class="g"><div class="gh">Needs attention</div><div class="gb">Missed Science quiz<br><span class="xs">Yesterday</span></div></div>
+          <div class="g"><div class="gh">Deadlines</div><div class="gb">Essay · Fri<br>Lab report · Mon</div></div></div>
+      </div>
+    </div></div>
+    <div class="card-body"><h3>A. A glass dashboard for the child</h3><p>Built like the student dashboard Ana sees (D21/D22 grid): her card with average, courses with today's course card and her standing, attention and deadlines. Parents and students see the same shapes; very consistent. Fits one screen; long course lists scroll inside their card.</p></div>
+  </div>
+
+  <div class="card" data-choice="b-page-tabs" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div style="display:flex;gap:8px;align-items:center"><div class="av" style="margin:0"></div><div><div class="h1">Ana Reyes</div><div class="desc" style="margin:0">BSIT · 2nd year · average 88%</div></div></div>
+      <div class="ul" style="margin-top:6px"><span class="on">Overview</span><span>Courses</span><span>Grades</span><span>Calendar</span></div>
+      <div class="r"><span>Missed Science quiz</span><span class="tag warn">Heads-up</span></div>
+      <div class="r"><span>Essay due Fri</span><span class="xs">ENG 102</span></div>
+      <div class="r"><span>Lab report due Mon</span><span class="xs">IT 101</span></div>
+    </div></div></div>
+    <div class="card-body"><h3>B. A child page with tabs</h3><p>White panel with Ana's name in the head and underline tabs (D26): Overview, Courses, Grades, Calendar. Everything about one child in one place; Grades and Calendar tiles stop needing a parent block. More clicks to see courses; less like a dashboard.</p></div>
+  </div>
+
+  <div class="card" data-choice="c-summary" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="wp"><div class="panel">
+      <div class="h1">Ana Reyes</div><div class="desc">Your child's courses and deadlines this term.</div>
+      <div class="strip"><div class="av" style="margin:0"></div><div><b>Average 88%</b><div class="xs">6 courses · 1 needs help · 2 deadlines this week</div></div></div>
+      <div class="r" style="color:#C33939"><span>Missed Science quiz · yesterday</span><span>Open</span></div>
+      <div class="cc" style="margin-top:6px">
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">SCI 101 · A</span><span class="tt">General Science</span><div class="pg"><span>So far</span><b>72% <span class="tag warn">Needs help</span></b></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">IT 101 · B</span><span class="tt">Intro to Computing</span><div class="pg"><span>So far</span><b>93%</b></div></div></div>
+        <div class="c"><img src="/files/cover1.jpg" alt=""><div class="cb"><span class="code">ENG 102 · A</span><span class="tt">Purposive Writing</span><div class="pg"><span>So far</span><b>90%</b></div></div></div>
+      </div>
+      <div class="desc" style="margin-top:6px">Deadlines · Essay Fri · Lab report Mon</div>
+    </div></div></div>
+    <div class="card-body"><h3>C. One calm scroll in a white panel</h3><p>Today's content, cleaned up: summary strip, attention, the shared course card with standing, deadlines, past terms at the bottom. Closest to the current parent page, so least relearning; reads well on phones. Less of a dashboard feel.</p></div>
+  </div>
+</div>

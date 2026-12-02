@@ -4,7 +4,8 @@
  * comparison, the teaching load and where sign-off stands. Plain tables, so it prints cleanly; the bar at
  * the top is for the screen only. Data: CollegeReportService::build() as $report.
  *
- * @var array<string, mixed> $report
+ * @var ?array<string, mixed> $report    null when it could not be built
+ * @var bool                  $loadError the report could not be built: the page says so, with a way to try again
  */
 use App\Services\Courses\Grades\GradeSignoffService;
 
@@ -22,11 +23,15 @@ $day = static fn (?string $at): string => $at === null || $at === '' ? '—' : d
 
 $units = static fn ($v): string => rtrim(rtrim(number_format((float) $v, 1, '.', ''), '0'), '.');
 
-$monitor  = $report['monitor'];
-$totals   = $monitor['totals'];
-$load     = $report['teaching_load'];
-$signoff  = $report['signoff'];
-$byProgram = $monitor['compare'] === 'program';
+$loadError = $loadError ?? false;
+
+if (! $loadError) {
+    $monitor   = $report['monitor'];
+    $totals    = $monitor['totals'];
+    $load      = $report['teaching_load'];
+    $signoff   = $report['signoff'];
+    $byProgram = $monitor['compare'] === 'program';
+}
 
 $query = http_build_query((array) service('request')->getGet());
 ?>
@@ -35,20 +40,41 @@ $query = http_build_query((array) service('request')->getGet());
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= esc($report['college']) ?> college report</title>
+    <title><?= $loadError ? 'College report' : esc($report['college']) . ' college report' ?></title>
     <?= view('pages/courses/features/grades/reports/_style', [], ['saveData' => false]) ?>
     <style>
         section { break-inside: avoid-page; }
         tr { break-inside: avoid; }
         .back { margin-left: 10px; color: #0040A6; font-size: 12px; }
+        /* On screen: a readable column with margins. A phone scrolls a wide table inside itself, never the page. */
+        @media screen {
+            .report { max-width: 1000px; margin: 0 auto; padding: 16px; }
+        }
+        @media screen and (max-width: 640px) {
+            .report table:not(:has(.stat)) { display: block; overflow-x: auto; }
+        }
     </style>
 </head>
 <body>
 
 <div class="printbar">
+    <?php if (! $loadError): // nothing worth printing when the report could not be built ?>
     <button type="button" onclick="window.print()">Print or save as PDF</button>
-    <a class="back" href="<?= esc(site_url('dean/monitor-college') . ($query === '' ? '' : '?' . $query), 'attr') ?>">Back to Monitor College</a>
+    <?php endif; ?>
+    <a class="back" href="<?= esc(site_url('monitor') . '?tab=college' . ($query === '' ? '' : '&' . $query), 'attr') ?>">Back to Monitor</a>
 </div>
+
+<main class="report">
+
+<?php if ($loadError): ?>
+
+<h1>College report</h1>
+<p class="note" role="alert">
+    We could not build the report. Something went wrong on our side.
+    <a href="<?= esc(site_url('dean/reports/print') . ($query === '' ? '' : '?' . $query), 'attr') ?>">Try again</a>
+</p>
+
+<?php else: ?>
 
 <h1><?= esc($report['college']) ?>: college report</h1>
 <p class="muted small">
@@ -80,6 +106,7 @@ $query = http_build_query((array) service('request')->getGet());
                     <th class="num">Avg. grade</th>
                     <th class="num">Graded</th>
                     <th class="num">Turnaround</th>
+                    <th class="num">Overdue grading</th>
                     <th class="num">At risk</th>
                     <th>Last activity</th>
                 </tr>
@@ -93,6 +120,7 @@ $query = http_build_query((array) service('request')->getGet());
                         <td class="num"><?= esc($pct($g['average_grade'])) ?></td>
                         <td class="num"><?= esc($pct($g['grading_progress'])) ?></td>
                         <td class="num"><?= esc($hours($g['turnaround'])) ?></td>
+                        <td class="num"><?= esc((string) ($g['overdue_grading'] ?? 0)) ?></td>
                         <td class="num"><?= esc((string) $g['at_risk']) ?></td>
                         <td><?= esc($day($g['last_activity'])) ?></td>
                     </tr>
@@ -175,6 +203,10 @@ $query = http_build_query((array) service('request')->getGet());
         <?php endforeach; ?>
     <?php endif; ?>
 </section>
+
+<?php endif; ?>
+
+</main>
 
 </body>
 </html>

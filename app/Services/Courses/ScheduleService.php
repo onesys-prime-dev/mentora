@@ -50,9 +50,9 @@ class ScheduleService
     }
 
     /** Everything the view needs — the controller renders it, same split as CalendarController. */
-    public function forUser(User $user): array
+    public function forUser(User $user, ?string $asRole = null): array
     {
-        $active = (new \App\Services\Auth\ActiveRoleService())->resolve($user);
+        $active = $asRole ?? \App\Services\Auth\ActingRole::current($user);
 
         $role = match (true) {
             in_array($active, ['instructor', 'chairperson'], true) => $active,
@@ -62,17 +62,44 @@ class ScheduleService
             default                       => 'student',
         };
 
-        $courses = $this->courseService->getCourseOfferings($user);
+        return $this->forRoles($user, [$role]);
+    }
+
+    /**
+     * One timetable for several roles (D28): each role's classes read as that role, tagged with it (`source`) for
+     * the role chips. A class two roles reach (a chairperson who teaches in their program) shows once, as the
+     * first role listed.
+     *
+     * @param list<string> $roles in display order
+     */
+    public function forRoles(User $user, array $roles): array
+    {
+        $classes       = [];
+        $seen          = [];
+        $hasAnyCourses = false;
+
+        foreach ($roles as $role) {
+            $courses       = $this->courseService->getCourseOfferings($user, false, $role);
+            $hasAnyCourses = $hasAnyCourses || $courses !== [];
+
+            foreach ($this->collectClasses($role, $courses) as $class) {
+                $key = $class['offering_id'] . '|' . $class['day'] . '|' . $class['start_minutes'];
+
+                if (! isset($seen[$key])) {
+                    $seen[$key] = true;
+                    $classes[]  = $class + ['source' => $role];
+                }
+            }
+        }
 
         $today = strtolower(date('D')); // 'Mon' -> 'mon', matches day_of_week exactly
-
-        $classes = $this->collectClasses($role, $courses);
 
         $grid = $this->buildGrid($classes);
 
         return [
             'user'      => $user,
-            'role'      => $role,
+            'role'      => $roles[0] ?? 'student',
+            'roles'     => $roles,
             'today'     => $today,
             'todayLabel' => self::DAY_LABELS[$today] . ', ' . date('F j'),
             'days'      => self::DAYS,
@@ -82,7 +109,7 @@ class ScheduleService
             'weekLabel' => $this->weekLabel(),
             'sessionCount' => count($classes),
             'classHours'   => $this->classHours($classes),
-            'hasAnyCourses' => $courses !== [],
+            'hasAnyCourses' => $hasAnyCourses,
             'hasAnyClasses' => $classes !== [],
         ];
     }

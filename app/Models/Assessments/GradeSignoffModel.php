@@ -16,7 +16,7 @@ class GradeSignoffModel extends Model
     protected $returnType = 'array';
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
-    protected $allowedFields = ['offering_id', 'signed_by', 'signed_at', 'reopened_by', 'reopened_at', 'reopen_reason', 'open_marker'];
+    protected $allowedFields = ['offering_id', 'signed_by', 'signed_at', 'signed_self', 'reopened_by', 'reopened_at', 'reopen_reason', 'open_marker'];
 
     /** The offering's current sign-off, if any. */
     public function currentFor(int $offeringId): ?array

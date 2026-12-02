@@ -10,17 +10,17 @@ $entries = $data['entries'] ?? [];
 ?>
 
 <!-- chairperson activity (dean) -->
-<div class="flex flex-col bg-white rounded-3xl shadow-sm overflow-clip h-full max-lg:max-h-96" data-widget="chairperson-activity">
+<div class="flex flex-col bg-white/20 backdrop-blur-xl border border-white/30 shadow-xl rounded-3xl overflow-clip h-full max-lg:max-h-96" data-widget="chairperson-activity">
 
-    <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#F1F3F8]">
+    <div class="card-head flex items-center justify-between gap-3 px-5 py-4 bg-black/10">
         <div class="flex items-center gap-2.5">
             <?= icon('tasks', 'w-[17px] h-[17px] text-[#0040A6]') ?>
-            <h2 class="text-[15px] font-bold text-[#0A0F1E]">Chairperson activity</h2>
+            <h2 class="text-[15px] font-bold text-[#0A0F1E]" data-card-title><a class="card-head-link" href="<?= esc(site_url('dean/chairperson-review'), 'attr') ?>" data-card-header>Chairperson activity</a></h2>
         </div>
 
-        <a href="<?= esc(site_url('dean/chairperson-review'), 'attr') ?>" class="inline-flex items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
-            <?= (int) $data['to_review'] > 0 ? (int) $data['to_review'] . ' to review' : 'Review' ?>
-        </a>
+        <span class="inline-flex items-center gap-1 text-xs font-semibold text-brand">
+            <?= (int) $data['to_review'] > 0 ? (int) $data['to_review'] . ' to review' : 'Review' ?> <span aria-hidden="true">›</span>
+        </span>
     </div>
 
     <?php if ($entries === []): ?>
@@ -36,7 +36,7 @@ $entries = $data['entries'] ?? [];
             <?php foreach ($entries as $entry): ?>
                 <?php $href = $entry['slug'] !== null ? site_url('dean/courses/' . (int) $entry['offering_id'] . '/' . $entry['slug']) : site_url('dean/chairperson-review'); ?>
 
-                <a href="<?= esc($href, 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-[#F6F7FA] last:border-b-0 transition-colors hover:bg-[#F8FAFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-activity-entry>
+                <a href="<?= esc($href, 'attr') ?>" class="flex flex-col gap-0.5 px-5 py-3.5 border-b border-black/5 last:border-b-0 transition-colors hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/50" data-activity-entry>
                     <span class="text-[13px] font-semibold text-[#1A1C1E] truncate"><?= esc($entry['description']) ?><?= $entry['course_code'] !== null ? ' · ' . esc(trim($entry['course_code'] . ' ' . $entry['section_code'])) : '' ?></span>
                     <span class="text-xs text-[#6B7488]"><?= esc((string) ($entry['actor'] ?? '')) ?> · <?= esc(date('M j, g:i a', strtotime((string) $entry['created_at']))) ?><?= $entry['reviewed_at'] !== null ? ' · reviewed' : '' ?></span>
                 </a>

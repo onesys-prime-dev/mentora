@@ -22,7 +22,7 @@
  */
 $fullHeight = $fullHeight ?? false;
 
-$hasMenu     = active_role() === 'institutional_admin';
+$hasMenu     = \App\Services\Auth\ActingRole::forPage(auth()->user(), service('request')) === 'institutional_admin';
 
 // The header's ☰ button opens the menu's phone and tablet dialog (partials/institution-menu).
 $this->setVar('navMenuId', $hasMenu ? 'nav-menu' : null);

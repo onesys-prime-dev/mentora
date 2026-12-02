@@ -121,8 +121,8 @@ institutional administrator role.
 | Refused | Because the person | Words |
 |---|---|---|
 | enrolling in a course | has an instructor assignment on any of its sections, any term | "teaches or has taught this course" |
-| | has (or had) a chairperson assignment on its department | "chairs or has chaired the department of this course" |
-| | is (or was) the dean of its college | "is or was the dean of this course's college" |
+| | chairs its department now (an active assignment; a former chair may enrol) | "chairs this section's department" (RoleConflicts, D18) |
+| | is the dean of its college now (a former dean may enrol) | "is the dean of this section's college" (RoleConflicts, D18) |
 | | is an administrator of its institution | "is an administrator of this institution" |
 | teaching a section | is enrolled (or completed) in the same course this term | "is enrolled in this course this term" |
 | chairing a department | is enrolled in one of its courses | "is enrolled in a course of this department" |

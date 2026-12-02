@@ -245,6 +245,19 @@ final class DiscussionServiceTest extends DatabaseTestCase
         $this->assertSame(['success' => true, 'is_pinned' => false], $this->service->setPinned($this->instructor, $this->offering, $id, false));
     }
 
+    public function testADeanWhoTeachesHereModeratesAsTheCoursesInstructor(): void
+    {
+        // Their highest role is dean (no discussions.manage); with no course context set, the course's role decides.
+        $college = \Tests\Support\DeanFactory::college('DS');
+        $dean    = \Tests\Support\DeanFactory::dean($college['institution'], $college['college']);
+        $dean->addGroup('instructor');
+        $dean = model(\CodeIgniter\Shield\Models\UserModel::class)->findById($dean->id);
+        CourseFactory::assignInstructor($this->offering, $dean);
+        service('courseContext')->clear();
+
+        $this->assertSame(['success' => true, 'is_pinned' => true], $this->service->setPinned($dean, $this->offering, $this->thread(), true));
+    }
+
     public function testModeratingAThreadThatDoesNotExistIsRefused(): void
     {
         $this->assertSame('Discussion not found.', $this->service->setPinned($this->instructor, $this->offering, 999999, true)['message']);

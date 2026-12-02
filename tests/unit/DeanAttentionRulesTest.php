@@ -39,7 +39,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
 
         $this->assertSame('4 grade overrides to decide', $item['title']);
         $this->assertSame(4, $item['count']);
-        $this->assertStringEndsWith('dean/approvals', $item['url']);
+        $this->assertStringEndsWith('/approvals?tab=college', $item['url']);
         $this->assertSame('1 grade override to decide', $this->only(['overrides' => 1], 'overrides')['title']);
     }
 
@@ -50,7 +50,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
         $this->assertSame(['signoff_ready', 'signoff_blocked'], $this->keys($facts));
         $this->assertSame('6 sections ready to sign off', $this->only($facts, 'signoff_ready')['title']);
         $this->assertSame('2 sections holding up sign-off', $this->only($facts, 'signoff_blocked')['title']);
-        $this->assertStringEndsWith('dean/signoff', $this->only($facts, 'signoff_ready')['url']);
+        $this->assertStringEndsWith('/signoff?tab=college', $this->only($facts, 'signoff_ready')['url']);
         $this->assertSame(['signoff_blocked'], $this->keys(['signoff_blocked' => 1]), 'one without the other');
     }
 
@@ -58,7 +58,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
     {
         $this->assertSame('2 follow-ups are overdue', $this->only(['followups_overdue' => 2], 'followups_overdue')['title']);
         $this->assertSame('1 follow-up is overdue', $this->only(['followups_overdue' => 1], 'followups_overdue')['title']);
-        $this->assertStringEndsWith('dean/follow-ups?tab=overdue', $this->only(['followups_overdue' => 2], 'followups_overdue')['url']);
+        $this->assertStringEndsWith('follow-ups?tab=dean&status=overdue', $this->only(['followups_overdue' => 2], 'followups_overdue')['url']);
     }
 
     public function testOverdueGradingIsOneItemPerDepartmentMostFirstAndNeverForZero(): void
@@ -71,7 +71,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
 
         $this->assertSame(['Arts', 'Computer Science'], array_column($items, 'detail'));
         $this->assertSame('12 pieces of work overdue for grading', $items[0]['title']);
-        $this->assertStringEndsWith('dean/monitor-college?department=3', $items[0]['url']);
+        $this->assertStringEndsWith('monitor?tab=college&department=3&compare=course&sort=overdue_grading&dir=desc', $items[0]['url']);
         $this->assertSame('1 piece of work overdue for grading', DeanAttentionRules::items(['overdue_grading' => [['id' => 1, 'name' => 'A', 'count' => 1]]])[0]['title']);
     }
 
@@ -84,7 +84,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
 
         $this->assertSame(['Alpha: no recent activity.', 'Beta: no recent activity.'], array_column($items, 'detail'), 'ties go by name');
         $this->assertSame('2 quiet courses', $items[0]['title']);
-        $this->assertStringEndsWith('dean/courses?department=6', $items[0]['url']);
+        $this->assertStringEndsWith('monitor?tab=college&department=6&compare=course&sort=inactive&dir=desc', $items[0]['url']);
         $this->assertSame('1 quiet course', DeanAttentionRules::items(['inactive_courses' => [['id' => 1, 'name' => 'A', 'count' => 1]]])[0]['title']);
     }
 
@@ -93,7 +93,7 @@ final class DeanAttentionRulesTest extends CIUnitTestCase
         $item = $this->only(['at_risk' => 37], 'at_risk');
 
         $this->assertSame('37 students at risk', $item['title']);
-        $this->assertStringEndsWith('dean/monitor-college#risk-heading', $item['url']);
+        $this->assertStringEndsWith('monitor?tab=college#risk-heading', $item['url']);
         $this->assertSame('1 student at risk', $this->only(['at_risk' => 1], 'at_risk')['title']);
     }
 

@@ -120,38 +120,61 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         $dean->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $dean);
 
-        $this->assertTrue($this->service->signOff($dean, $this->offering)['success']);
+        $this->assertTrue($this->service->signOff($dean, $this->offering, 'dean')['success']);
+        $this->assertSame(1, (int) $this->service->current($this->offering)['signed_self'], 'their own section: self-reviewed (D5)');
     }
 
-    public function testAnAdministratorMayNotSignOffTheirOwnSection(): void
+    public function testAdminSignsOffOwnSectionFlagged(): void
     {
         $this->adminA->addGroup('instructor');
         CourseFactory::assignInstructor($this->offering, $this->adminA);
 
-        $result = $this->service->signOff($this->adminA, $this->offering);
+        $result = $this->service->signOff($this->adminA, $this->offering, 'institutional_admin');
 
-        $this->assertFalse($result['success']);
-        $this->assertSame('You teach this section, so another administrator signs it off.', $result['message']);
-        $this->assertTrue($this->service->signOff($this->adminB, $this->offering)['success']);
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertSame(1, (int) $this->service->current($this->offering)['signed_self']);
+
+        $audit = json_decode((string) db_connect()->table('audit_logs')->where('action', 'grades.signed_off')->get()->getRow('new_values'), true);
+        $this->assertTrue($audit['self_reviewed'] ?? null);
     }
 
-    public function testSigningOffAProgramLeavesTheAdministratorsOwnSectionForAnother(): void
+    public function testASignOffOfSomeoneElsesSectionIsNotFlagged(): void
+    {
+        $this->assertTrue($this->service->signOff($this->adminA, $this->offering, 'institutional_admin')['success']);
+        $this->assertSame(0, (int) $this->service->current($this->offering)['signed_self']);
+
+        $audit = json_decode((string) db_connect()->table('audit_logs')->where('action', 'grades.signed_off')->get()->getRow('new_values'), true);
+        $this->assertArrayNotHasKey('self_reviewed', $audit);
+    }
+
+    public function testOwnSectionNeedsTheRoleActedAs(): void
+    {
+        // The section's instructor, given grades.signoff directly, is still not an administrator.
+        $this->teacher->addPermission('grades.signoff');
+
+        $this->assertFalse($this->service->signOff($this->teacher, $this->offering, 'institutional_admin')['success']);
+        $this->assertFalse($this->service->isSignedOff($this->offering));
+    }
+
+    public function testSigningOffAProgramIncludesTheAdministratorsOwnSection(): void
     {
         $this->adminA->addGroup('instructor');
         $own = $this->finalizedSection('IT402');
         CourseFactory::assignInstructor($own, $this->adminA);
-        session()->set('active_role', 'institutional_admin');
         auth()->login($this->adminA);
 
-        $program = $this->service->boardFor([$this->program], $this->term, 'institution')['programs'][0];
-        $this->assertSame(1, $program['own_ready'], 'the page offers to sign off one fewer');
+        $program = $this->service->boardFor([$this->program], $this->term, 'institution', (int) $this->adminA->id)['programs'][0];
+        $this->assertSame(2, $program['counts'][GradeSignoffService::READY], 'the page offers to sign off both');
+        $marked = array_column($program['sections'], 'self_review', 'offering_id');
+        $this->assertEquals([$this->offering => false, $own => true], $marked, 'none is held back; their own is marked self-review');
 
-        $result = $this->service->signOffProgram($this->adminA, $this->program, $this->term);
+        $result = $this->service->signOffProgram($this->adminA, $this->program, $this->term, 'institutional_admin');
 
-        $this->assertSame(1, $result['signed']);
+        $this->assertSame(2, $result['signed']);
         $this->assertSame(0, $result['left']);
-        $this->assertStringContainsString('1 you teach was left for another administrator', $result['message']);
-        $this->assertSame(GradeSignoffService::READY, $this->service->status($own)['state']);
+        $this->assertSame('Signed off 2 sections.', $result['message']);
+        $this->assertSame(1, (int) $this->service->current($own)['signed_self']);
+        $this->assertSame(0, (int) $this->service->current($this->offering)['signed_self']);
     }
 
     public function testTheAdministratorReopensWithAReason(): void
@@ -173,7 +196,7 @@ final class AdministratorSignsOffTest extends DatabaseTestCase
         $this->service->announceReady($this->offering);
 
         $this->assertCount(1, $this->notified($this->adminA, 'grade_signoff'));
-        $this->assertCount(0, $this->notified($this->adminB, 'grade_signoff'), 'not the one who teaches it');
+        $this->assertCount(1, $this->notified($this->adminB, 'grade_signoff'), 'the one who teaches it too: they may sign it off (D6)');
     }
 
     public function testTheFirstDeanTellsEachSignerWhatNowNeedsSignOff(): void

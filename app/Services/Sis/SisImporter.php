@@ -672,7 +672,7 @@ class SisImporter
             $existing = $db->table('enrollments')->where(['offering_id' => $offeringId, 'student_user_id' => $studentId])->get()->getRowArray();
 
             // Not a student of a course they teach, chair or lead (9.2–9.5); the row fails alone.
-            if (($clash = (new CourseRoleConflicts())->forExistingEnrolment($studentId, $offeringId, $m['status'])) !== null) {
+            if (($clash = ($m['status'] === 'enrolled' ? (new \App\Services\Institutions\RoleConflicts())->enrolBlockedReason($studentId, $offeringId) : null) ?? (new CourseRoleConflicts())->forExistingEnrolment($studentId, $offeringId, $m['status'])) !== null) {
                 $this->fail('enrollments', $item, "{$m['student_external_id']} {$clash}.");
 
                 continue;

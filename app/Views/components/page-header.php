@@ -15,7 +15,7 @@ $description = $description ?? '';
 $actions = $actions ?? '';
 ?>
 
-<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3" data-page-header>
 
     <div class="flex min-w-0 flex-col gap-1">
 
@@ -34,7 +34,7 @@ $actions = $actions ?? '';
         <span class="mt-1 h-1 w-14 rounded-full bg-linear-to-r from-brand to-blue-400" aria-hidden="true"></span>
 
         <?php if ($description !== ''): ?>
-            <p class="text-sm text-[#646464]"><?= esc($description) ?></p>
+            <p class="text-sm text-neutral"><?= esc($description) ?></p>
         <?php endif; ?>
 
     </div>

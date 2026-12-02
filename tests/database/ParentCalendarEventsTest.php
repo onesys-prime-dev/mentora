@@ -108,20 +108,6 @@ final class ParentCalendarEventsTest extends DatabaseTestCase
         $this->assertSame([], $this->events());
     }
 
-    public function testLookingNeverChangesTheViewersActiveRole(): void
-    {
-        $_SESSION['active_role'] = 'parent';
-        db_connect()->table('announcements')->insert([
-            'offering_id' => $this->offering, 'author_id' => $this->teacher->id, 'subject' => 'Hello', 'message' => 'Hi',
-            'created_at' => '2026-11-05 08:00:00', 'updated_at' => '2026-11-05 08:00:00',
-        ]);
-
-        $this->events();
-
-        $this->assertSame('parent', $_SESSION['active_role']);
-        $this->assertNull(db_connect()->table('user_profiles')->where('user_id', $this->child->id)->get()->getRowArray()['active_role'] ?? null);
-    }
-
     public function testAStudentWhoIsAlsoStaffHasNoEvents(): void
     {
         $this->child->addGroup('chairperson');

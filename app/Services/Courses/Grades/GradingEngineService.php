@@ -12,6 +12,7 @@ use App\Models\Grades\GradeItemModel;
 use App\Models\Grades\GradebookItemScoreModel;
 use App\Models\Grades\GradeScaleItemModel;
 use App\Models\Grades\GradeHistoryModel;
+use App\Services\Parents\InstructorChild;
 
 /**
  * Computes final grades from the gradebook and the offering's scheme, and
@@ -494,7 +495,7 @@ class GradingEngineService
      * Sets (or, with null, clears) an instructor's override of a student's
      * final grade. Every change is written to grade_history.
      */
-    public function overrideFinalGrade(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason): array
+    public function overrideFinalGrade(User $user, int $offeringId, int $studentId, ?float $percentage, string $reason, ?bool $asParent = null): array
     {
         if ($percentage !== null && ($percentage < 0 || $percentage > 100)) {
             return ['success' => false, 'message' => 'The grade must be between 0 and 100.'];
@@ -519,6 +520,9 @@ class GradingEngineService
 
         $previous = GradebookRecordModel::effectivePercentage($record);
 
+        // An approved request carries the requester's stored flag ($asParent, R16): oversight is never flagged.
+        $flag = $asParent === null ? $this->parentFlag($percentage !== null ? (int) $user->id : 0, $studentId) : ($percentage !== null && $asParent ? ['graded_by_parent' => 1] : []);
+
         $isOverride = $percentage !== null;
 
         $fallback = !empty($record['finalized_at']) ? $record['final_percentage'] : $record['calculated_percentage'];
@@ -537,7 +541,7 @@ class GradingEngineService
             'overridden_by' => $isOverride ? $user->id : null,
             'remarks' => $this->tagFor($record, $effective, (float) $context['scheme']['passing_percentage']),
             'updated_at' => $now,
-        ]);
+        ] + $flag);
 
         GradeAudit::record($isOverride ? 'grades.override_set' : 'grades.override_removed', $offeringId, [
             'old' => ['student_id' => $studentId, 'percentage' => $previous],
@@ -699,6 +703,12 @@ class GradingEngineService
     |--------------------------------------------------------------------------
     */
 
+    /** D7/D35: stored when the grader is the student's parent at this moment; never cleared by a later write. */
+    private function parentFlag(int $graderId, int $studentId): array
+    {
+        return $graderId > 0 && InstructorChild::isParentOf($graderId, $studentId) ? ['graded_by_parent' => 1] : [];
+    }
+
     /**
      * Freezes one student's final grade: computed with work that was never
      * graded counted as zero, then stored beside the live calculation. An
@@ -728,7 +738,7 @@ class GradingEngineService
             'final_grade_scale_item_id' => $final['band']['id'] ?? null,
             'remarks' => $this->tagFor($record, $effective, (float) $context['scheme']['passing_percentage']),
             'updated_at' => $now,
-        ]);
+        ] + $this->parentFlag($finalizedBy, $studentId));
 
         return true;
     }

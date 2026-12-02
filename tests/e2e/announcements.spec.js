@@ -46,7 +46,7 @@ test("TC-ANN-02 People outside the section cannot post or read", async ({ browse
     // 1. A student who is not in IT102-A: it is not listed, and opening it directly is refused.
     const outsider = await (await browser.newContext()).newPage();
     await signInAs(outsider, accounts.student, "student");
-    await outsider.goto("/student/courses");
+    await outsider.goto("/courses?tab=enrolled");
     await expect(courseCard(outsider, "IT102", "A")).toHaveCount(0);
     const refused = await outsider.goto(studentAddress);
     expect(refused.status()).toBe(404);
@@ -62,7 +62,7 @@ test("TC-ANN-02 People outside the section cannot post or read", async ({ browse
     // 3. An instructor who does not teach it can neither list nor open it.
     const other = await (await browser.newContext()).newPage();
     await signInAs(other, accounts.instructor, "instructor");
-    await other.goto("/instructor/courses");
+    await other.goto("/courses?tab=teaching");
     await expect(courseCard(other, "IT102", "A")).toHaveCount(0);
     const refusedInstructor = await other.goto(instructorAddress);
     expect(refusedInstructor.status()).toBe(404);

@@ -58,7 +58,7 @@ test("TC-MOD-16 A module is copied to another course, choosing what comes along"
     expect(total).toBeGreaterThan(1);
 
     // In IT101-B it is there, as a draft.
-    await page.goto("/instructor/courses");
+    await page.goto("/courses?tab=teaching");
     await openCourse(page, "instructor", "IT101", "B");
     await openTab(page, "Modules");
     await expect(card(page).locator("[data-publish-chip='draft']")).toBeVisible();
@@ -88,7 +88,7 @@ test("TC-MOD-17 The copy is moved back, after a final confirmation, and a module
     await expect(card(page)).toHaveCount(0);
 
     // The original in IT101-A has student work, so it will not move.
-    await page.goto("/instructor/courses");
+    await page.goto("/courses?tab=teaching");
     await openCourse(page, "instructor", "IT101", "A");
     await openTab(page, "Modules");
     const original = card(page).filter({ has: page.locator("[data-publish-chip='published'], :not([data-publish-chip])") }).first();

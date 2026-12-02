@@ -71,7 +71,7 @@ final class FeatureFlagsPageTest extends RouteTestCase
         $this->loggedInAs($this->userIn('student', $institution));
         $this->withSession();
 
-        $this->assertSame(['test.off' => true, 'test.on' => true], $this->printedFlags('student/dashboard'));
+        $this->assertSame(['test.off' => true, 'test.on' => true], $this->printedFlags('/'));
     }
 
     public function testADifferentInstitutionSeesItsOwnAnswers(): void
@@ -81,7 +81,7 @@ final class FeatureFlagsPageTest extends RouteTestCase
         $this->loggedInAs($this->userIn('instructor', $this->institution2()));
         $this->withSession();
 
-        $this->assertSame(['test.off' => false, 'test.on' => true], $this->printedFlags('instructor/dashboard'));
+        $this->assertSame(['test.off' => false, 'test.on' => true], $this->printedFlags('/'));
     }
 
     public function testTheKillSwitchShowsOnThePage(): void
@@ -91,7 +91,7 @@ final class FeatureFlagsPageTest extends RouteTestCase
         $this->loggedInAs($this->userIn('student', $this->institution()));
         $this->withSession();
 
-        $this->assertFalse($this->printedFlags('student/dashboard')['test.on']);
+        $this->assertFalse($this->printedFlags('/')['test.on']);
     }
 
     public function testSomeoneWithNoInstitutionGetsTheGlobalAnswers(): void
@@ -99,7 +99,7 @@ final class FeatureFlagsPageTest extends RouteTestCase
         $this->loggedInAs($this->userIn('student', null));
         $this->withSession();
 
-        $this->assertSame(['test.off' => false, 'test.on' => true], $this->printedFlags('student/dashboard'));
+        $this->assertSame(['test.off' => false, 'test.on' => true], $this->printedFlags('/'));
     }
 
     public function testAnEmptyRegistryPrintsAnEmptyObjectNotAnEmptyList(): void
@@ -109,7 +109,7 @@ final class FeatureFlagsPageTest extends RouteTestCase
         $this->loggedInAs($this->userIn('student', null));
         $this->withSession();
 
-        $body = $this->step('GET', 'student/dashboard')->response()->getBody();
+        $body = $this->step('GET', '/')->response()->getBody();
 
         $this->assertSame(1, preg_match('/<body[^>]*data-features="([^"]*)"/s', $body, $match));
         $this->assertSame('{}', html_entity_decode($match[1], ENT_QUOTES), 'an object, so the browser module can read it');

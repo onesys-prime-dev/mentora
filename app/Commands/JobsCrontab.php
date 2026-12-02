@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Commands;
 
 use App\Services\Monitoring\CrontabBlock;
+use App\Services\Monitoring\ScheduledJobs;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 
 /**
  * The deploy's crontab step (audit decisions D5, 6.3):
  *
- *   crontab -l | php spark jobs:crontab --site=<folder> --php=<binary>   prints the crontab with the jobs' block
+ *   crontab -l | php spark jobs:crontab --site=<folder> --php=<binary>   prints the crontab with the jobs' block,
+ *                                                                        and records when each job was first installed
  *   crontab -l | php spark jobs:crontab --verify                         names any scheduled job missing; exit 1
  */
 class JobsCrontab extends BaseCommand
@@ -59,6 +61,15 @@ class JobsCrontab extends BaseCommand
             CLI::error($e->getMessage());
 
             return EXIT_ERROR;
+        }
+
+        // What "installed" means for a job that has not run yet (ScheduledJobs::installedAt): the first deploy that
+        // wrote it into the crontab. Never a reason to fail the deploy: without it a new job only alarms sooner.
+        try {
+            $block = CrontabBlock::render(CrontabBlock::template(), $site, $php);
+            ScheduledJobs::recordInstalled(array_values(array_diff(array_keys(ScheduledJobs::JOBS), CrontabBlock::missing($block))), time());
+        } catch (\Throwable $e) {
+            log_message('warning', 'jobs:crontab could not record the jobs it installed: ' . $e->getMessage());
         }
 
         return EXIT_SUCCESS;

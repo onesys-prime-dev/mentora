@@ -11,10 +11,13 @@
  * @var string                                      $reportDir
  * @var array<string, string>                       $reportExports
  * @var string                                      $reportTab      overview, courses or at-risk
+ * @var bool                                        $loadError      the report could not be loaded ($reportData and $reportOptions are null)
  */
-$base = 'institution/reports';
-$f    = $reportFilters;
-$d    = $reportData;
+$base      = 'institution/reports';
+$f         = $reportFilters;
+$loadError = $loadError ?? false;
+$d         = $reportData ?? ['rows' => [], 'comparison' => [], 'atRisk' => [], 'distribution' => []];
+$reportOptions ??= ['terms' => [], 'colleges' => [], 'programs' => []];
 
 $second = 'rounded-full border border-brand bg-white px-4 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50';
 
@@ -52,7 +55,7 @@ foreach ($d['comparison'] as $c) {
         'label' => $c['course_code'] . ' ' . $c['section_code'],
         'cells' => [
             'course_code'  => ['html' => '<a class="font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 rounded" href="' . esc(site_url($base . '/offerings/' . $c['offering_id']) . ($f->isFiltered() ? '?' . http_build_query($f->toQuery()) : '')) . '">'
-                . esc($c['course_code']) . ' ' . esc($c['section_code']) . '</a><span class="block text-xs text-[#646464]">' . esc($c['course_title']) . '</span>'],
+                . esc($c['course_code']) . ' ' . esc($c['section_code']) . '</a><span class="block text-xs text-neutral">' . esc($c['course_title']) . '</span>'],
             'program'      => $c['program_name'],
             'instructor'   => $c['instructor_name'] ?? 'No instructor',
             'enrolled'     => (string) $c['enrolled'],
@@ -89,7 +92,7 @@ $here = site_url($base . ($reportTab === 'overview' ? '' : '/' . $reportTab));
 
 $tabQuery = $query === [] ? '' : '?' . http_build_query($query);
 
-$maxBucket = max(1, ...array_values($d['distribution']));
+$maxBucket = max([1, ...array_values($d['distribution'])]);
 $gradedAny = array_sum($d['distribution']) > 0;
 ?>
 
@@ -100,7 +103,7 @@ $gradedAny = array_sum($d['distribution']) > 0;
 <div class="py-3">
 
 <?php // The way back stays on the background, above the panel, not in the box. ?>
-<?= view('components/back-link', ['backUrl' => site_url('institution/dashboard'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
+<?= view('components/back-link', ['backUrl' => site_url('/'), 'backLabel' => 'Back to home'], ['saveData' => false]) ?>
 
 <div class="flex flex-col gap-6 rounded-3xl bg-white p-5 shadow-sm sm:p-8" data-page-panel>
 
@@ -108,11 +111,11 @@ $gradedAny = array_sum($d['distribution']) > 0;
         'title'       => 'Reports',
         'icon'        => 'score',
         'description' => 'How your courses are doing: enrolment, grades, grading and who needs attention.',
-        // One menu for the four CSVs; each is the same scope as the page (the filters travel in the link).
-        'actions'     => '<details class="relative" data-menu><summary class="' . $second . ' flex cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11">Export CSV <span aria-hidden="true">&#9662;</span></summary>'
+        // One menu for the four CSVs; each is the same scope as the page (the filters travel in the link). Nothing to export when nothing loaded.
+        'actions'     => $loadError ? '' : '<details class="relative" data-menu><summary class="' . $second . ' flex cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11">Export CSV <span aria-hidden="true">&#9662;</span></summary>'
             . '<div class="absolute right-0 z-20 mt-2 flex w-64 flex-col rounded-2xl border border-gray-200 bg-white p-1.5 shadow-lg">'
             . implode('', array_map(
-                static fn (string $kind, string $label): string => '<a class="flex items-center rounded-lg px-3 py-2 pointer-coarse:min-h-11 text-sm text-[#1A1C1E] transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" href="' . esc(site_url($base . '/export/' . $kind) . $tabQuery) . '" data-export="' . esc($kind) . '">' . esc($label) . ' (CSV)</a>',
+                static fn (string $kind, string $label): string => '<a class="flex items-center rounded-lg px-3 py-2 pointer-coarse:min-h-11 text-sm text-gray-900 transition hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" href="' . esc(site_url($base . '/export/' . $kind) . $tabQuery) . '" data-export="' . esc($kind) . '">' . esc($label) . ' (CSV)</a>',
                 array_keys($reportExports),
                 array_values($reportExports),
             ))
@@ -128,6 +131,16 @@ $gradedAny = array_sum($d['distribution']) > 0;
         ],
         $tabs,
     )], ['saveData' => false]) ?>
+
+    <?php if ($loadError): ?>
+
+        <?= view('components/error-state', [
+            'title'    => 'We could not load the reports',
+            'text'     => 'Something went wrong on our side. Try again in a moment.',
+            'retryUrl' => $here . $tabQuery,
+        ], ['saveData' => false]) ?>
+
+    <?php else: ?>
 
     <?= view('components/toolbar', [
         'surface'  => 'tinted', // on the page's white panel a white card would not stand out
@@ -173,21 +186,21 @@ $gradedAny = array_sum($d['distribution']) > 0;
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="distribution" class="text-sm font-bold text-brand">Grade distribution</h2>
                 <?php if ($d['grading']['average'] !== null): ?>
-                    <span class="text-xs text-[#646464]">Average <?= esc((string) $d['grading']['average']) ?>%</span>
+                    <span class="text-xs text-neutral">Average <?= esc((string) $d['grading']['average']) ?>%</span>
                 <?php endif; ?>
             </div>
 
             <?php if (! $gradedAny): ?>
-                <p class="mt-3 text-sm text-[#646464]">No published grades yet in these courses.</p>
+                <p class="mt-3 text-sm text-neutral">No published grades yet in these courses.</p>
             <?php else: ?>
                 <ul class="mt-4 flex flex-col gap-2">
                     <?php foreach ($d['distribution'] as $bucket => $count): ?>
                         <li class="flex items-center gap-3 text-sm">
-                            <span class="w-12 shrink-0 text-xs font-semibold text-[#646464] @xs:w-16"><?= esc((string) $bucket) ?></span>
+                            <span class="w-12 shrink-0 text-xs font-semibold text-neutral @xs:w-16"><?= esc((string) $bucket) ?></span>
                             <span class="h-3 flex-1 overflow-hidden rounded-full bg-gray-100" role="presentation">
                                 <span class="block h-full rounded-full bg-brand" style="width: <?= (int) round($count / $maxBucket * 100) ?>%"></span>
                             </span>
-                            <span class="w-10 shrink-0 text-right text-xs font-semibold text-[#1A1C1E]" data-bucket="<?= esc((string) $bucket) ?>"><?= esc((string) $count) ?></span>
+                            <span class="w-10 shrink-0 text-right text-xs font-semibold text-gray-900" data-bucket="<?= esc((string) $bucket) ?>"><?= esc((string) $count) ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -198,13 +211,18 @@ $gradedAny = array_sum($d['distribution']) > 0;
                 <div class="grid gap-4 sm:grid-cols-2">
                     <a class="flex flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" href="<?= esc(site_url($base . '/courses') . $tabQuery) ?>" data-report-link="courses">
                         <span class="text-sm font-bold text-brand">Courses compared</span>
-                        <span class="text-sm text-[#646464]">Enrolment, completion, average grade and grading time for every course.</span>
+                        <span class="text-sm text-neutral">Enrolment, completion, average grade and grading time for every course.</span>
                         <span class="mt-2 text-sm font-semibold text-brand">See all courses &rarr;</span>
                     </a>
                     <a class="flex flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50" href="<?= esc(site_url($base . '/at-risk') . $tabQuery) ?>" data-report-link="at-risk">
                         <span class="text-sm font-bold text-brand">Students who need attention</span>
-                        <span class="text-sm text-[#646464]">Students who have gone quiet or are falling behind.</span>
+                        <span class="text-sm text-neutral">Students who have gone quiet or are falling behind.</span>
                         <span class="mt-2 text-sm font-semibold text-brand">See the students &rarr;</span>
+                    </a>
+                    <a class="flex flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:col-span-2" href="<?= esc(site_url($base . '/role-conflicts')) ?>" data-report-link="role-conflicts">
+                        <span class="text-sm font-bold text-brand">Role conflicts</span>
+                        <span class="text-sm text-neutral">People enrolled in a section they also teach, chair or lead.</span>
+                        <span class="mt-2 text-sm font-semibold text-brand">See the list &rarr;</span>
                     </a>
                 </div>
 
@@ -246,7 +264,7 @@ $gradedAny = array_sum($d['distribution']) > 0;
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="risk-heading" class="text-sm font-bold text-brand">Students who need attention</h2>
                 <?php if (count($d['atRisk']) > 25): ?>
-                    <span class="text-xs text-[#646464]">The 25 who have been silent longest, of <?= esc((string) count($d['atRisk'])) ?>. The export has everyone.</span>
+                    <span class="text-xs text-neutral">The 25 who have been silent longest, of <?= esc((string) count($d['atRisk'])) ?>. The export has everyone.</span>
                 <?php endif; ?>
             </div>
 
@@ -270,6 +288,8 @@ $gradedAny = array_sum($d['distribution']) > 0;
             </div>
 
         <?php endif; ?>
+
+    <?php endif; ?>
 
     <?php endif; ?>
 
