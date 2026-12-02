@@ -169,21 +169,22 @@ class ParentNotifier
         // INC and At risk are about a student who is still enrolled...
         foreach ($this->currentRecords()->select('r.remarks, r.finalized_at')->whereIn('r.remarks', ['INC', 'Failed'])->get()->getResultArray() as $row) {
             if ($row['remarks'] === 'INC') {
-                $rows[] = ['inc'] + $row;
+                $rows[] = ['inc', $row];
             } elseif ($row['finalized_at'] === null) {
-                $rows[] = ['at_risk'] + $row;
+                $rows[] = ['at_risk', $row];
             }
         }
 
         // ...Withdrawn is about one whose enrolment has ended.
         foreach ($this->currentRecords(['withdrawn', 'dropped'])->select('r.remarks, r.finalized_at')->where('r.remarks', 'Withdrawn')->get()->getResultArray() as $row) {
-            $rows[] = ['withdrawn'] + $row;
+            $rows[] = ['withdrawn', $row];
         }
 
         $created = 0;
 
-        foreach ($rows as $row) {
-            [$title, $body, $tab] = $copy[$row[0]];
+        // Each entry is [kind, row]: the kind kept apart, so the row stays the record's own string-keyed columns.
+        foreach ($rows as [$kind, $row]) {
+            [$title, $body, $tab] = $copy[$kind];
 
             $first = $this->first($row);
             $code  = $this->code($row);
@@ -192,10 +193,10 @@ class ParentNotifier
                 $created += $this->tell(
                     $parent,
                     (int) $row['student_id'],
-                    'parent.' . $row[0],
+                    'parent.' . $kind,
                     $title($first, $code),
                     $body($first, $code),
-                    'parent.' . $row[0] . ':' . $row['student_id'] . ':' . $row['course_offering_id'],
+                    'parent.' . $kind . ':' . $row['student_id'] . ':' . $row['course_offering_id'],
                     $this->link($row, $tab),
                     true,
                     $now,
