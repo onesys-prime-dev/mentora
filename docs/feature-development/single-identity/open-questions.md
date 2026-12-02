@@ -107,3 +107,16 @@ Design: `home-cleanup-design.md`. Plan: `implementation-plan-p9-home-cleanup.md`
 - H12 The Apps button (and the phone's More button) carries a dot when any launcher tile has a count.
 - H13 Scrolling columns fade at the edge that has more to scroll.
 - H14 The profile card's role chips: a colour and an icon per role.
+
+## Phase 10 home polish: decisions taken by the user (2026-12-02)
+
+Design: `home-polish-design.md`. Plan: `implementation-plan-p10-home-polish.md`.
+
+- P1 Instructor My sections shows each section as the Courses page's course card (compact), with a roster line.
+- P2 Overdue grading is a sortable column on Monitor (option 1 of 3); the chairperson's and dean's Needs you items open Monitor's sections sorted by it, and "quiet courses" sorted by Inactive.
+- P3 Every home card's header links to the card's page; "See all"/"View all" become its text.
+- P4 Needs you: design A of 3 (coloured groups with icon and count, urgency pills).
+- P5 The home profile card opens the account menu, with the header button's hover.
+
+Calls made by Claude, listed to the user at approval: a section with no progress shows 0%; the roster line ("32 / 40 students", warn when full); the column also in the dean's CSV and print view; Reminders → Calendar, Instructor workload → Teaching load; edit mode keeps arranged cards inert; due pill amber within 24 hours, red when overdue; "Waiting N days" on undated items; group counts count the card's items.
+Calls made while building: a stretched link (the Reminders header holds a button); "Your children", the institution overview/plan cards and "Your Recent Actions" keep plain headers (no page); the wait moved from the meta line into the pill; the card's accessible name is "Account menu: <name>".

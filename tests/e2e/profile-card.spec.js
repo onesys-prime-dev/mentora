@@ -83,6 +83,8 @@ test("TC-HOME-PROFILE The home profile card opens the account menu", async ({ pa
 
     const card = page.locator("[data-home-profile]:visible").first();
     const menu = page.locator("#profile-menu-panel");
+    // The menu script attaches on load (profile-menu.js), as for the header button.
+    await page.waitForLoadState("load");
 
     await card.click();
     await expect(menu).toBeVisible();
