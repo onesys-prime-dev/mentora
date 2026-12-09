@@ -178,6 +178,8 @@ test("TC-PRF-18 W6 A student turns two-step sign-in on and off with their passwo
 
     await toggle().click();
     await expect(toggle()).toHaveAttribute("aria-checked", "true");
+    // Turning it on reloads the page; the off switch opens its dialog only once the page's scripts have run.
+    await page.waitForLoadState("load");
 
     await toggle().click();
     const dialog = page.getByRole("dialog", { name: "Turn off two-step sign-in?" });

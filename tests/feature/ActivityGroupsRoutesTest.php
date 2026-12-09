@@ -345,7 +345,8 @@ final class ActivityGroupsRoutesTest extends RouteTestCase
         $this->assertSame(422, $status);
         $this->assertArrayHasKey('reason', $json['errors']);
 
-        [$status, $json] = $this->api($this->teacher, 'instructor', 'POST', "/groups/{$g1}/extension", ['until' => date('Y-m-d H:i:s', strtotime('-1 day')), 'reason' => 'x']);
+        // A fixed date before CourseFactory's fixed due date (2026-12-01 23:59): "-1 day" stopped being earlier once that date passed.
+        [$status, $json] = $this->api($this->teacher, 'instructor', 'POST', "/groups/{$g1}/extension", ['until' => '2026-11-30 08:00:00', 'reason' => 'x']);
         $this->assertSame(422, $status);
         $this->assertArrayHasKey('until', $json['errors']);
         $this->assertSame(0, db_connect()->table('group_extensions')->countAllResults());
